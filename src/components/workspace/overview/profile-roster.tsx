@@ -12,8 +12,8 @@ import { useWorkspaceReady } from "../workspace-providers"
 const LIMIT = 6
 
 const STATUS: Record<ProfileStatus, { label: string; tone: string }> = {
-  IN_PROGRESS: { label: "Đang hỗ trợ", tone: "bg-cyan" },
-  CLOSED: { label: "Đã kết thúc", tone: "bg-lime" },
+  IN_PROGRESS: { label: "Đang hỗ trợ", tone: "bg-primary-soft text-accent-foreground" },
+  CLOSED: { label: "Đã kết thúc", tone: "bg-surface-container text-muted-foreground" },
 }
 
 const dateFmt = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
@@ -47,35 +47,35 @@ export function ProfileRoster() {
       action={{ href: "/students", label: "Xem tất cả" }}
     >
       {!ready ? (
-        <SkeletonRows rows={4} className="h-10" />
+        <SkeletonRows rows={4} className="h-11" />
       ) : rows.length === 0 ? (
         <EmptyState title="Bạn chưa phụ trách hồ sơ nào." />
       ) : (
         <>
-          <div className="relative overflow-x-auto overscroll-x-contain border-[2.5px] border-edge">
-            <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+          <div className="relative overflow-x-auto overscroll-x-contain rounded-lg border border-line">
+            <table className="w-full min-w-[860px] border-collapse text-left text-[13px] leading-[18px]">
               <thead>
-                <tr className="nb-label border-b-2 border-edge bg-sand text-[11px] tracking-wider">
-                  <th scope="col" className="border-r-2 border-edge p-2">Mã SV</th>
-                  <th scope="col" className="border-r-2 border-edge p-2">Họ và tên</th>
-                  <th scope="col" className="border-r-2 border-edge p-2">Khoa</th>
-                  <th scope="col" className="border-r-2 border-edge p-2">Tóm tắt</th>
-                  <th scope="col" className="border-r-2 border-edge p-2 text-center">Sự kiện mở</th>
-                  <th scope="col" className="border-r-2 border-edge p-2">Theo dõi tiếp</th>
-                  <th scope="col" className="border-r-2 border-edge p-2">Trạng thái</th>
-                  <th scope="col" className="p-2 text-center">
+                <tr className="border-b border-line bg-surface-low text-xs font-semibold text-muted-foreground">
+                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Mã SV</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Họ và tên</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Khoa</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Tóm tắt</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap text-center">Sự kiện mở</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Theo dõi tiếp</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Trạng thái</th>
+                  <th scope="col" className="px-2 py-2.5 text-center">
                     <span className="sr-only">Thao tác</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y-2 divide-edge">
+              <tbody className="divide-y divide-line">
                 {rows.slice(0, LIMIT).map((p) => (
                   <RosterRow key={p.profileId} profile={p} />
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="nb-label mt-3 text-[11px] text-muted-foreground">
+          <p className="mt-3 text-xs text-muted-foreground">
             Hiển thị {Math.min(LIMIT, rows.length)} trên {rows.length} hồ sơ
           </p>
         </>
@@ -92,36 +92,36 @@ function RosterRow({ profile: p }: { profile: ProfileListItem }) {
   const followUpLate = p.status !== "CLOSED" && followUp !== null && followUp < today
 
   return (
-    <tr className="hover:bg-cyan/25">
-      <td className="border-r-2 border-edge bg-sand/60 p-2 font-mono font-bold" translate="no">
+    <tr className="transition-colors hover:bg-surface-low/60">
+      <td className="px-3 py-3 font-medium text-muted-foreground tabular-nums" translate="no">
         {p.student.studentCode}
       </td>
-      <td className="max-w-40 truncate border-r-2 border-edge p-2 font-bold">{p.student.fullName}</td>
-      <td className="max-w-40 truncate border-r-2 border-edge p-2 text-muted-foreground">{p.student.faculty ?? "Chưa cập nhật"}</td>
-      <td className="max-w-64 border-r-2 border-edge p-2">
+      <td className="max-w-40 truncate px-3 py-3 font-semibold">{p.student.fullName}</td>
+      <td className="max-w-40 truncate px-3 py-3 text-muted-foreground">{p.student.faculty ?? "Chưa cập nhật"}</td>
+      <td className="min-w-56 max-w-72 px-3 py-3">
         <span className="line-clamp-2">{p.summary ?? "Chưa có tóm tắt"}</span>
       </td>
-      <td className="border-r-2 border-edge p-2 text-center font-mono font-bold tabular-nums">{p.openRequestCount}</td>
-      <td className="border-r-2 border-edge p-2 whitespace-nowrap">
+      <td className="px-3 py-3 text-center font-semibold tabular-nums">{p.openRequestCount}</td>
+      <td className="px-3 py-3 whitespace-nowrap">
         {followUp ? (
-          <span className={cn("font-mono tabular-nums", followUpLate && "font-bold text-coral-ink")}>
+          <span className={cn("tabular-nums", followUpLate && "font-semibold text-sos-ink")}>
             {dateFmt.format(followUp)}
-            {followUpLate && <span className="ml-1 font-sans font-semibold">(đã quá hạn)</span>}
+            {followUpLate && <span className="ml-1">(đã quá hạn)</span>}
           </span>
         ) : (
           <span className="text-muted-foreground">Chưa đặt</span>
         )}
       </td>
-      <td className="border-r-2 border-edge p-2">
+      <td className="px-3 py-3">
         <Chip className={status.tone}>{status.label}</Chip>
       </td>
-      <td className="p-2 text-center">
+      <td className="px-2 py-2 text-center">
         <Link
           href={`/students/${p.student.studentId}`}
           aria-label={`Xem hồ sơ ${p.student.fullName}`}
-          className="inline-grid size-7 place-items-center border border-edge bg-card shadow-[1px_1px_0_0_var(--edge)] hover:bg-canary"
+          className="inline-grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-primary-soft hover:text-primary"
         >
-          <Eye aria-hidden className="size-4" strokeWidth={2.25} />
+          <Eye aria-hidden className="size-[18px]" />
         </Link>
       </td>
     </tr>

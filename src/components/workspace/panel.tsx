@@ -2,7 +2,7 @@ import Link from "next/link"
 import { ArrowRight, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-/** Khối nội dung chuẩn: viền 3px + bóng cứng 5px, tiêu đề in hoa Space Grotesk. */
+/** Thẻ nội dung chuẩn: nền trắng, viền mềm 1px, bo 16px, bóng môi trường mức 1. */
 export function Panel({
   id,
   title,
@@ -29,13 +29,17 @@ export function Panel({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={cn("nb-border-lg nb-shadow-lg flex min-w-0 scroll-mt-24 flex-col bg-card p-4 md:p-6", className)}
+      className={cn("flex min-w-0 scroll-mt-24 flex-col rounded-xl border border-line bg-card p-5 shadow-card", className)}
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b-[2.5px] border-edge pb-2">
-        <div className="flex min-w-0 items-center gap-2">
-          {Icon && <Icon aria-hidden className={cn("size-6 shrink-0", iconClassName)} strokeWidth={2.25} />}
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 items-start gap-3">
+          {Icon && (
+            <span className={cn("grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-primary", iconClassName)}>
+              <Icon aria-hidden className="size-[18px]" />
+            </span>
+          )}
           <div className="min-w-0">
-            <h2 id={`${id}-title`} className="text-lg leading-tight font-bold tracking-wide uppercase">
+            <h2 id={`${id}-title`} className="text-lg leading-7 font-semibold">
               {title}
             </h2>
             {description && <p className="text-xs text-muted-foreground">{description}</p>}
@@ -45,10 +49,10 @@ export function Panel({
         {action && (
           <Link
             href={action.href}
-            className="nb-label inline-flex shrink-0 items-center gap-1 text-xs underline decoration-2 underline-offset-4 hover:bg-canary"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2 text-[13px] font-medium text-primary hover:bg-primary-soft"
           >
             {action.label}
-            <ArrowRight aria-hidden className="size-3.5" strokeWidth={2.5} />
+            <ArrowRight aria-hidden className="size-4" />
           </Link>
         )}
       </header>
@@ -57,10 +61,15 @@ export function Panel({
   )
 }
 
-/** Chip nhãn in hoa, viền mực. */
+/** Huy hiệu trạng thái: bo bán nguyệt, nền nhạt. */
 export function Chip({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
-    <span className={cn("nb-label inline-flex items-center gap-1 border-[1.5px] border-edge px-2 py-0.5 text-[10px] whitespace-nowrap", className)}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full bg-surface-low px-2.5 py-0.5 text-[11px] leading-4 font-medium tracking-[0.02em] whitespace-nowrap text-muted-foreground",
+        className,
+      )}
+    >
       {children}
     </span>
   )
@@ -71,7 +80,7 @@ export function SkeletonRows({ rows = 3, label = "Đang tải…", className }: 
   return (
     <div role="status" aria-label={label} className="flex flex-col gap-3">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className={cn("nb-border-sm h-16 bg-muted", className)} />
+        <div key={i} className={cn("h-16 rounded-lg bg-surface-low", className)} />
       ))}
     </div>
   )
@@ -79,10 +88,10 @@ export function SkeletonRows({ rows = 3, label = "Đang tải…", className }: 
 
 export function EmptyState({ title, href, linkLabel }: { title: string; href?: string; linkLabel?: string }) {
   return (
-    <div className="flex flex-1 flex-col items-start justify-center gap-2 border-2 border-dashed border-edge bg-sand p-4">
-      <p className="font-semibold">{title}</p>
+    <div className="flex flex-1 flex-col items-start justify-center gap-2 rounded-lg bg-surface-low p-4">
+      <p className="text-sm font-medium">{title}</p>
       {href && linkLabel && (
-        <Link href={href} className="nb-label text-xs underline decoration-2 underline-offset-4 hover:bg-canary">
+        <Link href={href} className="rounded-sm text-[13px] font-medium text-primary hover:underline">
           {linkLabel}
         </Link>
       )}

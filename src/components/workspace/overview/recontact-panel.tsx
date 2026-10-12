@@ -39,28 +39,28 @@ export function RecontactPanel() {
   }, [ready, byId])
 
   return (
-    <Panel id="recontact" title="Cần liên hệ lại" icon={PhoneCall} action={{ href: "/tickets?tab=recontact", label: "Mở" }}>
+    <Panel id="recontact" title="Cần liên hệ lại" icon={PhoneCall} iconClassName="bg-secondary-soft text-secondary-ink" action={{ href: "/tickets?tab=recontact", label: "Mở" }}>
       {!ready ? (
         <SkeletonRows rows={2} className="h-14" />
       ) : entries.length === 0 ? (
         <EmptyState title="Không có ai cần liên hệ lại." />
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="-mx-2.5 flex flex-col">
           {entries.slice(0, 5).map((e) => (
             <li key={e.key}>
               <Link
                 href={e.href}
-                className="flex min-w-0 items-start gap-2.5 border-[1.5px] border-edge bg-canvas p-2 shadow-[2px_2px_0_0_var(--edge)] hover:bg-lavender/40"
+                className="flex min-h-12 min-w-0 items-start gap-3 rounded-lg p-2.5 transition-colors hover:bg-surface-low"
               >
-                <span aria-hidden className="mt-1 size-3 shrink-0 border-2 border-edge bg-lavender" />
-                <span className="min-w-0 text-xs">
-                  <span className="block truncate font-bold">
+                <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-secondary" />
+                <span className="min-w-0 text-sm">
+                  <span className="block truncate font-semibold">
                     {e.name}
-                    <span className="ml-1.5 font-mono font-normal text-muted-foreground" translate="no">
+                    <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums" translate="no">
                       {e.code}
                     </span>
                   </span>
-                  <span className="nb-label mt-0.5 block truncate text-[10px] text-muted-foreground">{e.reason}</span>
+                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">{e.reason}</span>
                 </span>
               </Link>
             </li>
