@@ -19,12 +19,12 @@ function relative(iso: string) {
 }
 
 const BAND: Record<NotificationType, string> = {
-  SOS_INTERNAL: "border-l-coral",
-  BACKUP_ESCALATION: "border-l-coral",
-  OVERDUE_ESCALATION: "border-l-coral",
-  CONTACT_ALERT: "border-l-lavender",
-  RECONTACT_REMINDER: "border-l-lavender",
-  APPOINTMENT: "border-l-mint",
+  SOS_INTERNAL: "bg-sos",
+  BACKUP_ESCALATION: "bg-sos",
+  OVERDUE_ESCALATION: "bg-sos",
+  CONTACT_ALERT: "bg-secondary",
+  RECONTACT_REMINDER: "bg-secondary",
+  APPOINTMENT: "bg-primary",
 }
 
 export function NotificationsFeed() {
@@ -45,7 +45,7 @@ export function NotificationsFeed() {
             type="button"
             onClick={markAllRead}
             disabled={unread === 0}
-            className="nb-label border border-edge bg-muted px-2 py-0.5 text-[10px] hover:bg-canary disabled:pointer-events-none disabled:opacity-50"
+            className="inline-flex min-h-9 items-center rounded-md px-2 text-[13px] font-medium text-primary hover:bg-primary-soft disabled:pointer-events-none disabled:text-outline"
           >
             Đánh dấu đã đọc
           </button>
@@ -57,31 +57,31 @@ export function NotificationsFeed() {
       ) : latest.length === 0 ? (
         <EmptyState title="Chưa có thông báo." />
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-1">
           {latest.map((n) => {
             const body = (
               <>
-                <span className={cn("block truncate text-xs", n.readAt ? "font-medium text-muted-foreground" : "font-bold")}>
+                <span className={cn("block truncate text-sm", n.readAt ? "font-medium text-muted-foreground" : "font-semibold")}>
                   {!n.readAt && <span className="sr-only">Chưa đọc: </span>}
                   {n.title}
                 </span>
-                <span className="line-clamp-2 text-xs">{n.body}</span>
-                <span className="nb-label mt-0.5 block text-[10px] text-muted-foreground">{relative(n.createdAt)}</span>
+                <span className="line-clamp-2 text-[13px] leading-[18px] text-muted-foreground">{n.body}</span>
+                <span className="mt-0.5 block text-[11px] leading-4 text-outline">{relative(n.createdAt)}</span>
               </>
             )
-            const box = cn(
-              "block min-w-0 border-[1.5px] border-l-[6px] border-edge p-2",
-              BAND[n.type],
-              n.readAt ? "bg-canvas" : "bg-card shadow-[2px_2px_0_0_var(--edge)]",
-            )
+            const box = cn("relative block min-w-0 rounded-lg py-2.5 pr-2.5 pl-4", n.readAt ? "" : "bg-surface-low")
             return (
               <li key={n.notificationId}>
                 {n.href ? (
-                  <Link href={n.href} className={cn(box, "hover:bg-muted")}>
+                  <Link href={n.href} className={cn(box, "transition-colors hover:bg-surface-container")}>
+                    <span aria-hidden className={cn("absolute top-3 bottom-3 left-1.5 w-1 rounded-full", BAND[n.type], n.readAt && "opacity-40")} />
                     {body}
                   </Link>
                 ) : (
-                  <div className={box}>{body}</div>
+                  <div className={box}>
+                    <span aria-hidden className={cn("absolute top-3 bottom-3 left-1.5 w-1 rounded-full", BAND[n.type], n.readAt && "opacity-40")} />
+                    {body}
+                  </div>
                 )}
               </li>
             )

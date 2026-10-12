@@ -3,7 +3,6 @@
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { selectCounselorId, selectUser, useAuthStore, useQueueCounters, useTicketQueueStore } from "@/stores"
-import { Chip } from "../panel"
 import { useWorkspaceReady } from "../workspace-providers"
 import { useTodayAppointments } from "./use-today-appointments"
 
@@ -28,19 +27,15 @@ export function OverviewHero() {
   return (
     <section
       aria-labelledby="overview-title"
-      className="nb-border-lg nb-shadow-md flex flex-col justify-between gap-4 bg-card p-4 md:flex-row md:items-center md:p-6"
+      className="relative flex flex-col justify-between gap-5 overflow-hidden rounded-2xl bg-linear-to-br from-surface-low via-surface-container to-surface-high p-6 md:flex-row md:items-center md:p-8"
     >
-      <div className="min-w-0">
-        <div className="mb-1 flex flex-wrap items-center gap-2">
-          <Chip className="bg-canary text-[11px]">Bàn làm việc</Chip>
-          {/* Thời gian tính ở client sau khi nạp dữ liệu để không lệch hydration. */}
-          {ready && lastSyncedAt && (
-            <span className="nb-label text-[11px] text-muted-foreground">
-              {dateFmt.format(lastSyncedAt)}, cập nhật lúc {timeFmt.format(lastSyncedAt)}
-            </span>
-          )}
-        </div>
-        <h1 id="overview-title" className="text-2xl leading-tight font-bold tracking-tight md:text-[32px] md:leading-10">
+      <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 size-64 rounded-full bg-primary/5 blur-3xl" />
+      <div className="relative min-w-0">
+        {/* Thời gian tính ở client sau khi nạp dữ liệu để không lệch hydration. */}
+        <p className="min-h-[18px] text-[13px] leading-[18px] font-medium text-muted-foreground first-letter:uppercase">
+          {ready && lastSyncedAt && `${dateFmt.format(lastSyncedAt)}, cập nhật lúc ${timeFmt.format(lastSyncedAt)}`}
+        </p>
+        <h1 id="overview-title" className="mt-1 text-[26px] leading-[34px] font-semibold tracking-[-0.01em] md:text-[32px] md:leading-10">
           {ready && user ? (
             <>
               {greeting(new Date().getHours())}, <span translate="no">{user.displayName}</span>
@@ -49,29 +44,26 @@ export function OverviewHero() {
             "Bàn làm việc"
           )}
         </h1>
-        <p className="mt-1 min-h-[22px] max-w-2xl text-sm text-muted-foreground">
+        <p className="mt-1 min-h-[26px] max-w-2xl text-base leading-[26px] text-muted-foreground">
           {ready &&
             (sos > 0 ? (
               <>
-                Có{" "}
-                <strong className="text-foreground underline decoration-coral decoration-2 underline-offset-2">
-                  {sos} SOS
-                </strong>{" "}
-                cần tiếp nhận và <strong className="text-foreground">{today.length} lịch hẹn</strong> hôm nay.
+                Có <strong className="font-semibold text-sos">{sos} SOS</strong> cần tiếp nhận và{" "}
+                <strong className="font-semibold text-foreground">{today.length} lịch hẹn</strong> hôm nay.
               </>
             ) : (
               <>
-                Không có SOS đang chờ. Hôm nay có <strong className="text-foreground">{today.length} lịch hẹn</strong>.
+                Không có SOS đang chờ. Hôm nay có <strong className="font-semibold text-foreground">{today.length} lịch hẹn</strong>.
               </>
             ))}
         </p>
       </div>
       <Link
         href="/tickets"
-        className="nb-border nb-shadow nb-press nb-label inline-flex shrink-0 items-center gap-2 self-start bg-canary px-4 py-2.5 text-xs md:self-auto"
+        className="relative inline-flex h-12 shrink-0 items-center gap-2 self-start rounded-md bg-primary px-5 text-[15px] font-semibold text-primary-foreground shadow-raised transition-[background-color,box-shadow] duration-200 hover:bg-primary-hover hover:shadow-float md:self-auto"
       >
         Mở hàng đợi
-        <ArrowRight aria-hidden className="size-4" strokeWidth={2.5} />
+        <ArrowRight aria-hidden className="size-5" />
       </Link>
     </section>
   )

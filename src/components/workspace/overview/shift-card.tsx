@@ -18,20 +18,20 @@ export function ShiftCard() {
       ) : !view?.shift ? (
         <EmptyState title="Đang ngoài giờ phục vụ. SOS mới được ghi nhận, không cam kết phản hồi tức thời." />
       ) : (
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 text-sm">
-          <dt className="nb-label text-[11px] text-muted-foreground">Thời gian</dt>
-          <dd className="font-mono font-bold tabular-nums">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-sm">
+          <dt className="text-[13px] text-muted-foreground">Thời gian</dt>
+          <dd className="font-semibold tabular-nums">
             {timeFmt.format(new Date(view.shift.startTime))} đến {timeFmt.format(new Date(view.shift.endTime))}
           </dd>
-          <dt className="nb-label text-[11px] text-muted-foreground">Trực chính</dt>
+          <dt className="text-[13px] text-muted-foreground">Trực chính</dt>
           <dd className="flex min-w-0 items-center gap-2 font-semibold">
             <span className="truncate">{view.primary?.fullName ?? "Chưa phân công"}</span>
-            {view.myRole === "PRIMARY" && <Chip className="bg-canary">Bạn</Chip>}
+            {view.myRole === "PRIMARY" && <Chip className="bg-primary-soft text-accent-foreground">Bạn</Chip>}
           </dd>
-          <dt className="nb-label text-[11px] text-muted-foreground">Dự phòng</dt>
+          <dt className="text-[13px] text-muted-foreground">Dự phòng</dt>
           <dd className="flex min-w-0 items-center gap-2 font-semibold">
             <span className="truncate">{view.backup?.fullName ?? "Chưa phân công"}</span>
-            {view.myRole === "BACKUP" && <Chip className="bg-canary">Bạn</Chip>}
+            {view.myRole === "BACKUP" && <Chip className="bg-primary-soft text-accent-foreground">Bạn</Chip>}
           </dd>
         </dl>
       )}

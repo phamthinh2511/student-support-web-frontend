@@ -3,20 +3,20 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border-[2.5px] border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-[background-color,color] duration-150 select-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-edge disabled:pointer-events-none disabled:shadow-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-200 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "nb-press nb-shadow-md border-edge bg-canary",
+        default: "bg-primary text-primary-foreground shadow-card hover:bg-primary-hover hover:shadow-raised",
         outline:
-          "nb-press nb-shadow-md border-edge bg-card hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-[1.5px] border-secondary bg-transparent text-secondary hover:bg-secondary-soft hover:text-secondary-ink aria-expanded:bg-secondary-soft",
         secondary:
-          "nb-press nb-shadow-md border-edge bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "bg-surface-low text-foreground hover:bg-surface-container aria-expanded:bg-surface-container",
         ghost:
-          "hover:border-edge hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
+          "hover:bg-surface-low hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
         destructive:
-          "nb-press nb-shadow-md border-edge bg-coral",
-        link: "text-foreground underline decoration-2 underline-offset-4 hover:bg-canary ",
+          "bg-sos text-white hover:bg-sos-ink",
+        link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
         default:

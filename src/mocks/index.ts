@@ -4,6 +4,8 @@ import type {
   AuthUser,
   CounselorRuntimeConfig,
   ID,
+  LoginRequest,
+  LoginResponse,
   Paginated,
   RequestDetail,
   RequestListItem,
@@ -100,7 +102,42 @@ function matches(item: RequestListItem, q: RequestListQuery): boolean {
   return true
 }
 
+/**
+ * Mật khẩu dùng chung cho mọi tài khoản mock khi chưa có BE.
+ * Tài khoản: "cv101" (chuyên viên Nguyễn Thị Lan), "cv102"… hoặc "admin".
+ */
+export const MOCK_PASSWORD = "tamAn@2026"
+
 export const mockApi = {
+  /** POST /auth/login: chỉ chuyên viên và quản trị viên được vào cổng web. */
+  login({ username, password }: LoginRequest): Promise<LoginResponse> {
+    const user = db.users.find((u) => u.username.toLowerCase() === username.trim().toLowerCase())
+    if (!user || password !== MOCK_PASSWORD) {
+      return fail({ code: "UNAUTHENTICATED", message: "Tài khoản hoặc mật khẩu không đúng." }, 600)
+    }
+    if (user.role !== "COUNSELOR" && user.role !== "ADMIN") {
+      return fail({ code: "FORBIDDEN", message: "Cổng này chỉ dành cho chuyên viên và quản trị viên. Sinh viên vui lòng dùng ứng dụng di động." }, 600)
+    }
+    if (user.status !== "ACTIVE") {
+      return fail({ code: "ACCOUNT_LOCKED", message: "Tài khoản đang bị khóa. Liên hệ quản trị viên để mở lại." }, 600)
+    }
+    const counselor = db.counselors.find((c) => c.counselorId === user.userId)
+    return delay(
+      {
+        user: {
+          userId: user.userId,
+          username: user.username,
+          role: user.role,
+          status: user.status,
+          displayName: counselor?.fullName ?? "Quản trị viên",
+          counselorId: counselor?.counselorId ?? null,
+        },
+        expiresAt: new Date(Date.now() + 8 * 3600_000).toISOString(),
+      },
+      600,
+    )
+  },
+
   me: () => delay({ user: mockAuthUser, expiresAt: new Date(Date.now() + 8 * 3600_000).toISOString() }),
 
   listRequests(q: RequestListQuery = {}): Promise<Paginated<RequestListItem>> {

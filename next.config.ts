@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  images: {
+    // Ảnh minh họa trang đăng nhập (xuất từ Stitch).
+    remotePatterns: [new URL("https://lh3.googleusercontent.com/aida-public/**")],
+  },
   experimental: {
     agentFeedback: true,
   },

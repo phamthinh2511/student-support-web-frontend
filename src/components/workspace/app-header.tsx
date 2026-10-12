@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Bell, Search, TriangleAlert } from "lucide-react"
+import { Bell, CalendarClock, HeartHandshake, Search } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
   isHandoverDue,
@@ -13,12 +13,17 @@ import {
   useNotificationStore,
   useSlaClockStore,
 } from "@/stores"
-import type { ShiftRole } from "@/types"
+import type { ShiftRole, UserRole } from "@/types"
 
-const ROLE_LABEL: Record<ShiftRole, string> = {
+const SHIFT_LABEL: Record<ShiftRole, string> = {
   PRIMARY: "Trực chính",
   BACKUP: "Trực dự phòng",
   OFF_DUTY: "Ngoài ca",
+}
+
+const ROLE_LABEL: Partial<Record<UserRole, string>> = {
+  COUNSELOR: "Chuyên viên tư vấn",
+  ADMIN: "Quản trị viên",
 }
 
 const timeFmt = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" })
@@ -37,16 +42,16 @@ export function AppHeader() {
   const handoverDue = useSlaClockStore((s) => isHandoverDue(shift, s.now))
 
   return (
-    <header className="sticky top-0 z-30 border-b-[3px] border-edge bg-canvas shadow-[0_3px_0_0_var(--edge)]">
+    <header className="sticky top-0 z-30 border-b border-line bg-card/90 backdrop-blur-md">
       <div className="flex h-16 items-center justify-between gap-4 px-4 md:px-6">
         <div className="flex min-w-0 items-center gap-6">
-          <Link href="/" className="flex shrink-0 items-center gap-2">
-            <span className="nb-border nb-shadow-sm grid size-10 place-items-center bg-canary font-grotesk text-lg font-bold">
-              HT
+          <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-md">
+            <span className="grid size-10 place-items-center rounded-full bg-primary-soft text-primary">
+              <HeartHandshake aria-hidden className="size-5" />
             </span>
             <span className="hidden sm:block">
-              <span className="block font-grotesk text-lg leading-tight font-bold tracking-wider uppercase">Hỗ trợ sinh viên</span>
-              <span className="nb-label block text-[10px] tracking-widest text-muted-foreground">Cổng chuyên viên</span>
+              <span className="block text-[15px] leading-5 font-semibold text-primary">Hỗ trợ sinh viên</span>
+              <span className="block text-xs text-muted-foreground">Cổng chuyên viên</span>
             </span>
           </Link>
 
@@ -55,7 +60,7 @@ export function AppHeader() {
             <label htmlFor="quick-search" className="sr-only">
               Tra cứu nhanh
             </label>
-            <Search aria-hidden className="pointer-events-none absolute left-3 size-4" strokeWidth={2.5} />
+            <Search aria-hidden className="pointer-events-none absolute left-3.5 size-4 text-outline" />
             <input
               id="quick-search"
               name="q"
@@ -63,34 +68,35 @@ export function AppHeader() {
               autoComplete="off"
               spellCheck={false}
               placeholder="Mã sự kiện, MSSV, họ tên…"
-              className="nb-border-sm nb-shadow w-80 bg-card py-1.5 pr-3 pl-10 text-sm placeholder:text-muted-foreground focus:shadow-[4px_4px_0_0_var(--canary)]"
+              className="h-10 w-80 rounded-md border border-transparent bg-surface-low pr-3 pl-10 text-sm transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-outline focus:border-primary focus:bg-card focus:shadow-[0_0_0_3px_rgb(0_103_102/0.2)] focus:outline-none"
             />
           </form>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 md:gap-3">
           {shift && (
-            <p className="nb-border-sm nb-shadow-sm hidden items-center gap-2 bg-card px-2.5 py-1.5 md:flex">
-              <span aria-hidden className={cn("size-2.5 border-2 border-edge", onDuty ? "bg-mint" : "bg-muted")} />
-              <span className="nb-label text-xs">{ROLE_LABEL[shift.myRole]}</span>
-              {shift.shift && (
-                <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                  đến {timeFmt.format(new Date(shift.shift.endTime))}
-                </span>
+            <p
+              className={cn(
+                "hidden items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-medium md:flex",
+                onDuty ? "bg-primary-soft text-accent-foreground" : "bg-surface-low text-muted-foreground",
               )}
+            >
+              <CalendarClock aria-hidden className="size-4" />
+              {SHIFT_LABEL[shift.myRole]}
+              {shift.shift && <span className="tabular-nums opacity-80">đến {timeFmt.format(new Date(shift.shift.endTime))}</span>}
             </p>
           )}
 
           <Link
             href="/#notifications"
             aria-label={unread > 0 ? `Thông báo, ${unread} chưa đọc` : "Thông báo"}
-            className="nb-border-sm nb-shadow-sm nb-press relative grid size-10 place-items-center bg-card hover:bg-muted"
+            className="relative grid size-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-surface-low hover:text-foreground"
           >
-            <Bell aria-hidden className="size-5" strokeWidth={2.25} />
+            <Bell aria-hidden className="size-5" />
             {unread > 0 && (
               <span
                 aria-hidden
-                className="absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center border border-edge bg-coral px-0.5 font-mono text-[10px] font-bold tabular-nums"
+                className="absolute top-1 right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-sos px-1 text-[10px] font-semibold text-white tabular-nums"
               >
                 {unread}
               </span>
@@ -98,18 +104,15 @@ export function AppHeader() {
           </Link>
 
           {user && (
-            <div className="flex items-center gap-2 border-l-[2.5px] border-edge pl-3">
-              <span
-                aria-hidden
-                className="nb-border-sm nb-shadow-sm grid size-10 place-items-center bg-lavender font-grotesk text-sm font-bold"
-              >
+            <div className="flex items-center gap-2.5 border-l border-line pl-3">
+              <span aria-hidden className="grid size-10 place-items-center rounded-full bg-secondary-soft text-sm font-semibold text-secondary-ink">
                 {initials(user.displayName)}
               </span>
               <div className="hidden xl:block">
-                <div className="max-w-44 truncate font-grotesk text-xs leading-none font-bold uppercase" translate="no">
+                <div className="max-w-44 truncate text-sm leading-tight font-semibold" translate="no">
                   {user.displayName}
                 </div>
-                <div className="nb-label mt-0.5 text-[10px] text-muted-foreground">Chuyên viên tư vấn</div>
+                <div className="text-xs text-muted-foreground">{ROLE_LABEL[user.role] ?? user.role}</div>
               </div>
               <span className="sr-only xl:hidden">{user.displayName}</span>
             </div>
@@ -119,11 +122,7 @@ export function AppHeader() {
 
       <div aria-live="polite">
         {handoverDue && (
-          <p
-            role="status"
-            className="flex items-center gap-2 border-t-[3px] border-edge bg-canary px-4 py-2 text-sm font-semibold md:px-6"
-          >
-            <TriangleAlert aria-hidden className="size-4 shrink-0" strokeWidth={2.5} />
+          <p role="status" className="border-t border-line bg-secondary-soft px-4 py-2 text-sm font-medium text-secondary-ink md:px-6">
             Ca trực sắp kết thúc. Bàn giao các sự kiện còn mở trước khi rời ca.
           </p>
         )}

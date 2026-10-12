@@ -1,12 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Suspense } from "react"
 import {
   CalendarDays,
   ChartColumn,
   LayoutDashboard,
+  LogOut,
   MessageSquareText,
   Settings,
   Siren,
@@ -14,7 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { selectCounselorId, useAuthStore, useQueueCounters } from "@/stores"
+import { resetSessionStores, selectCounselorId, useAuthStore, useQueueCounters } from "@/stores"
 
 type NavItem = { href: string; label: string; icon: LucideIcon; badge?: "urgent" }
 
@@ -31,18 +32,21 @@ const FOOTER_NAV: NavItem[] = [{ href: "/settings", label: "Cài đặt", icon: 
 
 export function Sidebar() {
   return (
-    <aside className="flex border-b-[3px] border-edge bg-sand md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:w-64 md:shrink-0 md:flex-col md:justify-between md:overflow-y-auto md:border-r-[3px] md:border-b-0 md:shadow-[3px_0_0_0_var(--edge)]">
-      <nav aria-label="Điều hướng chính" className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain p-3 md:flex-none md:overflow-visible md:p-4">
+    <aside className="flex border-b border-line bg-surface-low md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:w-64 md:shrink-0 md:flex-col md:justify-between md:overflow-y-auto md:border-r md:border-b-0">
+      <nav aria-label="Điều hướng chính" className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain p-2 md:flex-none md:overflow-visible md:p-4">
         {/* usePathname chỉ có lúc chạy: prerender dùng danh sách chưa đánh dấu mục hiện tại. */}
         <Suspense fallback={<NavList items={MAIN_NAV} pathname={null} />}>
           <ActiveNavList items={MAIN_NAV} />
         </Suspense>
       </nav>
-      <nav aria-label="Hệ thống" className="shrink-0 border-l-2 border-edge p-3 md:border-t-2 md:border-l-0 md:p-4">
-        <Suspense fallback={<NavList items={FOOTER_NAV} pathname={null} />}>
-          <ActiveNavList items={FOOTER_NAV} />
-        </Suspense>
-      </nav>
+      <div className="flex shrink-0 items-center border-l border-line p-2 md:block md:space-y-1 md:border-t md:border-l-0 md:p-4">
+        <nav aria-label="Hệ thống">
+          <Suspense fallback={<NavList items={FOOTER_NAV} pathname={null} />}>
+            <ActiveNavList items={FOOTER_NAV} />
+          </Suspense>
+        </nav>
+        <LogoutButton />
+      </div>
     </aside>
   )
 }
@@ -50,6 +54,8 @@ export function Sidebar() {
 function ActiveNavList({ items }: { items: NavItem[] }) {
   return <NavList items={items} pathname={usePathname()} />
 }
+
+const itemClass = "relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors md:px-4"
 
 function NavList({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
   const counselorId = useAuthStore(selectCounselorId)
@@ -67,16 +73,14 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string | nul
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "nb-label relative flex items-center gap-2 border-2 px-3 py-2 text-xs whitespace-nowrap md:px-4",
-                active
-                  ? "nb-shadow border-edge bg-canary"
-                  : "border-transparent hover:border-edge hover:bg-muted hover:shadow-[3px_3px_0_0_var(--edge)]",
+                itemClass,
+                active ? "bg-card font-semibold text-primary shadow-card" : "text-muted-foreground hover:bg-card/70 hover:text-foreground",
               )}
             >
-              <Icon aria-hidden className="size-[18px] shrink-0" strokeWidth={2.25} />
+              <Icon aria-hidden className="size-5 shrink-0" />
               <span className="flex-1">{label}</span>
               {count > 0 && (
-                <span className="border border-edge bg-coral px-1.5 font-mono text-[10px] font-bold tabular-nums">
+                <span className="rounded-full bg-sos px-2 text-[11px] leading-5 font-semibold text-white tabular-nums">
                   {count}
                   <span className="sr-only"> SOS cần xử lý</span>
                 </span>
@@ -86,5 +90,23 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string | nul
         )
       })}
     </ul>
+  )
+}
+
+function LogoutButton() {
+  const router = useRouter()
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        resetSessionStores()
+        router.replace("/login")
+      }}
+      className={cn(itemClass, "w-full text-muted-foreground hover:bg-card/70 hover:text-foreground")}
+    >
+      <LogOut aria-hidden className="size-5 shrink-0" />
+      <span className="hidden md:inline">Đăng xuất</span>
+      <span className="sr-only md:hidden">Đăng xuất</span>
+    </button>
   )
 }

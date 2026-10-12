@@ -35,34 +35,34 @@ export function PriorityQueue() {
       title="Hàng đợi can thiệp ưu tiên"
       description="Sắp theo mốc tiếp nhận SOS, cập nhật từng giây"
       icon={OctagonAlert}
-      iconClassName="text-coral-ink"
+      iconClassName="bg-sos-soft text-sos"
       aside={
         ready && (
-          <Chip className="bg-coral-soft text-xs text-coral-ink">
-            <span className="font-mono tabular-nums">{queue.length}</span> sự kiện mở
+          <Chip className="bg-surface-low text-[13px] leading-[18px]">
+            <span className="tabular-nums">{queue.length}</span> sự kiện mở
           </Chip>
         )
       }
     >
       {!ready ? (
-        <SkeletonRows rows={4} className="h-28" />
+        <SkeletonRows rows={4} className="h-28 rounded-xl" />
       ) : top.length === 0 ? (
         <EmptyState title="Không có sự kiện đang mở." href="/tickets?tab=closed" linkLabel="Xem sự kiện đã kết thúc" />
       ) : (
         <>
           <PhaseAnnouncer items={top} />
-          <ol className="flex flex-col gap-4">
+          <ol className="@container flex flex-col gap-3">
             {top.map((item) => (
               <li key={item.requestId}>
                 <QueueCard item={item} />
               </li>
             ))}
           </ol>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t-2 border-edge pt-3">
-            <span className="nb-label text-[11px] text-muted-foreground">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+            <span className="text-xs text-muted-foreground">
               Hiển thị {top.length} trên {queue.length} sự kiện
             </span>
-            <Link href="/tickets" className="nb-label text-xs underline decoration-2 underline-offset-4 hover:bg-canary">
+            <Link href="/tickets" className="inline-flex min-h-9 items-center rounded-md px-2 text-[13px] font-medium text-primary hover:bg-primary-soft">
               Mở toàn bộ hàng đợi
             </Link>
           </div>
@@ -98,17 +98,17 @@ function PhaseAnnouncer({ items }: { items: RequestListItem[] }) {
 function toneOf(item: RequestListItem, phase: AckSlaPhase): { band: string; chip: string } {
   switch (phase) {
     case "OVERDUE":
-      return { band: "border-l-coral", chip: "bg-coral motion-safe:animate-sos-pulse" }
+      return { band: "bg-sos", chip: "bg-sos text-white motion-safe:animate-sos-pulse" }
     case "BACKUP_ESCALATED":
-      return { band: "border-l-coral", chip: "bg-coral-soft text-coral-ink" }
+      return { band: "bg-sos", chip: "bg-sos-soft text-sos-ink" }
     case "ON_TIME":
-      return { band: "border-l-canary", chip: "bg-canary" }
+      return { band: "bg-sos/60", chip: "bg-sos-soft text-sos-ink" }
     case "OUT_OF_HOURS":
-      return { band: "border-l-muted-foreground", chip: "bg-muted" }
+      return { band: "bg-outline-variant", chip: "bg-surface-container text-muted-foreground" }
   }
-  if (item.status === "NEED_RECONTACT") return { band: "border-l-lavender", chip: "bg-lavender" }
-  if (item.status === "ACKNOWLEDGED" || item.status === "IN_PROGRESS") return { band: "border-l-cyan", chip: "bg-cyan" }
-  return { band: "border-l-muted-foreground", chip: "bg-muted" }
+  if (item.status === "NEED_RECONTACT") return { band: "bg-secondary", chip: "bg-secondary-soft text-secondary-ink" }
+  if (item.status === "ACKNOWLEDGED" || item.status === "IN_PROGRESS") return { band: "bg-primary", chip: "bg-primary-soft text-accent-foreground" }
+  return { band: "bg-outline-variant", chip: "bg-surface-container text-muted-foreground" }
 }
 
 function QueueCard({ item }: { item: RequestListItem }) {
@@ -143,27 +143,25 @@ function QueueCard({ item }: { item: RequestListItem }) {
   return (
     <article
       aria-labelledby={`req-${item.requestId}`}
-      className={cn(
-        "nb-border-sm nb-shadow flex flex-col justify-between gap-4 border-l-8 bg-canvas p-4 lg:flex-row lg:items-center",
-        tone.band,
-      )}
+      className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-xl border border-line bg-card py-4 pr-4 pl-6 transition-shadow duration-200 hover:shadow-raised @2xl:flex-row @2xl:items-center"
     >
-      <div className="min-w-0 space-y-1">
+      <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1.5", tone.band)} />
+      <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <Chip className={tone.chip}>{phaseLabel}</Chip>
-          <Chip className="bg-muted">
+          <Chip>
             {item.source === "STUDENT_SOS" || !item.severityLevel
               ? REQUEST_SOURCE_LABEL[item.source]
               : SEVERITY_LABEL[item.severityLevel]}
           </Chip>
-          <Chip className="bg-card font-mono">
+          <Chip className="border border-line bg-card tabular-nums">
             <span translate="no">{item.requestCode}</span>
           </Chip>
           {item.student.faculty && <span className="text-xs text-muted-foreground">{item.student.faculty}</span>}
         </div>
-        <h3 id={`req-${item.requestId}`} className="truncate text-base font-bold">
+        <h3 id={`req-${item.requestId}`} className="truncate text-base font-semibold">
           {item.student.fullName}
-          <span className="ml-2 font-mono text-xs font-bold text-muted-foreground" translate="no">
+          <span className="ml-2 text-xs font-medium text-muted-foreground tabular-nums" translate="no">
             MSSV {item.student.studentCode}
           </span>
         </h3>
@@ -208,36 +206,36 @@ function CardActions({ item }: { item: RequestListItem }) {
   })
 
   return (
-    <div className="flex shrink-0 flex-col items-start gap-2 lg:items-end">
+    <div className="flex shrink-0 flex-col items-start gap-2 @2xl:items-end">
       <div className="flex flex-wrap items-center gap-2">
         {canAck && (
           <button
             type="button"
             onClick={() => ack.mutate(item.requestId)}
             disabled={inFlight}
-            className="nb-border-sm nb-shadow-sm nb-press nb-label inline-flex items-center gap-1 bg-canary px-3 py-1.5 text-xs disabled:pointer-events-none disabled:opacity-60"
+            className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-card transition-colors hover:bg-primary-hover disabled:cursor-progress disabled:opacity-70"
           >
-            <Hand aria-hidden className="size-3.5" strokeWidth={2.5} />
+            <Hand aria-hidden className="size-4" />
             {inFlight ? "Đang tiếp nhận…" : "Tiếp nhận"}
           </button>
         )}
         {item.student.phoneNumber && (
           <a
             href={`tel:${item.student.phoneNumber}`}
-            className="nb-border-sm nb-shadow-sm nb-press nb-label inline-flex items-center gap-1 bg-card px-2.5 py-1.5 text-xs"
+            className="inline-flex h-10 items-center gap-1.5 rounded-md border-[1.5px] border-secondary px-3 text-[13px] font-semibold text-secondary transition-colors hover:bg-secondary-soft"
           >
-            <Phone aria-hidden className="size-3.5" strokeWidth={2.5} />
+            <Phone aria-hidden className="size-4" />
             Gọi SV
           </a>
         )}
         <Link
           href={`/tickets/${item.requestId}`}
-          className="nb-border-sm nb-shadow-sm nb-press nb-label bg-muted px-2.5 py-1.5 text-xs"
+          className="inline-flex h-10 items-center rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-surface-low hover:text-foreground"
         >
           Chi tiết
         </Link>
       </div>
-      <p aria-live="polite" className="max-w-72 text-xs font-semibold text-coral-ink empty:hidden">
+      <p aria-live="polite" className="max-w-72 text-xs font-medium text-sos-ink empty:hidden">
         {error}
       </p>
     </div>
@@ -245,5 +243,5 @@ function CardActions({ item }: { item: RequestListItem }) {
 }
 
 function Clock({ children }: { children: React.ReactNode }) {
-  return <span className="font-mono tabular-nums">{children}</span>
+  return <span className="font-semibold tabular-nums">{children}</span>
 }

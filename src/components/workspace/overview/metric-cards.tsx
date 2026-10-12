@@ -15,10 +15,13 @@ type Metric = {
   label: string
   value: number
   caption: string
-  footer: [React.ReactNode, React.ReactNode?]
+  footer: string
   href: string
   icon: LucideIcon
+  /** Màu vòng biểu tượng. */
   tone: string
+  /** Thẻ cần chú ý: viền đỏ và vầng sáng SOS. */
+  alert?: boolean
 }
 
 export function MetricCards() {
@@ -33,17 +36,19 @@ export function MetricCards() {
   )
   const needsNote = today.filter((a) => a.needsSessionNote).length
   const noShow = ready ? mockRecontactAppointments.length : 0
+  const sos = c.sosPending + c.overdue
 
   const metrics: Metric[] = [
     {
       key: "sos",
       label: "SOS cần tiếp nhận",
-      value: c.sosPending + c.overdue,
+      value: sos,
       caption: `Chuyển dự phòng sau ${cfg.backupEscalationMinutes} phút, quá hạn sau ${cfg.overdueMinutes} phút`,
-      footer: [<Pill key="o">{c.overdue} quá hạn</Pill>, <span key="go" className="underline">Xử lý ngay</span>],
+      footer: c.overdue > 0 ? `${c.overdue} sự kiện đã quá hạn` : "Chưa có sự kiện quá hạn",
       href: "/tickets?tab=sos",
       icon: Siren,
-      tone: "bg-coral",
+      tone: "bg-sos-soft text-sos",
+      alert: sos > 0,
     },
     {
       key: "today",
@@ -52,31 +57,33 @@ export function MetricCards() {
       caption: "Gồm cả buổi bạn thay",
       footer: [
         next ? `Ca kế tiếp: ${timeFmt.format(new Date(next.startTime))}` : "Không còn ca sắp tới",
-        needsNote > 0 ? `${needsNote} chưa ghi phiên` : undefined,
-      ],
+        needsNote > 0 ? `${needsNote} chưa ghi phiên` : null,
+      ]
+        .filter(Boolean)
+        .join(", "),
       href: "/appointments",
       icon: CalendarDays,
-      tone: "bg-mint",
+      tone: "bg-secondary-soft text-secondary-ink",
     },
     {
       key: "mine",
       label: "Đang phụ trách",
       value: c.mineActive,
       caption: "Sự kiện bạn đã nhận, chưa kết thúc",
-      footer: [`${c.normalPending} yêu cầu thường đang chờ`],
+      footer: `${c.normalPending} yêu cầu thường đang chờ`,
       href: "/tickets?tab=mine",
       icon: UserRoundCheck,
-      tone: "bg-canary",
+      tone: "bg-primary-soft text-primary",
     },
     {
       key: "recontact",
       label: "Cần liên hệ lại",
       value: c.needRecontact + noShow,
       caption: "Người nhận chưa phản hồi hoặc sinh viên vắng hẹn",
-      footer: [`${c.needRecontact} sự kiện`, `${noShow} vắng hẹn`],
+      footer: `${c.needRecontact} sự kiện, ${noShow} vắng hẹn`,
       href: "/tickets?tab=recontact",
       icon: PhoneCall,
-      tone: "bg-lavender",
+      tone: "bg-surface-container text-secondary-ink",
     },
   ]
 
@@ -86,41 +93,33 @@ export function MetricCards() {
         <Link
           key={m.key}
           href={m.href}
-          className={cn("nb-border-lg nb-shadow-md nb-press flex min-w-0 flex-col justify-between p-4", m.tone)}
+          className={cn(
+            "flex min-w-0 flex-col justify-between gap-3 rounded-xl border bg-card p-5 shadow-card transition-shadow duration-200 hover:shadow-raised",
+            m.alert ? "border-sos/40 shadow-sos hover:shadow-sos" : "border-line",
+          )}
         >
-          <span className="flex items-start justify-between gap-2">
-            <span className="nb-label text-[11px] tracking-wider">{m.label}</span>
-            <span className="nb-border-sm nb-shadow-sm grid size-8 shrink-0 place-items-center bg-card">
-              <m.icon aria-hidden className="size-4" strokeWidth={2.5} />
+          <span className="flex items-start justify-between gap-3">
+            <span className="text-[13px] leading-[18px] font-medium text-muted-foreground">{m.label}</span>
+            <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", m.tone)}>
+              <m.icon aria-hidden className="size-5" />
             </span>
           </span>
-          <span className="my-3 block">
-            <span className="block font-grotesk text-5xl leading-none font-bold tracking-tight tabular-nums">
+          <span className="block">
+            <span className={cn("block text-[40px] leading-[52px] font-bold tracking-[-0.02em] tabular-nums", m.alert && "text-sos")}>
               {ready ? (
                 m.value
               ) : (
                 <>
-                  <span aria-hidden className="inline-block h-[0.8em] w-[1.2ch] bg-black/15" />
+                  <span aria-hidden className="inline-block h-9 w-12 rounded-md bg-surface-low align-middle" />
                   <span className="sr-only">Đang tải…</span>
                 </>
               )}
             </span>
-            <span className="mt-1 block text-xs font-medium">{m.caption}</span>
+            <span className="block text-xs leading-[18px] text-muted-foreground">{m.caption}</span>
           </span>
-          <span className="nb-label flex min-h-6 items-center justify-between gap-2 border-t-2 border-edge pt-2 text-[11px]">
-            {ready && (
-              <>
-                <span>{m.footer[0]}</span>
-                {m.footer[1] && <span>{m.footer[1]}</span>}
-              </>
-            )}
-          </span>
+          <span className="min-h-[18px] border-t border-line pt-3 text-xs leading-[18px] font-medium">{ready && m.footer}</span>
         </Link>
       ))}
     </section>
   )
-}
-
-function Pill({ children }: { children: React.ReactNode }) {
-  return <span className="border border-edge bg-card px-1.5 py-0.5 text-coral-ink">{children}</span>
 }
