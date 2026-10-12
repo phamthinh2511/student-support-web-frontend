@@ -1,0 +1,194 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Neo-Brutalist Advisory Operations (theo DESIGN.md từ Stitch).
+ * Hệ màu chỉ có bản sáng: mực đen thuần cho viền/bóng, khối màu bão hòa
+ * mang nghĩa trạng thái. Ánh xạ nghĩa màu:
+ *   canary   - hành động chính, mục đang chọn, việc của tôi
+ *   coral    - SOS, quá hạn, khẩn cấp
+ *   cyan     - đang xử lý / đã tiếp nhận
+ *   lavender - cần liên hệ lại, tâm lý
+ *   mint     - lịch hẹn; lime - hoàn tất
+ */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+  --font-grotesk: var(--font-display);
+  --font-mono: var(--font-label);
+
+  --color-canvas: var(--canvas);
+  --color-ink: var(--ink);
+  --color-edge: var(--edge);
+  --color-canary: var(--canary);
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+  --color-coral-ink: var(--coral-ink);
+  --color-cyan: var(--cyan);
+  --color-lavender: var(--lavender);
+  --color-mint: var(--mint);
+  --color-lime: var(--lime);
+  --color-sand: var(--sand);
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* Góc vuông như bản thiết kế. */
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+
+  --animate-sos-pulse: sos-pulse 1.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  @keyframes sos-pulse {
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+  --canvas: #fcf9f4;
+  --sand: #faf7f2;
+  --ink: #1c1c19;
+  --edge: #000000;
+  --canary: #ffe500;
+  --coral: #ff6b4a;
+  --coral-soft: #ffdcda;
+  --coral-ink: #8c1520;
+  --cyan: #22d3ee;
+  --lavender: #c084fc;
+  --mint: #4ade80;
+  --lime: #a3e635;
+
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: var(--canary);
+  --primary-foreground: var(--ink);
+  --secondary: #ffffff;
+  --secondary-foreground: var(--ink);
+  --muted: #ebe8e3;
+  --muted-foreground: #4b4731;
+  --accent: var(--canary);
+  --accent-foreground: var(--ink);
+  --destructive: var(--coral);
+  --border: var(--edge);
+  --input: var(--edge);
+  --ring: var(--edge);
+  --radius: 0;
+}
+
+/* ----------------------------- Neo-Brutalist primitives ---------- */
+@utility nb-border {
+  border: 2.5px solid var(--edge);
+}
+@utility nb-border-sm {
+  border: 2px solid var(--edge);
+}
+@utility nb-border-lg {
+  border: 3px solid var(--edge);
+}
+@utility nb-shadow-sm {
+  box-shadow: 2px 2px 0 0 var(--edge);
+}
+@utility nb-shadow {
+  box-shadow: 3px 3px 0 0 var(--edge);
+}
+@utility nb-shadow-md {
+  box-shadow: 4px 4px 0 0 var(--edge);
+}
+@utility nb-shadow-lg {
+  box-shadow: 5px 5px 0 0 var(--edge);
+}
+
+/* Nút "dập": nhấc lên khi hover, ấn phẳng khi active. Tắt khi giảm chuyển động. */
+@utility nb-press {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      transform 75ms ease-out,
+      box-shadow 75ms ease-out;
+    &:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 0 var(--edge);
+    }
+    &:active {
+      transform: translate(3px, 3px);
+      box-shadow: 0 0 0 0 var(--edge);
+    }
+  }
+}
+
+/* Nhãn kỹ thuật: Space Mono, in hoa, giãn chữ. */
+@utility nb-label {
+  font-family: var(--font-label);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: color-mix(in srgb, var(--canary) 45%, transparent);
+  }
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  ::selection {
+    background: var(--canary);
+    color: var(--ink);
+  }
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary {
+    touch-action: manipulation;
+  }
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--edge);
+    outline-offset: 3px;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
