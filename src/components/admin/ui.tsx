@@ -1,0 +1,235 @@
+"use client"
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useCallback, useEffect, useId, useRef } from "react"
+import { cn } from "@/lib/utils"
+
+// ----------------------------- Khung trang ---------------------------
+
+export function PageHeader({ title, actions }: { title: string; actions?: React.ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">{title}</h1>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  )
+}
+
+export function Card({
+  title,
+  titleId,
+  className,
+  children,
+}: {
+  title?: string
+  titleId?: string
+  className?: string
+  children: React.ReactNode
+}) {
+  const fallbackId = useId()
+  const id = titleId ?? fallbackId
+  return (
+    <section
+      aria-labelledby={title ? id : undefined}
+      className={cn("min-w-0 rounded-xl border border-line bg-card p-5 shadow-card", className)}
+    >
+      {title && (
+        <h2 id={id} className="mb-4 text-base leading-6 font-semibold">
+          {title}
+        </h2>
+      )}
+      {children}
+    </section>
+  )
+}
+
+// ----------------------------- Biểu mẫu ------------------------------
+
+export const controlClass =
+  "h-11 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground transition-[border-color,box-shadow] duration-150 placeholder:text-outline focus:border-primary focus:shadow-[0_0_0_3px_rgb(0_103_102/0.2)] focus:outline-none aria-invalid:border-sos disabled:bg-surface-low disabled:text-muted-foreground"
+
+/** Native <select>: đặt nền và màu chữ rõ ràng để không lệch theo chế độ tối của hệ điều hành. */
+export const selectClass = cn(controlClass, "cursor-pointer bg-card pr-8 text-foreground")
+
+export function Field({
+  id,
+  label,
+  error,
+  hint,
+  className,
+  children,
+}: {
+  id: string
+  label: string
+  error?: string
+  hint?: string
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className={cn("min-w-0 space-y-1.5", className)}>
+      <label htmlFor={id} className="block text-[13px] leading-[18px] font-medium">
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} className="text-xs font-medium text-sos-ink">
+          {error}
+        </p>
+      ) : (
+        hint && (
+          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+            {hint}
+          </p>
+        )
+      )}
+    </div>
+  )
+}
+
+/** Thuộc tính a11y cho control gắn với <Field>. */
+export function describedBy(id: string, error?: string, hint?: string) {
+  return {
+    id,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": error ? `${id}-error` : hint ? `${id}-hint` : undefined,
+  } as const
+}
+
+// ----------------------------- Nút ----------------------------------
+
+export const buttonClass = {
+  primary:
+    "inline-flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-card transition-[background-color,box-shadow] duration-200 hover:bg-primary-hover hover:shadow-raised disabled:cursor-progress disabled:opacity-70",
+  secondary:
+    "inline-flex h-11 items-center justify-center gap-2 rounded-md border-[1.5px] border-secondary px-4 text-sm font-semibold whitespace-nowrap text-secondary transition-colors hover:bg-secondary-soft disabled:opacity-60",
+  quiet:
+    "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-input bg-card px-4 text-sm font-medium whitespace-nowrap text-foreground transition-colors hover:bg-surface-low disabled:opacity-60",
+  danger:
+    "inline-flex h-11 items-center justify-center gap-2 rounded-md bg-sos px-4 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-sos-ink disabled:cursor-progress disabled:opacity-70",
+  /** Nút nhỏ trong bảng, vẫn giữ vùng chạm tối thiểu 36px. */
+  rowPrimary:
+    "inline-flex h-9 items-center rounded-md bg-primary px-3 text-[13px] font-semibold whitespace-nowrap text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60",
+  rowQuiet:
+    "inline-flex h-9 items-center rounded-md border border-input bg-card px-3 text-[13px] font-medium whitespace-nowrap transition-colors hover:bg-surface-low disabled:opacity-60",
+}
+
+// ----------------------------- Thông báo -----------------------------
+
+export function Notice({ tone = "info", children }: { tone?: "info" | "success" | "error"; children: React.ReactNode }) {
+  return (
+    <p
+      role={tone === "error" ? "alert" : "status"}
+      className={cn(
+        "rounded-md px-3.5 py-2.5 text-sm font-medium",
+        tone === "error" && "border border-sos/30 bg-sos-soft text-sos-ink",
+        tone === "success" && "bg-primary-soft text-accent-foreground",
+        tone === "info" && "bg-secondary-soft/60 text-secondary-ink",
+      )}
+    >
+      {children}
+    </p>
+  )
+}
+
+// ----------------------------- Hộp xác nhận --------------------------
+
+/**
+ * Hộp xác nhận cho thao tác khó hoàn tác (khóa, từ chối tài khoản).
+ * Dùng <dialog> gốc: có sẵn bẫy focus, Esc để đóng và trả focus về nút mở.
+ */
+export function ConfirmDialog({
+  open,
+  title,
+  description,
+  confirmLabel,
+  tone = "primary",
+  pending,
+  onConfirm,
+  onClose,
+}: {
+  open: boolean
+  title: string
+  description: React.ReactNode
+  confirmLabel: string
+  tone?: "primary" | "danger"
+  pending?: boolean
+  onConfirm: () => void
+  onClose: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (open && !el.open) el.showModal()
+    if (!open && el.open) el.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] overscroll-contain rounded-2xl bg-card p-0 text-foreground shadow-float backdrop:bg-ink/40"
+    >
+      <div className="p-6">
+        <h2 id={titleId} className="text-lg font-semibold">
+          {title}
+        </h2>
+        <div className="mt-2 text-sm text-muted-foreground">{description}</div>
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <button type="button" onClick={onClose} className={buttonClass.quiet} autoFocus>
+            Hủy
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={pending}
+            className={tone === "danger" ? buttonClass.danger : buttonClass.primary}
+          >
+            {pending ? "Đang xử lý…" : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+// ----------------------------- Bộ lọc trên URL -----------------------
+
+/**
+ * Đọc/ghi tham số truy vấn để bộ lọc có thể chia sẻ và giữ khi tải lại.
+ * Cần nằm trong <Suspense> (useSearchParams chỉ có lúc chạy).
+ */
+export function useSearchParamState() {
+  const params = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+
+  const set = useCallback(
+    (patch: Record<string, string | null | undefined>) => {
+      const next = new URLSearchParams(params.toString())
+      for (const [k, v] of Object.entries(patch)) {
+        if (v) next.set(k, v)
+        else next.delete(k)
+      }
+      const qs = next.toString()
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+    },
+    [params, pathname, router],
+  )
+
+  return { params, set }
+}
+
+/** Đếm số dòng kết quả cho trình đọc màn hình sau khi lọc. */
+export function ResultCount({ count, noun }: { count: number; noun: string }) {
+  return (
+    <p aria-live="polite" className="text-xs text-muted-foreground">
+      <span className="tabular-nums">{count}</span> {noun}
+    </p>
+  )
+}

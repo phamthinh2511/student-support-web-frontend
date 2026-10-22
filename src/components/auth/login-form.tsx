@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { ArrowRight, Eye, EyeOff, IdCard, LoaderCircle, LockKeyhole } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { safeNext } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 import { mockApi } from "@/mocks"
 import { rehydratePersistedStores, useAuthStore } from "@/stores"
@@ -10,10 +11,6 @@ import type { ApiError } from "@/types"
 
 type FieldErrors = Partial<Record<"username" | "password", string>>
 
-/** Chỉ cho quay lại đường dẫn nội bộ, tránh chuyển hướng mở (?next=https://…). */
-function safeNext(raw: string | null) {
-  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/"
-}
 
 const inputClass =
   "h-12 w-full rounded-md border border-transparent bg-surface-low pr-4 pl-11 text-sm text-foreground transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-outline focus:border-primary focus:bg-card focus:shadow-[0_0_0_3px_rgb(0_103_102/0.2)] focus:outline-none aria-invalid:border-sos aria-invalid:bg-card"
@@ -28,11 +25,12 @@ export function LoginForm() {
   const usernameRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
 
-  // Đã có phiên hợp lệ trong tab này thì vào thẳng bàn làm việc.
+  // Đã có phiên hợp lệ trong tab này thì vào thẳng trang chủ của vai trò.
   useEffect(() => {
     rehydratePersistedStores()
-    if (useAuthStore.getState().status === "authenticated") {
-      router.replace(safeNext(new URLSearchParams(window.location.search).get("next")))
+    const { status, user } = useAuthStore.getState()
+    if (status === "authenticated" && user) {
+      router.replace(safeNext(new URLSearchParams(window.location.search).get("next"), user.role))
     }
   }, [router])
 
@@ -54,7 +52,7 @@ export function LoginForm() {
     try {
       const res = await mockApi.login({ username, password })
       setSession(res.user, res.expiresAt)
-      router.replace(safeNext(new URLSearchParams(window.location.search).get("next")))
+      router.replace(safeNext(new URLSearchParams(window.location.search).get("next"), res.user.role))
     } catch (err) {
       const apiError = err as ApiError
       setFormError(apiError.message ?? "Không đăng nhập được. Thử lại sau ít phút.")

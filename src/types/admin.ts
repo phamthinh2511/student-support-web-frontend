@@ -1,0 +1,124 @@
+// =====================================================================
+// API contracts cho phía QUẢN TRỊ VIÊN (/admin/*).
+// Quản trị viên không đọc nội dung tham vấn, không sửa đánh giá và không
+// gửi cảnh báo thay chuyên viên: các view ở đây chỉ chứa dữ liệu vận hành.
+// =====================================================================
+
+import type {
+  DutyShift,
+  ID,
+  ISODate,
+  ISODateTime,
+  ServiceHour,
+  SystemConfig,
+  TimeOfDay,
+} from "./entities"
+import type { DeliveryStatus, LogResult, NotifyMethod, RecipientType, UserRole, UserStatus } from "./enums"
+import type { CounselorSummary } from "./view-models"
+
+// ----------------------------- Tài khoản -----------------------------
+
+export interface AdminUserListItem {
+  userId: ID
+  username: string
+  /** Lấy từ hồ sơ tương ứng (sinh viên / chuyên viên / người liên hệ). */
+  fullName: string
+  role: UserRole
+  status: UserStatus
+  createdAt: ISODateTime
+}
+
+export interface AdminUserQuery {
+  q?: string
+  role?: UserRole
+  status?: UserStatus
+}
+
+/** POST /admin/counselors - tạo tài khoản chuyên viên theo phân công đã duyệt. */
+export interface CreateCounselorRequest {
+  username: string
+  fullName: string
+  specialization: string | null
+  internalPhone: string | null
+}
+
+/** PATCH /admin/users/:id/status */
+export interface SetUserStatusRequest {
+  status: Extract<UserStatus, "ACTIVE" | "LOCKED">
+}
+
+// ----------------------------- Lịch trực -----------------------------
+
+export interface DutyShiftView extends DutyShift {
+  primary: CounselorSummary
+  backup: CounselorSummary
+}
+
+/** PUT /admin/shifts (shiftId có = sửa, không có = tạo). Lỗi nghiệp vụ -> SHIFT_INVALID (US30). */
+export interface UpsertShiftRequest {
+  shiftId?: ID
+  shiftDate: ISODate
+  /** "HH:mm" theo giờ địa phương. */
+  startTime: string
+  endTime: string
+  primaryCounselorId: ID
+  backupCounselorId: ID
+}
+
+// ----------------------------- Cấu hình ------------------------------
+
+export interface AdminConfigView {
+  config: SystemConfig
+  serviceHours: ServiceHour[]
+}
+
+/** PUT /admin/config (FR-44: đổi cấu hình không cần sửa code). */
+export interface UpdateConfigRequest {
+  unitName: string | null
+  emergencyPhone: string | null
+  notiMethod: NotifyMethod
+  sessionDurationMinutes: number
+  backupEscalationMinutes: number
+  overdueMinutes: number
+  contactResponseDeadlineMinutes: number
+  minAggregationThreshold: number
+  /** Ngày không có trong danh sách = không phục vụ. */
+  serviceHours: { dayOfWeek: ServiceHour["dayOfWeek"]; openTime: TimeOfDay; closeTime: TimeOfDay }[]
+}
+
+// ----------------------------- Nhật ký & lỗi gửi ---------------------
+
+export interface SystemLogView {
+  logId: ID
+  createdAt: ISODateTime
+  /** null = hệ thống tự thực hiện (leo thang, nhắc việc…). */
+  username: string | null
+  action: string
+  targetEntity: string | null
+  /** Mã hiển thị của đối tượng (vd mã sự kiện), không chứa nội dung. */
+  targetCode: string | null
+  result: LogResult
+}
+
+export interface SystemLogQuery {
+  username?: string
+  action?: string
+  /** "YYYY-MM-DD", tính từ 00:00 giờ địa phương. */
+  from?: ISODate
+}
+
+export interface FailedAlertView {
+  alertId: ID
+  createdAt: ISODateTime
+  requestId: ID
+  requestCode: string
+  recipientType: RecipientType
+  /** "Phạm Thị Hồng" hoặc "Đầu mối Phòng CTSV". */
+  recipientName: string
+  contactPriority: 1 | 2 | null
+  deliveryStatus: Extract<DeliveryStatus, "FAILED" | "BLOCKED" | "CANCELLED">
+  /** Mã lỗi FCM nếu có, vd messaging/registration-token-not-registered. */
+  errorCode: string | null
+  /** Đã có cuộc gọi tới người nhận này sau khi gửi lỗi (FR-38). */
+  calledAfterFailure: boolean
+}

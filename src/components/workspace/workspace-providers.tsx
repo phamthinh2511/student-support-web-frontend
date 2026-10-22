@@ -8,6 +8,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
+import { homeFor } from "@/lib/auth"
 import { mockCurrentShift, mockNotifications, mockRequestList, mockRuntimeConfig } from "@/mocks"
 import {
   rehydratePersistedStores,
@@ -25,9 +26,15 @@ export function WorkspaceProviders({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     rehydratePersistedStores()
     // sessionStorage đọc đồng bộ nên status đã có ngay sau rehydrate.
-    if (useAuthStore.getState().status !== "authenticated") {
+    const { status, user } = useAuthStore.getState()
+    if (status !== "authenticated" || !user) {
       const next = window.location.pathname + window.location.search
       router.replace(next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`)
+      return
+    }
+    // Quản trị viên không truy cập nội dung tham vấn: chuyển sang khu quản trị.
+    if (user.role !== "COUNSELOR") {
+      router.replace(homeFor(user.role))
       return
     }
     const { backupEscalationMinutes, overdueMinutes, contactResponseDeadlineMinutes } = mockRuntimeConfig.config
