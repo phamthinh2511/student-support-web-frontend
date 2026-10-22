@@ -1,0 +1,40 @@
+"use client"
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { useRouter } from "next/navigation"
+import { createContext, useContext, useEffect, useState } from "react"
+import { homeFor } from "@/lib/auth"
+import { rehydratePersistedStores, useAuthStore } from "@/stores"
+
+const AdminReadyContext = createContext(false)
+
+/**
+ * Đã xác nhận phiên là ADMIN chưa. Khung trang luôn render (để điều hướng
+ * tức thì), nhưng mọi query dữ liệu quản trị phải đặt `enabled: ready` để vai
+ * trò khác không tải được tài khoản, nhật ký… BE vẫn là lớp kiểm tra thật
+ * (403 + ghi System_Logs DENIED).
+ */
+export const useAdminReady = () => useContext(AdminReadyContext)
+
+export function AdminProviders({ children }: { children: React.ReactNode }) {
+  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }))
+  const router = useRouter()
+  const ready = useAuthStore((s) => s.status === "authenticated" && s.user?.role === "ADMIN")
+
+  useEffect(() => {
+    rehydratePersistedStores()
+    const { status, user } = useAuthStore.getState()
+    if (status !== "authenticated" || !user) {
+      const next = window.location.pathname + window.location.search
+      router.replace(`/login?next=${encodeURIComponent(next)}`)
+    } else if (user.role !== "ADMIN") {
+      router.replace(homeFor(user.role))
+    }
+  }, [router])
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AdminReadyContext.Provider value={ready}>{children}</AdminReadyContext.Provider>
+    </QueryClientProvider>
+  )
+}

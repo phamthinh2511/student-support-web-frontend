@@ -142,6 +142,10 @@
   summary {
     touch-action: manipulation;
   }
+  /* Ô nhập được focus (vd lỗi đầu tiên) không bị header dính hoặc thanh lưu dính che. */
+  :where(input, select, textarea, [data-field]) {
+    scroll-margin-block: 6rem;
+  }
   :where(a, button, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;

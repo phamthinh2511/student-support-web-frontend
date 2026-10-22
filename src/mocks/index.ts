@@ -1,5 +1,4 @@
 import type {
-  ApiError,
   AppointmentListItem,
   AuthUser,
   CounselorRuntimeConfig,
@@ -24,8 +23,10 @@ import {
   buildSubstituteView,
 } from "./builders"
 import * as db from "./db"
+import { delay, fail } from "./http"
 
 export { db }
+export { mockAdminApi } from "./admin"
 export { MOCK_NOW } from "./clock"
 
 // ----------------------------- Fixture dựng sẵn ----------------------
@@ -81,8 +82,6 @@ export const mockCurrentShift = buildCurrentShift()
 // Dùng làm queryFn cho TanStack Query khi chưa có BE:
 //   useQuery({ queryKey: ["requests", q], queryFn: () => mockApi.listRequests(q) })
 
-const delay = <T,>(value: T, ms = 300) => new Promise<T>((resolve) => setTimeout(() => resolve(structuredClone(value)), ms))
-const fail = (error: ApiError, ms = 300) => new Promise<never>((_, reject) => setTimeout(() => reject(error), ms))
 
 function matches(item: RequestListItem, q: RequestListQuery): boolean {
   if (q.status?.length && !q.status.includes(item.status)) return false

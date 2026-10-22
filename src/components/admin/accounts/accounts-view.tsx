@@ -1,0 +1,276 @@
+"use client"
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Info, UserPlus } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/lib/domain/labels"
+import { cn } from "@/lib/utils"
+import { mockAdminApi } from "@/mocks"
+import { useAdminReady } from "../admin-providers"
+import { selectUser, useAuthStore } from "@/stores"
+import { UserRole, UserStatus, type AdminUserListItem, type ApiError } from "@/types"
+import { Chip } from "../../workspace/panel"
+import { buttonClass, Card, ConfirmDialog, controlClass, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "../ui"
+import { CreateCounselorDialog } from "./create-counselor-dialog"
+
+const dateFmt = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
+
+const STATUS_TONE: Record<UserStatus, string> = {
+  PENDING: "bg-secondary-soft text-secondary-ink",
+  ACTIVE: "bg-primary-soft text-accent-foreground",
+  LOCKED: "bg-sos-soft text-sos-ink",
+  SUSPENDED: "bg-surface-container text-foreground",
+}
+
+const isRole = (v: string | null): v is UserRole => !!v && v in UserRole
+const isStatus = (v: string | null): v is UserStatus => !!v && v in UserStatus
+
+type Pending = { kind: "lock" | "reject"; user: AdminUserListItem } | null
+
+export function AccountsView() {
+  const ready = useAdminReady()
+  const { params, set } = useSearchParamState()
+  const q = params.get("q") ?? ""
+  const role = isRole(params.get("role")) ? (params.get("role") as UserRole) : undefined
+  const status = isStatus(params.get("status")) ? (params.get("status") as UserStatus) : undefined
+
+  const me = useAuthStore(selectUser)
+  const qc = useQueryClient()
+  const [createOpen, setCreateOpen] = useState(false)
+  const [confirm, setConfirm] = useState<Pending>(null)
+  const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null)
+
+  const users = useQuery({
+    enabled: ready,
+    queryKey: ["admin", "users", { q, role, status }],
+    queryFn: () => mockAdminApi.listUsers({ q, role, status }),
+    placeholderData: (prev) => prev,
+  })
+
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ["admin", "users"] })
+    void qc.invalidateQueries({ queryKey: ["admin", "logs"] })
+  }
+  const onError = (err: ApiError) => setMessage({ tone: "error", text: err.message })
+
+  const setStatus = useMutation({
+    mutationFn: ({ user, next }: { user: AdminUserListItem; next: "ACTIVE" | "LOCKED" }) => mockAdminApi.setUserStatus(user.userId, next),
+    onSuccess: (res, { user, next }) => {
+      const verb = next === "LOCKED" ? "Đã khóa" : user.status === "PENDING" ? "Đã kích hoạt" : "Đã mở khóa"
+      setMessage({ tone: "success", text: `${verb} tài khoản ${res.username}.` })
+      setConfirm(null)
+      refresh()
+    },
+    onError,
+  })
+
+  const reject = useMutation({
+    mutationFn: (user: AdminUserListItem) => mockAdminApi.rejectUser(user.userId),
+    onSuccess: (_res, user) => {
+      setMessage({ tone: "success", text: `Đã từ chối tài khoản ${user.username}.` })
+      setConfirm(null)
+      refresh()
+    },
+    onError,
+  })
+
+  // Ô tìm kiếm không điều khiển: chỉ đẩy lên URL sau khi ngừng gõ 300ms.
+  const debounce = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(debounce.current), [])
+
+  const rows = users.data ?? []
+
+  return (
+    <>
+      <PageHeader
+        title="Tài khoản"
+        actions={
+          <button type="button" onClick={() => setCreateOpen(true)} className={buttonClass.primary}>
+            <UserPlus aria-hidden className="size-4" />
+            Tạo tài khoản chuyên viên
+          </button>
+        }
+      />
+
+      <div className="space-y-4">
+        <div aria-live="polite">{message && <Notice tone={message.tone}>{message.text}</Notice>}</div>
+
+        <Card>
+          <form role="search" onSubmit={(e) => e.preventDefault()} className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_200px_200px]">
+            <Field id="search-account" label="Tìm tài khoản">
+              <input
+                id="search-account"
+                name="q"
+                type="search"
+                defaultValue={q}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="Tên đăng nhập hoặc họ tên…"
+                onChange={(e) => {
+                  const value = e.currentTarget.value
+                  clearTimeout(debounce.current)
+                  debounce.current = setTimeout(() => set({ q: value.trim() || null }), 300)
+                }}
+                className={controlClass}
+              />
+            </Field>
+            <Field id="role-filter" label="Vai trò">
+              <select id="role-filter" value={role ?? ""} onChange={(e) => set({ role: e.target.value || null })} className={selectClass}>
+                <option value="">Tất cả</option>
+                {Object.values(UserRole).map((r) => (
+                  <option key={r} value={r}>
+                    {USER_ROLE_LABEL[r]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field id="status-filter" label="Trạng thái">
+              <select id="status-filter" value={status ?? ""} onChange={(e) => set({ status: e.target.value || null })} className={selectClass}>
+                <option value="">Tất cả</option>
+                {Object.values(UserStatus).map((s) => (
+                  <option key={s} value={s}>
+                    {USER_STATUS_LABEL[s]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </form>
+
+          {users.isPending ? (
+            <div role="status" aria-label="Đang tải danh sách tài khoản…" className="h-64 rounded-lg bg-surface-low" />
+          ) : users.isError ? (
+            <Notice tone="error">Không tải được danh sách tài khoản. Tải lại trang để thử lại.</Notice>
+          ) : rows.length === 0 ? (
+            <div className="rounded-lg bg-surface-low p-6 text-sm">
+              <p className="font-medium">Không có tài khoản khớp bộ lọc.</p>
+              <button type="button" onClick={() => set({ q: null, role: null, status: null })} className="mt-2 text-[13px] font-medium text-primary hover:underline">
+                Xóa bộ lọc
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="relative overflow-x-auto overscroll-x-contain rounded-lg border border-line">
+                <table className="w-full min-w-[760px] border-collapse text-left text-[13px] leading-[18px]">
+                  <thead>
+                    <tr className="border-b border-line bg-surface-low text-xs font-semibold whitespace-nowrap text-muted-foreground">
+                      <th scope="col" className="px-4 py-2.5">Tên đăng nhập</th>
+                      <th scope="col" className="px-4 py-2.5">Họ tên</th>
+                      <th scope="col" className="px-4 py-2.5">Vai trò</th>
+                      <th scope="col" className="px-4 py-2.5">Trạng thái</th>
+                      <th scope="col" className="px-4 py-2.5">Tạo lúc</th>
+                      <th scope="col" className="sticky right-0 bg-surface-low px-4 py-2.5 text-right">
+                        <span className="sr-only">Thao tác</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className={cn("divide-y divide-line", users.isFetching && "opacity-70")}>
+                    {rows.map((u) => {
+                      const self = u.userId === me?.userId
+                      const busy = (setStatus.isPending && setStatus.variables?.user.userId === u.userId) || (reject.isPending && reject.variables?.userId === u.userId)
+                      return (
+                        <tr key={u.userId} className="group transition-colors hover:bg-surface-low/60">
+                          <td className="px-4 py-3 font-medium tabular-nums" translate="no">
+                            {u.username}
+                          </td>
+                          <td className="max-w-56 truncate px-4 py-3">{u.fullName}</td>
+                          <td className="px-4 py-3 whitespace-nowrap">{USER_ROLE_LABEL[u.role]}</td>
+                          <td className="px-4 py-3">
+                            <Chip className={STATUS_TONE[u.status]}>{USER_STATUS_LABEL[u.status]}</Chip>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap tabular-nums">{dateFmt.format(new Date(u.createdAt))}</td>
+                          {/* Cột thao tác ghim bên phải để không phải cuộn ngang trên màn hình hẹp. */}
+                          <td className="sticky right-0 bg-card px-4 py-2 text-right [tr+tr>&]:border-t [tr+tr>&]:border-line shadow-[-8px_0_8px_-8px_rgb(45_55_72/0.15)] group-hover:bg-surface-low">
+                            <div className="flex justify-end gap-2">
+                              {self ? (
+                                <Chip>Tài khoản của bạn</Chip>
+                              ) : u.status === "PENDING" ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => setStatus.mutate({ user: u, next: "ACTIVE" })}
+                                    className={buttonClass.rowPrimary}
+                                  >
+                                    Kích hoạt
+                                  </button>
+                                  <button type="button" disabled={busy} onClick={() => setConfirm({ kind: "reject", user: u })} className={buttonClass.rowQuiet}>
+                                    Từ chối
+                                  </button>
+                                </>
+                              ) : u.status === "ACTIVE" ? (
+                                <button type="button" disabled={busy} onClick={() => setConfirm({ kind: "lock", user: u })} className={buttonClass.rowQuiet}>
+                                  Khóa
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => setStatus.mutate({ user: u, next: "ACTIVE" })}
+                                  className={buttonClass.rowQuiet}
+                                >
+                                  Mở khóa
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="mt-3">
+                <ResultCount count={rows.length} noun="tài khoản" />
+              </div>
+            </>
+          )}
+        </Card>
+
+        <aside aria-label="Lưu ý phân quyền" className="flex items-start gap-2.5 rounded-lg bg-secondary-soft/50 p-3.5 text-[13px] leading-5 text-secondary-ink">
+          <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <p>
+            Chỉ cấp vai trò Chuyên viên theo phân công đã được đơn vị phê duyệt. Quản trị viên không truy cập nội dung tham vấn, không sửa đánh giá và
+            không gửi cảnh báo.
+          </p>
+        </aside>
+      </div>
+
+      <ConfirmDialog
+        open={confirm !== null}
+        tone="danger"
+        title={confirm?.kind === "reject" ? "Từ chối tài khoản này?" : "Khóa tài khoản này?"}
+        description={
+          confirm &&
+          (confirm.kind === "reject" ? (
+            <>
+              Tài khoản <strong translate="no">{confirm.user.username}</strong> ({confirm.user.fullName}) sẽ bị gỡ khỏi danh sách chờ. Người dùng cần đăng ký
+              lại nếu muốn dùng hệ thống.
+            </>
+          ) : (
+            <>
+              <strong translate="no">{confirm.user.username}</strong> ({confirm.user.fullName}) sẽ không đăng nhập được cho tới khi được mở khóa.
+            </>
+          ))
+        }
+        confirmLabel={confirm?.kind === "reject" ? "Từ chối tài khoản" : "Khóa tài khoản"}
+        pending={setStatus.isPending || reject.isPending}
+        onConfirm={() => {
+          if (!confirm) return
+          if (confirm.kind === "reject") reject.mutate(confirm.user)
+          else setStatus.mutate({ user: confirm.user, next: "LOCKED" })
+        }}
+        onClose={() => setConfirm(null)}
+      />
+
+      <CreateCounselorDialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreated={(user) => {
+          setCreateOpen(false)
+          setMessage({ tone: "success", text: `Đã tạo tài khoản chuyên viên ${user.username} (${user.fullName}).` })
+          refresh()
+        }}
+      />
+    </>
+  )
+}

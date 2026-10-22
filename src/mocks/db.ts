@@ -46,6 +46,7 @@ import type {
   Survey,
   SurveyResult,
   SystemConfig,
+  SystemLog,
   User,
 } from "@/types"
 import {
@@ -224,6 +225,23 @@ export const dutyShifts: DutyShift[] = [
     createdAt: dayAt(-7, 9),
   },
 ]
+// Các ngày tới: cố ý bỏ trống 1 ngày phục vụ để màn Lịch trực cảnh báo "chưa có ca".
+for (const [offset, primary, backup] of [
+  [1, 102, 103],
+  [2, 103, ME_COUNSELOR_ID],
+  [4, ME_COUNSELOR_ID, 102],
+] as const) {
+  dutyShifts.push({
+    shiftId: dutyShifts.length + 1,
+    shiftDate: dateOnly(dayAt(offset, 7)),
+    startTime: dayAt(offset, 7, 30),
+    endTime: dayAt(offset, 17, 30),
+    primaryCounselorId: primary,
+    backupCounselorId: backup,
+    escalationContactId: ADMIN_USER_ID,
+    createdAt: dayAt(-7, 9),
+  })
+}
 const CURRENT_SHIFT = 2
 
 // ----------------------------- Hồ sơ hỗ trợ --------------------------
@@ -631,4 +649,30 @@ export const notifications: Notification[] = [
   noti({ recipientUserId: 101, type: "RECONTACT_REMINDER", status: "DELIVERED", requestId: 4, createdAt: minutesAgo(25) }),
   noti({ recipientUserId: 101, type: "APPOINTMENT", status: "DELIVERED", createdAt: minutesAgo(90) }),
   noti({ recipientUserId: 101, type: "APPOINTMENT", status: "DELIVERED", createdAt: minutesAgo(60) }),
+]
+
+// ----------------------------- Nhật ký hệ thống ----------------------
+// Không chứa mật khẩu hay nội dung tham vấn (NFR-04). userId null = hệ thống.
+
+let logSeq = 0
+const log = (p: Omit<SystemLog, "logId" | "ipAddress" | "result"> & Partial<Pick<SystemLog, "result">>): SystemLog => ({
+  logId: ++logSeq,
+  ipAddress: p.userId ? "10.0.12.34" : null,
+  result: "SUCCESS",
+  ...p,
+})
+
+export const systemLogs: SystemLog[] = [
+  log({ userId: ADMIN_USER_ID, action: "UPDATE_CONFIG", targetEntity: "SystemConfig", targetEntityId: 1, createdAt: dayAt(-30, 9) }),
+  log({ userId: 102, action: "EXPORT_REPORT", targetEntity: "ReportExport", targetEntityId: 1, createdAt: hoursAgo(26) }),
+  log({ userId: 101, action: "UPDATE_SESSION_NOTE", targetEntity: "CounselingSession", targetEntityId: 1, createdAt: hoursAgo(20) }),
+  log({ userId: ADMIN_USER_ID, action: "AUTHORIZE_EXCEPTION", targetEntity: "EmergencyAlert", targetEntityId: 10, createdAt: addMinutes(R6_CREATED, 19) }),
+  // FR-50: chuyên viên mở hồ sơ không thuộc mình -> bị chặn, vẫn ghi log
+  log({ userId: 103, action: "VIEW_PROFILE", targetEntity: "SupportProfile", targetEntityId: 1, result: "DENIED", createdAt: hoursAgo(5) }),
+  log({ userId: 101, action: "LOGIN", targetEntity: null, targetEntityId: null, createdAt: hoursAgo(3) }),
+  log({ userId: ADMIN_USER_ID, action: "LOGIN", targetEntity: null, targetEntityId: null, createdAt: hoursAgo(1) }),
+  log({ userId: 101, action: "VIEW_PROFILE", targetEntity: "SupportProfile", targetEntityId: 1, createdAt: minutesAgo(50) }),
+  log({ userId: 101, action: "SEND_ALERT", targetEntity: "EmergencyAlert", targetEntityId: 4, createdAt: R4_CREATED }),
+  log({ userId: null, action: "ESCALATE_OVERDUE", targetEntity: "SupportRequest", targetEntityId: 3, createdAt: minutesAgo(4) }),
+  log({ userId: null, action: "ESCALATE_BACKUP", targetEntity: "SupportRequest", targetEntityId: 2, createdAt: minutesAgo(2) }),
 ]
