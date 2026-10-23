@@ -2,8 +2,8 @@
 
 import { useMutation } from "@tanstack/react-query"
 import { useEffect, useId, useRef, useState } from "react"
-import { mockAdminApi } from "@/mocks"
-import type { AdminUserListItem, ApiError } from "@/types"
+import { adminUsersApi, type CreatedAccount } from "@/lib/api/admin-users"
+import type { ApiError } from "@/types"
 import { buttonClass, controlClass, describedBy, Field, Notice } from "@/components/common/ui"
 
 type Errors = Partial<Record<"username" | "fullName" | "internalPhone", string>>
@@ -15,7 +15,7 @@ export function CreateCounselorDialog({
 }: {
   open: boolean
   onClose: () => void
-  onCreated: (user: AdminUserListItem) => void
+  onCreated: (created: CreatedAccount) => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
@@ -36,7 +36,7 @@ export function CreateCounselorDialog({
   }, [open])
 
   const create = useMutation({
-    mutationFn: mockAdminApi.createCounselor,
+    mutationFn: adminUsersApi.createCounselor,
     onSuccess: onCreated,
     onError: (err: ApiError) => {
       const next: Errors = {}

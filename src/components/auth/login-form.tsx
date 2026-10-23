@@ -5,7 +5,7 @@ import { ArrowRight, Eye, EyeOff, IdCard, LoaderCircle, LockKeyhole } from "luci
 import { useEffect, useRef, useState } from "react"
 import { safeNext } from "@/lib/auth"
 import { cn } from "@/lib/utils"
-import { mockApi } from "@/mocks"
+import { signIn } from "@/lib/api/auth"
 import { rehydratePersistedStores, useAuthStore } from "@/stores"
 import type { ApiError } from "@/types"
 
@@ -17,7 +17,6 @@ const inputClass =
 
 export function LoginForm() {
   const router = useRouter()
-  const setSession = useAuthStore((s) => s.setSession)
   const [showPassword, setShowPassword] = useState(false)
   const [pending, setPending] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -50,9 +49,8 @@ export function LoginForm() {
 
     setPending(true)
     try {
-      const res = await mockApi.login({ username, password })
-      setSession(res.user, res.expiresAt)
-      router.replace(safeNext(new URLSearchParams(window.location.search).get("next"), res.user.role))
+      const user = await signIn({ username, password })
+      router.replace(safeNext(new URLSearchParams(window.location.search).get("next"), user.role))
     } catch (err) {
       const apiError = err as ApiError
       setFormError(apiError.message ?? "Không đăng nhập được. Thử lại sau ít phút.")

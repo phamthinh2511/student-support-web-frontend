@@ -45,6 +45,14 @@ export function WorkspaceProviders({ children }: { children: React.ReactNode }) 
     return useSlaClockStore.getState().start()
   }, [router])
 
+  // Phiên bị xóa giữa chừng (refresh token hết hạn, bị khóa tài khoản…): quay về đăng nhập.
+  const signedOut = useAuthStore((s) => s.status === "unauthenticated")
+  useEffect(() => {
+    if (!signedOut) return
+    const next = window.location.pathname + window.location.search
+    router.replace(next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`)
+  }, [signedOut, router])
+
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
 }
 

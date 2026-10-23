@@ -15,7 +15,8 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { resetSessionStores, selectCounselorId, useAuthStore, useQueueCounters } from "@/stores"
+import { signOut } from "@/lib/api/auth"
+import { selectCounselorId, useAuthStore, useQueueCounters } from "@/stores"
 
 type NavItem = {
   href: string
@@ -106,7 +107,7 @@ function LogoutButton() {
     <button
       type="button"
       onClick={() => {
-        resetSessionStores()
+        signOut()
         router.replace("/login")
       }}
       className={cn(itemClass, "w-full text-muted-foreground hover:bg-card/70 hover:text-foreground")}
