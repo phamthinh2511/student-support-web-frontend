@@ -3,6 +3,8 @@ import type {
   CallResult,
   DeliveryStatus,
   IssueGroup,
+  ProfileStatus,
+  ReportType,
   RequestSource,
   RequestStatus,
   SeverityLevel,
@@ -61,6 +63,18 @@ export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
   FAILED: "Gửi lỗi",
   CANCELLED: "Đã hủy (thu hồi quyền)",
   BLOCKED: "Bị chặn (không còn quyền)",
+}
+
+export const PROFILE_STATUS_LABEL: Record<ProfileStatus, string> = {
+  IN_PROGRESS: "Đang hỗ trợ",
+  CLOSED: "Đã kết thúc",
+}
+
+export const REPORT_TYPE_LABEL: Record<ReportType, string> = {
+  EMERGENCY_ALERTS: "Cảnh báo khẩn cấp",
+  SUPPORT_DEMAND: "Nhu cầu hỗ trợ",
+  APPOINTMENTS: "Lịch hẹn",
+  ACTIVE_PROFILES: "Hồ sơ đang theo dõi",
 }
 
 // ----------------------------- Quản trị ------------------------------

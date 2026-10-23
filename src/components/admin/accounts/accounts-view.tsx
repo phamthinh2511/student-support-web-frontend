@@ -10,7 +10,7 @@ import { useAdminReady } from "../admin-providers"
 import { selectUser, useAuthStore } from "@/stores"
 import { UserRole, UserStatus, type AdminUserListItem, type ApiError } from "@/types"
 import { Chip } from "../../workspace/panel"
-import { buttonClass, Card, ConfirmDialog, controlClass, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "../ui"
+import { buttonClass, Card, ConfirmDialog, controlClass, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "@/components/common/ui"
 import { CreateCounselorDialog } from "./create-counselor-dialog"
 
 const dateFmt = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })

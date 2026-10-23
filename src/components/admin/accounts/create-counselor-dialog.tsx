@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useEffect, useId, useRef, useState } from "react"
 import { mockAdminApi } from "@/mocks"
 import type { AdminUserListItem, ApiError } from "@/types"
-import { buttonClass, controlClass, describedBy, Field, Notice } from "../ui"
+import { buttonClass, controlClass, describedBy, Field, Notice } from "@/components/common/ui"
 
 type Errors = Partial<Record<"username" | "fullName" | "internalPhone", string>>
 

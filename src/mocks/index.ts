@@ -27,6 +27,8 @@ import { delay, fail } from "./http"
 
 export { db }
 export { mockAdminApi } from "./admin"
+export { mockCounselorApi } from "./counselor"
+export type * from "./counselor"
 export { MOCK_NOW } from "./clock"
 
 // ----------------------------- Fixture dựng sẵn ----------------------

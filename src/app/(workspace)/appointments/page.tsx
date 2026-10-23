@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
-import { PagePlaceholder } from "@/components/workspace/page-placeholder"
+import { AppointmentsView } from "@/components/workspace/appointments/appointments-view"
 
 export const metadata: Metadata = { title: "Lịch hẹn" }
 
 export default function AppointmentsPage() {
-  return <PagePlaceholder title="Lịch hẹn" />
+  return <AppointmentsView />
 }

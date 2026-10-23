@@ -1,8 +1,14 @@
 import type { Metadata } from "next"
-import { PagePlaceholder } from "@/components/workspace/page-placeholder"
+import { Suspense } from "react"
+import { SosView } from "@/components/workspace/sos/sos-view"
 
-export const metadata: Metadata = { title: "Sự kiện" }
+export const metadata: Metadata = { title: "Tiếp nhận SOS" }
 
 export default function TicketsPage() {
-  return <PagePlaceholder title="Sự kiện" />
+  // Tab và sự kiện đang chọn đọc từ URL (?tab=&id=) nên cần ranh giới Suspense.
+  return (
+    <Suspense>
+      <SosView />
+    </Suspense>
+  )
 }

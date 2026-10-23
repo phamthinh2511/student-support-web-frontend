@@ -48,6 +48,14 @@ export function WorkspaceProviders({ children }: { children: React.ReactNode }) 
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
 }
 
+/**
+ * Đã xác nhận phiên là chuyên viên chưa. Mọi query dữ liệu sinh viên đặt
+ * `enabled: ready` để vai trò khác không tải được (BE vẫn kiểm tra lại).
+ */
+export function useCounselorReady() {
+  return useAuthStore((s) => s.status === "authenticated" && s.user?.role === "COUNSELOR")
+}
+
 /** Store đã nạp dữ liệu chưa: trước đó các khối hiển thị skeleton (tránh lệch hydration). */
 export function useWorkspaceReady() {
   return useTicketQueueStore((s) => s.lastSyncedAt !== null)
