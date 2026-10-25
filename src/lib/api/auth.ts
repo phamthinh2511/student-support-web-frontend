@@ -1,0 +1,51 @@
+// Đăng nhập / đăng xuất cổng nhân sự. Nối BE khi có NEXT_PUBLIC_API_BASE_URL,
+// ngược lại dùng tài khoản mock (cv101, admin…).
+
+import { mockApi } from "@/mocks"
+import { resetSessionStores, useAuthStore } from "@/stores"
+import type { AuthUser, ID, LoginRequest, UserRole } from "@/types"
+import { expiryFrom, request, USE_BACKEND, type TokenPayload } from "./http"
+
+/** LoginResponse của BE (POST /auth/staff/login). */
+interface BackendLoginResponse extends TokenPayload {
+  tokenType: string
+  userId: ID
+  username: string
+  fullName?: string
+  role: UserRole
+}
+
+/** Đăng nhập và lưu phiên vào AuthStore. Trả về người dùng để điều hướng theo vai trò. */
+export async function signIn(credentials: LoginRequest): Promise<AuthUser> {
+  const { setSession } = useAuthStore.getState()
+
+  if (!USE_BACKEND) {
+    const res = await mockApi.login(credentials)
+    setSession(res.user, res.expiresAt)
+    return res.user
+  }
+
+  // /staff/login: BE chặn sinh viên và người liên hệ (STAFF_ONLY).
+  const res = await request<BackendLoginResponse>("/auth/staff/login", { method: "POST", body: credentials, anonymous: true })
+  const user: AuthUser = {
+    userId: res.userId,
+    username: res.username,
+    role: res.role,
+    // Chỉ tài khoản ACTIVE mới đăng nhập được (BE trả ACCOUNT_LOCKED / ACCOUNT_NOT_ACTIVATED).
+    status: "ACTIVE",
+    displayName: res.fullName ?? (res.role === "ADMIN" ? "Quản trị viên" : res.username),
+    // CounselorID = UserID (bảng Counselors dùng chung khóa).
+    counselorId: res.role === "COUNSELOR" ? res.userId : null,
+  }
+  setSession(user, expiryFrom(res.expiresIn), { accessToken: res.accessToken, refreshToken: res.refreshToken })
+  return user
+}
+
+/** Thu hồi refresh token ở BE (không chờ) rồi xóa mọi dữ liệu phiên phía client. */
+export function signOut() {
+  const refreshToken = useAuthStore.getState().tokens?.refreshToken
+  if (USE_BACKEND && refreshToken) {
+    void request("/auth/logout", { method: "POST", body: { refreshToken }, anonymous: true }).catch(() => {})
+  }
+  resetSessionStores()
+}

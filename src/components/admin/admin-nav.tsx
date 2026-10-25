@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation"
 import { Suspense } from "react"
 import { CalendarClock, HeartHandshake, LogOut, ScrollText, SlidersHorizontal, UsersRound, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { resetSessionStores, selectUser, useAuthStore } from "@/stores"
+import { signOut } from "@/lib/api/auth"
+import { selectUser, useAuthStore } from "@/stores"
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/accounts", label: "Tài khoản", icon: UsersRound },
@@ -94,7 +95,7 @@ function LogoutButton() {
     <button
       type="button"
       onClick={() => {
-        resetSessionStores()
+        signOut()
         router.replace("/login")
       }}
       className={cn(itemClass, "w-full text-muted-foreground hover:bg-card/70 hover:text-foreground")}

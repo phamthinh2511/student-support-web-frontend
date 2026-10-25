@@ -1,9 +1,11 @@
+import { redirect } from "next/navigation"
 import { Suspense } from "react"
-import { PagePlaceholder } from "@/components/workspace/page-placeholder"
+import { db } from "@/mocks"
 
-export default function Page({ params }: PageProps<"/tickets/[id]">) {
+/** Liên kết cũ /tickets/:id (thông báo, bàn làm việc) -> màn danh sách + chi tiết. */
+export default function TicketRedirect({ params }: PageProps<"/tickets/[id]">) {
   return (
-    <Suspense fallback={<PagePlaceholder title="Sự kiện" />}>
+    <Suspense>
       <Resolved params={params} />
     </Suspense>
   )
@@ -11,5 +13,8 @@ export default function Page({ params }: PageProps<"/tickets/[id]">) {
 
 async function Resolved({ params }: Pick<PageProps<"/tickets/[id]">, "params">) {
   const { id } = await params
-  return <PagePlaceholder title={`Sự kiện #${id}`} />
+  // Khi có BE: GET /requests/:id để biết nguồn. Yêu cầu thường mở ở màn phân loại.
+  const source = db.supportRequests.find((r) => r.requestId === Number(id))?.source
+  redirect(source === "NORMAL" ? `/requests?id=${id}` : `/tickets?id=${id}`)
+  return null
 }

@@ -145,8 +145,10 @@ export function ConfirmDialog({
   confirmLabel,
   tone = "primary",
   pending,
+  confirmDisabled,
   onConfirm,
   onClose,
+  children,
 }: {
   open: boolean
   title: string
@@ -154,8 +156,11 @@ export function ConfirmDialog({
   confirmLabel: string
   tone?: "primary" | "danger"
   pending?: boolean
+  confirmDisabled?: boolean
   onConfirm: () => void
   onClose: () => void
+  /** Trường nhập thêm (lý do, ghi chú…) hiển thị dưới phần mô tả. */
+  children?: React.ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -180,14 +185,15 @@ export function ConfirmDialog({
           {title}
         </h2>
         <div className="mt-2 text-sm text-muted-foreground">{description}</div>
+        {children && <div className="mt-4 space-y-4">{children}</div>}
         <div className="mt-6 flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={onClose} className={buttonClass.quiet} autoFocus>
+          <button type="button" onClick={onClose} className={buttonClass.quiet} autoFocus={!children}>
             Hủy
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            disabled={pending}
+            disabled={pending || confirmDisabled}
             className={tone === "danger" ? buttonClass.danger : buttonClass.primary}
           >
             {pending ? "Đang xử lý…" : confirmLabel}

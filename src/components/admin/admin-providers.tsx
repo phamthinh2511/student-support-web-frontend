@@ -32,6 +32,14 @@ export function AdminProviders({ children }: { children: React.ReactNode }) {
     }
   }, [router])
 
+  // Phiên bị xóa giữa chừng (refresh token hết hạn, bị khóa tài khoản…): quay về đăng nhập.
+  const signedOut = useAuthStore((s) => s.status === "unauthenticated")
+  useEffect(() => {
+    if (!signedOut) return
+    const next = window.location.pathname + window.location.search
+    router.replace(next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`)
+  }, [signedOut, router])
+
   return (
     <QueryClientProvider client={queryClient}>
       <AdminReadyContext.Provider value={ready}>{children}</AdminReadyContext.Provider>

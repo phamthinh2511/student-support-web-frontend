@@ -7,7 +7,7 @@ import { mockAdminApi } from "@/mocks"
 import { useAdminReady } from "../admin-providers"
 import type { FailedAlertView } from "@/types"
 import { Chip } from "../../workspace/panel"
-import { buttonClass, Card, controlClass, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "../ui"
+import { buttonClass, Card, controlClass, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "@/components/common/ui"
 
 const LIMIT = 50
 

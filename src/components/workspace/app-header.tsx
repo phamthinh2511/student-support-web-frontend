@@ -42,7 +42,7 @@ export function AppHeader() {
   const handoverDue = useSlaClockStore((s) => isHandoverDue(shift, s.now))
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-card/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-line bg-card/90 backdrop-blur-md print:hidden">
       <div className="flex h-16 items-center justify-between gap-4 px-4 md:px-6">
         <div className="flex min-w-0 items-center gap-6">
           <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-md">
@@ -83,7 +83,19 @@ export function AppHeader() {
             >
               <CalendarClock aria-hidden className="size-4" />
               {SHIFT_LABEL[shift.myRole]}
-              {shift.shift && <span className="tabular-nums opacity-80">đến {timeFmt.format(new Date(shift.shift.endTime))}</span>}
+              {shift.shift && (
+                <span className="tabular-nums opacity-80">
+                  {timeFmt.format(new Date(shift.shift.startTime))}–{timeFmt.format(new Date(shift.shift.endTime))}
+                </span>
+              )}
+            </p>
+          )}
+          {shift?.shift && (
+            <p className="hidden text-[13px] text-muted-foreground xl:block">
+              {shift.myRole === "PRIMARY" ? "Dự phòng" : "Trực chính"}:{" "}
+              <span className="font-semibold text-foreground" translate="no">
+                {(shift.myRole === "PRIMARY" ? shift.backup : shift.primary)?.fullName ?? "Chưa phân công"}
+              </span>
             </p>
           )}
 

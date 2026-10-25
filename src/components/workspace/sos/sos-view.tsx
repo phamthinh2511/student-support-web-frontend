@@ -1,0 +1,155 @@
+"use client"
+
+import { useCallback } from "react"
+import { cn } from "@/lib/utils"
+import { clock, timeFmt } from "@/lib/format"
+import { REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
+import { selectCounselorId, useAckSla, useAuthStore, useSortedQueue } from "@/stores"
+import type { RequestListItem } from "@/types"
+import { PageHeader, useSearchParamState } from "@/components/common/ui"
+import { EmptyState, SkeletonRows } from "../panel"
+import { listCardClass, RequestStatusChip } from "../status"
+import { useWorkspaceReady } from "../workspace-providers"
+import { SosDetail } from "./sos-detail"
+
+type Tab = "active" | "recontact" | "mine" | "closed"
+
+const TABS: { key: Tab; label: string }[] = [
+  { key: "active", label: "Đang mở" },
+  { key: "recontact", label: "Cần liên hệ lại" },
+  { key: "mine", label: "Tôi phụ trách" },
+  { key: "closed", label: "Đã kết thúc" },
+]
+
+// Tham chiếu ổn định để useSortedQueue không tính lại vô ích.
+const isEmergency = (i: RequestListItem) => i.source !== "NORMAL"
+const FILTERS: Record<Exclude<Tab, "mine">, (i: RequestListItem) => boolean> = {
+  active: (i) => isEmergency(i) && i.status !== "CLOSED",
+  recontact: (i) => i.status === "NEED_RECONTACT",
+  closed: (i) => isEmergency(i) && i.status === "CLOSED",
+}
+
+/** ?tab=sos (từ bàn làm việc) là tên cũ của "Đang mở". */
+const toTab = (raw: string | null): Tab => (raw === "recontact" || raw === "mine" || raw === "closed" ? raw : "active")
+
+export function SosView() {
+  const ready = useWorkspaceReady()
+  const me = useAuthStore(selectCounselorId)
+  const { params, set } = useSearchParamState()
+  const tab = toTab(params.get("tab"))
+
+  const mine = useCallback((i: RequestListItem) => isEmergency(i) && i.status !== "CLOSED" && i.assignedTo?.counselorId === me, [me])
+  const items = useSortedQueue(tab === "mine" ? mine : FILTERS[tab])
+  // Đã kết thúc: mới nhất lên đầu thay vì theo mốc SLA.
+  const list = tab === "closed" ? [...items].reverse() : items
+
+  const idParam = Number(params.get("id"))
+  const selectedId = idParam > 0 ? idParam : (list[0]?.requestId ?? null)
+
+  return (
+    <>
+      <PageHeader
+        title="Tiếp nhận SOS"
+        actions={<p className="text-xs text-muted-foreground italic">Thông báo đã gửi thành công không đồng nghĩa đã có người tiếp nhận.</p>}
+      />
+
+      <nav aria-label="Lọc sự kiện" className="mb-4 flex gap-1 overflow-x-auto overscroll-x-contain rounded-lg bg-surface-low p-1">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            aria-current={tab === t.key ? "page" : undefined}
+            onClick={() => set({ tab: t.key === "active" ? null : t.key, id: null })}
+            className={cn(
+              "min-h-9 shrink-0 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors",
+              tab === t.key ? "bg-card text-primary shadow-card" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <section aria-label="Danh sách sự kiện" className="flex flex-col gap-3 lg:col-span-4">
+          {!ready ? (
+            <SkeletonRows rows={3} className="h-24 rounded-xl" />
+          ) : list.length === 0 ? (
+            <EmptyState title={tab === "active" ? "Không có sự kiện khẩn cấp đang mở." : "Không có sự kiện nào trong mục này."} />
+          ) : (
+            list.map((item) => (
+              <SosCard key={item.requestId} item={item} selected={item.requestId === selectedId} onSelect={() => set({ id: String(item.requestId) })} />
+            ))
+          )}
+        </section>
+
+        <div className="min-w-0 lg:col-span-8">
+          {selectedId ? (
+            <SosDetail key={selectedId} id={selectedId} />
+          ) : (
+            ready && <EmptyState title="Chọn một sự kiện để xem chi tiết." />
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
+function SosCard({ item, selected, onSelect }: { item: RequestListItem; selected: boolean; onSelect: () => void }) {
+  const sla = useAckSla(item)
+
+  let line: React.ReactNode
+  switch (sla.phase) {
+    case "ON_TIME":
+      line = <span className="text-primary">Đang đếm <span className="tabular-nums">{clock(sla.elapsedMs)}</span></span>
+      break
+    case "BACKUP_ESCALATED":
+      line = (
+        <span className="text-sos-ink">
+          Đã chuyển dự phòng · quá hạn sau <span className="tabular-nums">{clock(sla.msToOverdue ?? 0)}</span>
+        </span>
+      )
+      break
+    case "OVERDUE":
+      line = <span className="text-sos-ink">Quá hạn{item.escalatedToSupervisorAt ? " · đã báo đầu mối trường" : ""}</span>
+      break
+    case "OUT_OF_HOURS":
+      line = <span className="text-muted-foreground">Ngoài giờ · chờ ca sau tiếp nhận</span>
+      break
+    default:
+      line = item.isFalseSOS ? (
+        <span className="text-muted-foreground">Bấm nhầm</span>
+      ) : item.status === "NEED_RECONTACT" ? (
+        <span className="text-secondary-ink">Cần liên hệ lại</span>
+      ) : item.source === "STUDENT_SOS" && !item.hasStudentCallLog && item.status !== "CLOSED" ? (
+        <span className="text-amber-800">Chưa gọi sinh viên</span>
+      ) : (
+        <span className="text-muted-foreground">Phụ trách: {item.assignedTo?.fullName ?? "chưa có"}</span>
+      )
+  }
+
+  const overdue = sla.phase === "OVERDUE" || sla.phase === "BACKUP_ESCALATED"
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-current={selected ? "true" : undefined}
+      className={cn(listCardClass(selected), !selected && overdue && "border-sos/50")}
+    >
+      <span className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+        <span className="text-sm font-semibold whitespace-nowrap tabular-nums" translate="no">
+          {item.requestCode}
+        </span>
+        <RequestStatusChip status={item.status} />
+      </span>
+      <span className="mt-1 block text-[13px] text-foreground">
+        {REQUEST_SOURCE_LABEL[item.source]} · <span translate="no">{item.student.fullName}</span>
+      </span>
+      <span className="mt-1.5 flex items-center justify-between gap-2 text-xs font-medium">
+        {line}
+        <span className="shrink-0 text-muted-foreground tabular-nums">{timeFmt.format(new Date(item.createdAt))}</span>
+      </span>
+    </button>
+  )
+}
