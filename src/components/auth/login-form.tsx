@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation"
 import { ArrowRight, Eye, EyeOff, IdCard, LoaderCircle, LockKeyhole } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { authApi } from "@/lib/api-auth"
 import { safeNext } from "@/lib/auth"
 import { cn } from "@/lib/utils"
-import { mockApi } from "@/mocks"
 import { rehydratePersistedStores, useAuthStore } from "@/stores"
 import type { ApiError } from "@/types"
 
@@ -50,7 +50,7 @@ export function LoginForm() {
 
     setPending(true)
     try {
-      const res = await mockApi.login({ username, password })
+      const res = await authApi.staffLogin({ username, password })
       setSession(res.user, res.expiresAt)
       router.replace(safeNext(new URLSearchParams(window.location.search).get("next"), res.user.role))
     } catch (err) {
