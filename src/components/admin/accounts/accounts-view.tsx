@@ -5,12 +5,12 @@ import { Info, UserPlus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/lib/domain/labels"
 import { cn } from "@/lib/utils"
-import { mockAdminApi } from "@/mocks"
+import { adminUsersApi, type CreatedAccount } from "@/lib/api/admin-users"
 import { useAdminReady } from "../admin-providers"
 import { selectUser, useAuthStore } from "@/stores"
 import { UserRole, UserStatus, type AdminUserListItem, type ApiError } from "@/types"
 import { Chip } from "../../workspace/panel"
-import { buttonClass, Card, ConfirmDialog, controlClass, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "../ui"
+import { buttonClass, Card, ConfirmDialog, controlClass, describedBy, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "@/components/common/ui"
 import { CreateCounselorDialog } from "./create-counselor-dialog"
 
 const dateFmt = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
@@ -25,7 +25,16 @@ const STATUS_TONE: Record<UserStatus, string> = {
 const isRole = (v: string | null): v is UserRole => !!v && v in UserRole
 const isStatus = (v: string | null): v is UserStatus => !!v && v in UserStatus
 
-type Pending = { kind: "lock" | "reject"; user: AdminUserListItem } | null
+type Action = "activate" | "unlock" | "lock" | "reject"
+type Pending = { kind: Action; user: AdminUserListItem } | null
+
+/** Nội dung hộp xác nhận theo thao tác. BE bắt buộc lý do cho mọi thay đổi trạng thái (ghi System_Logs). */
+const ACTION_COPY: Record<Action, { title: string; confirm: string; danger: boolean; done: string }> = {
+  activate: { title: "Kích hoạt tài khoản này?", confirm: "Kích hoạt", danger: false, done: "Đã kích hoạt" },
+  unlock: { title: "Mở khóa tài khoản này?", confirm: "Mở khóa", danger: false, done: "Đã mở khóa" },
+  lock: { title: "Khóa tài khoản này?", confirm: "Khóa tài khoản", danger: true, done: "Đã khóa" },
+  reject: { title: "Từ chối tài khoản này?", confirm: "Từ chối tài khoản", danger: true, done: "Đã từ chối" },
+}
 
 export function AccountsView() {
   const ready = useAdminReady()
@@ -38,12 +47,14 @@ export function AccountsView() {
   const qc = useQueryClient()
   const [createOpen, setCreateOpen] = useState(false)
   const [confirm, setConfirm] = useState<Pending>(null)
+  const [reason, setReason] = useState("")
+  const [created, setCreated] = useState<CreatedAccount | null>(null)
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null)
 
   const users = useQuery({
     enabled: ready,
     queryKey: ["admin", "users", { q, role, status }],
-    queryFn: () => mockAdminApi.listUsers({ q, role, status }),
+    queryFn: () => adminUsersApi.list({ q, role, status }),
     placeholderData: (prev) => prev,
   })
 
@@ -53,26 +64,26 @@ export function AccountsView() {
   }
   const onError = (err: ApiError) => setMessage({ tone: "error", text: err.message })
 
-  const setStatus = useMutation({
-    mutationFn: ({ user, next }: { user: AdminUserListItem; next: "ACTIVE" | "LOCKED" }) => mockAdminApi.setUserStatus(user.userId, next),
-    onSuccess: (res, { user, next }) => {
-      const verb = next === "LOCKED" ? "Đã khóa" : user.status === "PENDING" ? "Đã kích hoạt" : "Đã mở khóa"
-      setMessage({ tone: "success", text: `${verb} tài khoản ${res.username}.` })
-      setConfirm(null)
+  const act = useMutation<unknown, ApiError, { kind: Action; user: AdminUserListItem; reason: string }>({
+    mutationFn: ({ kind, user, reason }) =>
+      kind === "reject" ? adminUsersApi.reject(user.userId, reason) : adminUsersApi.setStatus(user.userId, kind === "lock" ? "LOCKED" : "ACTIVE", reason),
+    onSuccess: (_res, { kind, user }) => {
+      setMessage({ tone: "success", text: `${ACTION_COPY[kind].done} tài khoản ${user.username}.` })
+      closeConfirm()
       refresh()
     },
     onError,
   })
 
-  const reject = useMutation({
-    mutationFn: (user: AdminUserListItem) => mockAdminApi.rejectUser(user.userId),
-    onSuccess: (_res, user) => {
-      setMessage({ tone: "success", text: `Đã từ chối tài khoản ${user.username}.` })
-      setConfirm(null)
-      refresh()
-    },
-    onError,
-  })
+  function openConfirm(kind: Action, user: AdminUserListItem) {
+    act.reset()
+    setReason("")
+    setConfirm({ kind, user })
+  }
+  function closeConfirm() {
+    setConfirm(null)
+    setReason("")
+  }
 
   // Ô tìm kiếm không điều khiển: chỉ đẩy lên URL sau khi ngừng gõ 300ms.
   const debounce = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -166,7 +177,7 @@ export function AccountsView() {
                   <tbody className={cn("divide-y divide-line", users.isFetching && "opacity-70")}>
                     {rows.map((u) => {
                       const self = u.userId === me?.userId
-                      const busy = (setStatus.isPending && setStatus.variables?.user.userId === u.userId) || (reject.isPending && reject.variables?.userId === u.userId)
+                      const busy = act.isPending && act.variables?.user.userId === u.userId
                       return (
                         <tr key={u.userId} className="group transition-colors hover:bg-surface-low/60">
                           <td className="px-4 py-3 font-medium tabular-nums" translate="no">
@@ -185,29 +196,19 @@ export function AccountsView() {
                                 <Chip>Tài khoản của bạn</Chip>
                               ) : u.status === "PENDING" ? (
                                 <>
-                                  <button
-                                    type="button"
-                                    disabled={busy}
-                                    onClick={() => setStatus.mutate({ user: u, next: "ACTIVE" })}
-                                    className={buttonClass.rowPrimary}
-                                  >
+                                  <button type="button" disabled={busy} onClick={() => openConfirm("activate", u)} className={buttonClass.rowPrimary}>
                                     Kích hoạt
                                   </button>
-                                  <button type="button" disabled={busy} onClick={() => setConfirm({ kind: "reject", user: u })} className={buttonClass.rowQuiet}>
+                                  <button type="button" disabled={busy} onClick={() => openConfirm("reject", u)} className={buttonClass.rowQuiet}>
                                     Từ chối
                                   </button>
                                 </>
                               ) : u.status === "ACTIVE" ? (
-                                <button type="button" disabled={busy} onClick={() => setConfirm({ kind: "lock", user: u })} className={buttonClass.rowQuiet}>
+                                <button type="button" disabled={busy} onClick={() => openConfirm("lock", u)} className={buttonClass.rowQuiet}>
                                   Khóa
                                 </button>
                               ) : (
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => setStatus.mutate({ user: u, next: "ACTIVE" })}
-                                  className={buttonClass.rowQuiet}
-                                >
+                                <button type="button" disabled={busy} onClick={() => openConfirm("unlock", u)} className={buttonClass.rowQuiet}>
                                   Mở khóa
                                 </button>
                               )}
@@ -237,8 +238,8 @@ export function AccountsView() {
 
       <ConfirmDialog
         open={confirm !== null}
-        tone="danger"
-        title={confirm?.kind === "reject" ? "Từ chối tài khoản này?" : "Khóa tài khoản này?"}
+        tone={confirm && ACTION_COPY[confirm.kind].danger ? "danger" : "primary"}
+        title={confirm ? ACTION_COPY[confirm.kind].title : ""}
         description={
           confirm &&
           (confirm.kind === "reject" ? (
@@ -246,31 +247,63 @@ export function AccountsView() {
               Tài khoản <strong translate="no">{confirm.user.username}</strong> ({confirm.user.fullName}) sẽ bị gỡ khỏi danh sách chờ. Người dùng cần đăng ký
               lại nếu muốn dùng hệ thống.
             </>
+          ) : confirm.kind === "lock" ? (
+            <>
+              <strong translate="no">{confirm.user.username}</strong> ({confirm.user.fullName}) sẽ bị đăng xuất khỏi mọi thiết bị và không đăng nhập được cho tới
+              khi được mở khóa.
+            </>
           ) : (
             <>
-              <strong translate="no">{confirm.user.username}</strong> ({confirm.user.fullName}) sẽ không đăng nhập được cho tới khi được mở khóa.
+              <strong translate="no">{confirm.user.username}</strong> ({confirm.user.fullName}) sẽ đăng nhập được ngay.
             </>
           ))
         }
-        confirmLabel={confirm?.kind === "reject" ? "Từ chối tài khoản" : "Khóa tài khoản"}
-        pending={setStatus.isPending || reject.isPending}
-        onConfirm={() => {
-          if (!confirm) return
-          if (confirm.kind === "reject") reject.mutate(confirm.user)
-          else setStatus.mutate({ user: confirm.user, next: "LOCKED" })
-        }}
-        onClose={() => setConfirm(null)}
-      />
+        confirmLabel={confirm ? ACTION_COPY[confirm.kind].confirm : ""}
+        pending={act.isPending}
+        confirmDisabled={!reason.trim()}
+        onConfirm={() => confirm && act.mutate({ kind: confirm.kind, user: confirm.user, reason: reason.trim() })}
+        onClose={closeConfirm}
+      >
+        <Field id="action-reason" label="Lý do" hint="Bắt buộc, được ghi vào nhật ký hệ thống." error={act.error?.fieldErrors?.reason?.[0]}>
+          <textarea
+            {...describedBy("action-reason", act.error?.fieldErrors?.reason?.[0], "x")}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            maxLength={500}
+            autoFocus
+            className={cn(controlClass, "h-auto min-h-20 py-2.5")}
+          />
+        </Field>
+      </ConfirmDialog>
 
       <CreateCounselorDialog
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        onCreated={(user) => {
+        onCreated={(res) => {
           setCreateOpen(false)
-          setMessage({ tone: "success", text: `Đã tạo tài khoản chuyên viên ${user.username} (${user.fullName}).` })
+          setMessage({ tone: "success", text: `Đã tạo tài khoản chuyên viên ${res.user.username} (${res.user.fullName}).` })
+          if (res.temporaryPassword) setCreated(res)
           refresh()
         }}
       />
+
+      <ConfirmDialog
+        open={created !== null}
+        title="Mật khẩu tạm của tài khoản mới"
+        description={
+          <>
+            Gửi mật khẩu này cho <strong translate="no">{created?.user.username}</strong> qua kênh nội bộ. Hệ thống không lưu bản rõ nên chỉ hiển thị một lần;
+            chuyên viên nên đổi mật khẩu ngay sau lần đăng nhập đầu.
+          </>
+        }
+        confirmLabel="Đã ghi lại"
+        onConfirm={() => setCreated(null)}
+        onClose={() => setCreated(null)}
+      >
+        <p className="rounded-md bg-surface-low px-3.5 py-2.5 font-mono text-base font-semibold tracking-wide select-all" translate="no">
+          {created?.temporaryPassword}
+        </p>
+      </ConfirmDialog>
     </>
   )
 }

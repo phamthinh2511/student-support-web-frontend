@@ -45,7 +45,23 @@ export function WorkspaceProviders({ children }: { children: React.ReactNode }) 
     return useSlaClockStore.getState().start()
   }, [router])
 
+  // Phiên bị xóa giữa chừng (refresh token hết hạn, bị khóa tài khoản…): quay về đăng nhập.
+  const signedOut = useAuthStore((s) => s.status === "unauthenticated")
+  useEffect(() => {
+    if (!signedOut) return
+    const next = window.location.pathname + window.location.search
+    router.replace(next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`)
+  }, [signedOut, router])
+
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+}
+
+/**
+ * Đã xác nhận phiên là chuyên viên chưa. Mọi query dữ liệu sinh viên đặt
+ * `enabled: ready` để vai trò khác không tải được (BE vẫn kiểm tra lại).
+ */
+export function useCounselorReady() {
+  return useAuthStore((s) => s.status === "authenticated" && s.user?.role === "COUNSELOR")
 }
 
 /** Store đã nạp dữ liệu chưa: trước đó các khối hiển thị skeleton (tránh lệch hydration). */

@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation"
 import { Suspense } from "react"
 import { CalendarClock, HeartHandshake, LogOut, ScrollText, SlidersHorizontal, UsersRound, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { authApi } from "@/lib/api-auth"
-import { resetSessionStores, selectUser, useAuthStore } from "@/stores"
+import { signOut } from "@/lib/api/auth"
+import { selectUser, useAuthStore } from "@/stores"
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/accounts", label: "Tài khoản", icon: UsersRound },
@@ -93,16 +93,8 @@ function LogoutButton() {
   return (
     <button
       type="button"
-      onClick={async () => {
-        try {
-          await authApi.logout()
-        } catch {
-          // bỏ qua lỗi nếu không gọi được mạng
-        }
-        resetSessionStores()
-        if (typeof window !== "undefined") {
-          window.location.href = "/login"
-        }
+      onClick={() => {
+        void signOut()
       }}
       className={cn(itemClass, "w-full text-muted-foreground hover:bg-card/70 hover:text-foreground")}
     >

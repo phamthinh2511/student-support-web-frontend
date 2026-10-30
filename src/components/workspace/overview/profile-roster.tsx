@@ -44,7 +44,7 @@ export function ProfileRoster() {
       id="profiles"
       title="Hồ sơ hỗ trợ đang theo dõi"
       description="Hồ sơ bạn phụ trách, sắp theo hạn theo dõi tiếp"
-      action={{ href: "/students", label: "Xem tất cả" }}
+      action={{ href: "/profiles", label: "Xem tất cả" }}
     >
       {!ready ? (
         <SkeletonRows rows={4} className="h-11" />
@@ -117,7 +117,7 @@ function RosterRow({ profile: p }: { profile: ProfileListItem }) {
       </td>
       <td className="px-2 py-2 text-center">
         <Link
-          href={`/students/${p.student.studentId}`}
+          href={`/profiles?id=${p.profileId}`}
           aria-label={`Xem hồ sơ ${p.student.fullName}`}
           className="inline-grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-primary-soft hover:text-primary"
         >

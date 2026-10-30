@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { mockAdminApi } from "@/mocks"
 import { useAdminReady } from "../admin-providers"
 import type { AdminConfigView, ApiError, NotifyMethod, ServiceHour, UpdateConfigRequest } from "@/types"
-import { buttonClass, Card, controlClass, describedBy, Field, Notice, PageHeader } from "../ui"
+import { buttonClass, Card, controlClass, describedBy, Field, Notice, PageHeader } from "@/components/common/ui"
 
 const DAYS: { dayOfWeek: ServiceHour["dayOfWeek"]; label: string }[] = [
   { dayOfWeek: 1, label: "Thứ Hai" },

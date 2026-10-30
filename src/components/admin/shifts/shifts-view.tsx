@@ -8,7 +8,7 @@ import { mockAdminApi } from "@/mocks"
 import { useAdminReady } from "../admin-providers"
 import type { ApiError, DutyShiftView, ServiceHour } from "@/types"
 import { Chip } from "../../workspace/panel"
-import { buttonClass, Card, controlClass, describedBy, Field, Notice, PageHeader, selectClass, useSearchParamState } from "../ui"
+import { buttonClass, Card, controlClass, describedBy, Field, Notice, PageHeader, selectClass, useSearchParamState } from "@/components/common/ui"
 
 // ----------------------------- Ngày giờ địa phương --------------------
 

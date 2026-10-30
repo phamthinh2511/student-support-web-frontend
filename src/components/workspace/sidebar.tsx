@@ -4,48 +4,49 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Suspense } from "react"
 import {
+  CalendarClock,
   CalendarDays,
   ChartColumn,
+  FolderHeart,
+  Inbox,
   LayoutDashboard,
   LogOut,
-  MessageSquareText,
-  Settings,
   Siren,
-  Users,
   type LucideIcon,
 } from "lucide-react"
-import { authApi } from "@/lib/api-auth"
 import { cn } from "@/lib/utils"
-import { resetSessionStores, selectCounselorId, useAuthStore, useQueueCounters } from "@/stores"
+import { signOut } from "@/lib/api/auth"
+import { selectCounselorId, useAuthStore, useQueueCounters } from "@/stores"
 
-type NavItem = { href: string; label: string; icon: LucideIcon; badge?: "urgent" }
+type NavItem = {
+  href: string
+  label: string
+  icon: LucideIcon
+  badge?: "urgent" | "requests"
+  /** Đường dẫn khác cũng tính là mục này (vd màn con mở từ mục). */
+  also?: string[]
+}
 
 const MAIN_NAV: NavItem[] = [
   { href: "/", label: "Bàn làm việc", icon: LayoutDashboard },
-  { href: "/tickets", label: "Hàng đợi SOS", icon: Siren, badge: "urgent" },
+  { href: "/tickets", label: "Tiếp nhận SOS", icon: Siren, badge: "urgent" },
+  { href: "/requests", label: "Yêu cầu hỗ trợ", icon: Inbox, badge: "requests" },
+  { href: "/schedule", label: "Lịch làm việc", icon: CalendarClock },
   { href: "/appointments", label: "Lịch hẹn", icon: CalendarDays },
-  { href: "/students", label: "Sinh viên", icon: Users },
-  { href: "/canned-responses", label: "Mẫu phản hồi", icon: MessageSquareText },
-  { href: "/analytics", label: "Thống kê", icon: ChartColumn },
+  { href: "/profiles", label: "Hồ sơ được giao", icon: FolderHeart, also: ["/alerts"] },
+  { href: "/reports", label: "Báo cáo", icon: ChartColumn },
 ]
-
-const FOOTER_NAV: NavItem[] = [{ href: "/settings", label: "Cài đặt", icon: Settings }]
 
 export function Sidebar() {
   return (
-    <aside className="flex border-b border-line bg-surface-low md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:w-64 md:shrink-0 md:flex-col md:justify-between md:overflow-y-auto md:border-r md:border-b-0">
+    <aside className="flex border-b border-line bg-surface-low print:hidden md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:w-64 md:shrink-0 md:flex-col md:justify-between md:overflow-y-auto md:border-r md:border-b-0">
       <nav aria-label="Điều hướng chính" className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain p-2 md:flex-none md:overflow-visible md:p-4">
         {/* usePathname chỉ có lúc chạy: prerender dùng danh sách chưa đánh dấu mục hiện tại. */}
         <Suspense fallback={<NavList items={MAIN_NAV} pathname={null} />}>
           <ActiveNavList items={MAIN_NAV} />
         </Suspense>
       </nav>
-      <div className="flex shrink-0 items-center border-l border-line p-2 md:block md:space-y-1 md:border-t md:border-l-0 md:p-4">
-        <nav aria-label="Hệ thống">
-          <Suspense fallback={<NavList items={FOOTER_NAV} pathname={null} />}>
-            <ActiveNavList items={FOOTER_NAV} />
-          </Suspense>
-        </nav>
+      <div className="shrink-0 border-l border-line p-2 md:border-t md:border-l-0 md:p-4">
         <LogoutButton />
       </div>
     </aside>
@@ -61,13 +62,14 @@ const itemClass = "relative flex min-h-11 items-center gap-3 rounded-lg px-3 tex
 function NavList({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
   const counselorId = useAuthStore(selectCounselorId)
   const counters = useQueueCounters(counselorId)
-  const urgent = counters.sosPending + counters.overdue
+  const badgeCount = { urgent: counters.sosPending + counters.overdue, requests: counters.normalPending }
 
   return (
     <ul className="flex gap-1 md:flex-col">
-      {items.map(({ href, label, icon: Icon, badge }) => {
-        const active = pathname !== null && (href === "/" ? pathname === "/" : pathname.startsWith(href))
-        const count = badge === "urgent" ? urgent : 0
+      {items.map(({ href, label, icon: Icon, badge, also = [] }) => {
+        const active =
+          pathname !== null && (href === "/" ? pathname === "/" : [href, ...also].some((p) => pathname.startsWith(p)))
+        const count = badge ? badgeCount[badge] : 0
         return (
           <li key={href} className="shrink-0">
             <Link
@@ -81,9 +83,14 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string | nul
               <Icon aria-hidden className="size-5 shrink-0" />
               <span className="flex-1">{label}</span>
               {count > 0 && (
-                <span className="rounded-full bg-sos px-2 text-[11px] leading-5 font-semibold text-white tabular-nums">
+                <span
+                  className={cn(
+                    "rounded-full px-2 text-[11px] leading-5 font-semibold tabular-nums",
+                    badge === "urgent" ? "bg-sos text-white" : "bg-secondary-soft text-secondary-ink",
+                  )}
+                >
                   {count}
-                  <span className="sr-only"> SOS cần xử lý</span>
+                  <span className="sr-only">{badge === "urgent" ? " SOS cần xử lý" : " yêu cầu chờ phân loại"}</span>
                 </span>
               )}
             </Link>
@@ -98,16 +105,8 @@ function LogoutButton() {
   return (
     <button
       type="button"
-      onClick={async () => {
-        try {
-          await authApi.logout()
-        } catch {
-          // bỏ qua lỗi nếu không gọi được mạng
-        }
-        resetSessionStores()
-        if (typeof window !== "undefined") {
-          window.location.href = "/login"
-        }
+      onClick={() => {
+        void signOut()
       }}
       className={cn(itemClass, "w-full text-muted-foreground hover:bg-card/70 hover:text-foreground")}
     >
