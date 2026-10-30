@@ -25,4 +25,7 @@ export function resetSessionStores() {
   useTicketDraftStore.getState().clearAll()
   useTicketQueueStore.setState({ byId: {}, ids: [], selectedId: null, freshIds: {}, ackInFlight: {} })
   useNotificationStore.setState({ items: [], urgentToastIds: [] })
+  if (typeof window !== "undefined") {
+    sessionStorage.removeItem("ss-auth")
+  }
 }

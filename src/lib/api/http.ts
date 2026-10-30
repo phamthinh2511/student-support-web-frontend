@@ -10,7 +10,7 @@ import { resetSessionStores, useAuthStore } from "@/stores"
 import type { ApiError, ApiErrorCode } from "@/types"
 
 /** Ví dụ: http://localhost:8080/api/v1. Để trống = chạy hoàn toàn bằng mock. */
-export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/+$/, "")
+export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "")
 
 /** Có nối BE thật không. Màn hình chưa có API phía BE vẫn dùng mock. */
 export const USE_BACKEND = API_BASE_URL !== ""

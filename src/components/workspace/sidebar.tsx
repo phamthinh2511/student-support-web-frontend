@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { Suspense } from "react"
 import {
   CalendarClock,
@@ -102,13 +102,11 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string | nul
 }
 
 function LogoutButton() {
-  const router = useRouter()
   return (
     <button
       type="button"
       onClick={() => {
-        signOut()
-        router.replace("/login")
+        void signOut()
       }}
       className={cn(itemClass, "w-full text-muted-foreground hover:bg-card/70 hover:text-foreground")}
     >

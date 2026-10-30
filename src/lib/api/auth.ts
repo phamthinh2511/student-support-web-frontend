@@ -41,11 +41,20 @@ export async function signIn(credentials: LoginRequest): Promise<AuthUser> {
   return user
 }
 
-/** Thu hồi refresh token ở BE (không chờ) rồi xóa mọi dữ liệu phiên phía client. */
-export function signOut() {
+/** Thu hồi refresh token ở BE và xóa sạch toàn bộ phiên, dọn dẹp storage. */
+export async function signOut(): Promise<void> {
   const refreshToken = useAuthStore.getState().tokens?.refreshToken
   if (USE_BACKEND && refreshToken) {
-    void request("/auth/logout", { method: "POST", body: { refreshToken }, anonymous: true }).catch(() => {})
+    try {
+      await request("/auth/logout", { method: "POST", body: { refreshToken }, anonymous: true })
+    } catch {
+      // bỏ qua lỗi nếu không gọi được server
+    }
   }
   resetSessionStores()
+  if (typeof window !== "undefined") {
+    sessionStorage.clear()
+    localStorage.clear()
+    window.location.href = "/login"
+  }
 }
