@@ -1,10 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { Suspense } from "react"
 import { CalendarClock, HeartHandshake, LogOut, ScrollText, SlidersHorizontal, UsersRound, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { authApi } from "@/lib/api-auth"
 import { resetSessionStores, selectUser, useAuthStore } from "@/stores"
 
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
@@ -89,13 +90,19 @@ function NavList({ pathname }: { pathname: string | null }) {
 }
 
 function LogoutButton() {
-  const router = useRouter()
   return (
     <button
       type="button"
-      onClick={() => {
+      onClick={async () => {
+        try {
+          await authApi.logout()
+        } catch {
+          // bỏ qua lỗi nếu không gọi được mạng
+        }
         resetSessionStores()
-        router.replace("/login")
+        if (typeof window !== "undefined") {
+          window.location.href = "/login"
+        }
       }}
       className={cn(itemClass, "w-full text-muted-foreground hover:bg-card/70 hover:text-foreground")}
     >

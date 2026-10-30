@@ -81,7 +81,7 @@ export const authApi = {
   },
 
   /**
-   * Đăng xuất khỏi hệ thống: thu hồi refresh token.
+   * Đăng xuất khỏi hệ thống: thu hồi refresh token trên backend và dọn sạch storage.
    */
   async logout(): Promise<void> {
     const refreshToken = typeof window !== "undefined" ? sessionStorage.getItem("refresh_token") : null
@@ -99,6 +99,9 @@ export const authApi = {
     if (typeof window !== "undefined") {
       sessionStorage.removeItem("access_token")
       sessionStorage.removeItem("refresh_token")
+      sessionStorage.removeItem("ss-auth")
+      sessionStorage.clear()
+      localStorage.clear()
     }
   },
 }
