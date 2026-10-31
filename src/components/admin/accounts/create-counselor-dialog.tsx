@@ -4,9 +4,17 @@ import { useMutation } from "@tanstack/react-query"
 import { useEffect, useId, useRef, useState } from "react"
 import { adminUsersApi, type CreatedAccount } from "@/lib/api/admin-users"
 import type { ApiError } from "@/types"
-import { buttonClass, controlClass, describedBy, Field, Notice } from "@/components/common/ui"
+import { buttonClass, controlClass, describedBy, Field, Notice, selectClass } from "@/components/common/ui"
 
 type Errors = Partial<Record<"username" | "fullName" | "internalPhone", string>>
+
+export const STANDARD_SPECIALIZATIONS = [
+  "Tham vấn học đường & Stress thi cử",
+  "Can thiệp khủng hoảng & Cảm xúc",
+  "Tham vấn gia đình & Mối quan hệ",
+  "Tâm lý lâm sàng, Trầm cảm & Lo âu",
+  "Định hướng cá nhân & Kỹ năng sống",
+] as const
 
 export function CreateCounselorDialog({
   open,
@@ -22,6 +30,8 @@ export function CreateCounselorDialog({
   const titleId = useId()
   const [errors, setErrors] = useState<Errors>({})
   const [formError, setFormError] = useState<string | null>(null)
+  const [specMode, setSpecMode] = useState<string>("")
+  const [customSpec, setCustomSpec] = useState<string>("")
 
   useEffect(() => {
     const el = ref.current
@@ -30,6 +40,8 @@ export function CreateCounselorDialog({
       formRef.current?.reset()
       setErrors({})
       setFormError(null)
+      setSpecMode("")
+      setCustomSpec("")
       el.showModal()
     }
     if (!open && el.open) el.close()
@@ -55,15 +67,33 @@ export function CreateCounselorDialog({
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
-    const req = {
-      username: String(data.get("username") ?? "").trim(),
-      fullName: String(data.get("fullName") ?? "").trim(),
-      specialization: String(data.get("specialization") ?? "").trim() || null,
-      internalPhone: String(data.get("internalPhone") ?? "").replace(/\s/g, "") || null,
+    const username = String(data.get("username") ?? "").trim()
+    const fullName = String(data.get("fullName") ?? "").trim()
+
+    let specialization: string | null = null
+    if (specMode === "OTHER") {
+      specialization = customSpec.trim() || null
+    } else if (specMode) {
+      specialization = specMode
     }
+
+    const rawPhone = String(data.get("internalPhone") ?? "").trim()
+    // Tự động làm sạch các ký tự phân cách thừa (khoảng trắng, dấu chấm, gạch ngang, ngoặc đơn)
+    const sanitizedPhone = rawPhone.replace(/[\s.\-()]/g, "") || null
+
+    const req = {
+      username,
+      fullName,
+      specialization,
+      internalPhone: sanitizedPhone,
+    }
+
     const next: Errors = {}
     if (!req.username) next.username = "Nhập tên đăng nhập, vd cv104."
     if (!req.fullName) next.fullName = "Nhập họ tên chuyên viên."
+    if (sanitizedPhone && !/^\+?[0-9]{3,15}$/.test(sanitizedPhone)) {
+      next.internalPhone = "Số máy nhánh / số điện thoại gồm 3 đến 15 chữ số."
+    }
     setErrors(next)
     setFormError(null)
     if (Object.keys(next).length) return focusFirst(next)
@@ -101,22 +131,52 @@ export function CreateCounselorDialog({
         <Field id="new-fullname" label="Họ tên" error={errors.fullName}>
           <input {...describedBy("new-fullname", errors.fullName)} name="fullName" autoComplete="off" placeholder="vd: Phan Thu Hà…" className={controlClass} />
         </Field>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field id="new-specialization" label="Chuyên môn (không bắt buộc)">
-            <input id="new-specialization" name="specialization" autoComplete="off" placeholder="vd: Tham vấn học đường…" className={controlClass} />
-          </Field>
-          <Field id="new-phone" label="Số nội bộ (không bắt buộc)" error={errors.internalPhone}>
+
+        <Field id="new-specialization" label="Lĩnh vực chuyên môn (không bắt buộc)" hint="Chọn nhóm chuyên môn chuẩn để hệ thống gợi ý và phân loại ca.">
+          <select
+            id="new-specialization"
+            value={specMode}
+            onChange={(e) => setSpecMode(e.target.value)}
+            className={selectClass}
+          >
+            <option value="">-- Chọn lĩnh vực chuyên môn (Tùy chọn) --</option>
+            {STANDARD_SPECIALIZATIONS.map((spec) => (
+              <option key={spec} value={spec}>
+                {spec}
+              </option>
+            ))}
+            <option value="OTHER">✏️ Khác (Tự nhập chuyên môn...)</option>
+          </select>
+        </Field>
+
+        {specMode === "OTHER" && (
+          <Field id="custom-specialization" label="Chi tiết chuyên môn khác" hint="Nhập rõ chuyên môn cụ thể của chuyên viên.">
             <input
-              {...describedBy("new-phone", errors.internalPhone)}
-              name="internalPhone"
-              type="tel"
-              inputMode="numeric"
+              id="custom-specialization"
+              value={customSpec}
+              onChange={(e) => setCustomSpec(e.target.value)}
               autoComplete="off"
-              placeholder="vd: 0900000104…"
+              placeholder="vd: Trị liệu nhận thức hành vi (CBT), Giới tính & xu hướng…"
               className={controlClass}
             />
           </Field>
-        </div>
+        )}
+
+        <Field
+          id="new-phone"
+          label="Số nội bộ / Máy nhánh (không bắt buộc)"
+          error={errors.internalPhone}
+          hint="Số máy nhánh tổng đài (vd: 104) hoặc hotline cố định (3-15 chữ số)."
+        >
+          <input
+            {...describedBy("new-phone", errors.internalPhone, "hint")}
+            name="internalPhone"
+            type="tel"
+            autoComplete="off"
+            placeholder="vd: 104 hoặc 028.3725.2002"
+            className={controlClass}
+          />
+        </Field>
 
         <div className="flex flex-wrap justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className={buttonClass.quiet}>
