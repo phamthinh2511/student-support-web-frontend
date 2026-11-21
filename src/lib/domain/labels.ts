@@ -110,6 +110,10 @@ export const LOG_ACTION_LABEL: Record<string, string> = {
   REJECT_ACCOUNT: "Từ chối",
   LOCK_ACCOUNT: "Khóa",
   UNLOCK_ACCOUNT: "Mở khóa",
+  SURVEY_CREATE: "Tạo bộ khảo sát",
+  SURVEY_APPROVE: "Phê duyệt khảo sát",
+  SURVEY_ACTIVATE: "Kích hoạt phiên bản",
+  SURVEY_SUBMIT: "Nộp khảo sát",
 }
 
 export const LOG_ENTITY_LABEL: Record<string, string> = {
@@ -121,6 +125,8 @@ export const LOG_ENTITY_LABEL: Record<string, string> = {
   SystemConfig: "Cấu hình vận hành",
   DutyShift: "Ca trực",
   User: "Tài khoản",
+  Surveys: "Bộ khảo sát",
+  Survey_Results: "Kết quả khảo sát",
 }
 
 /** Mã lỗi FCM -> lý do dễ hiểu cho quản trị viên. */
