@@ -1,34 +1,38 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Info } from "lucide-react"
+import { Hand, Info, Phone, RefreshCw, UserCheck } from "lucide-react"
 import { useState } from "react"
-import { ISSUE_GROUP_LABEL, SEVERITY_LABEL } from "@/lib/domain/labels"
+import {
+  COUNSELOR_REQUESTS_QUERY_KEY,
+  supportRequestsApi,
+  type CounselorSupportRequestDto,
+} from "@/lib/api/support-requests"
+import { ISSUE_GROUP_LABEL } from "@/lib/domain/labels"
 import { dateTimeFmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { mockCounselorApi, type SupportRequestRow } from "@/mocks"
 import { selectCounselorId, useAuthStore, useTicketQueueStore } from "@/stores"
-import type { ApiError, ID, RequestDetail, SeverityLevel } from "@/types"
-import { buttonClass, Card, controlClass, Field, Notice, ResultCount, selectClass, useSearchParamState, PageHeader } from "@/components/common/ui"
+import type { ApiError, IssueGroup } from "@/types"
+import { buttonClass, Card, controlClass, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "@/components/common/ui"
 import { Chip, EmptyState, SkeletonRows } from "../panel"
 import { RequestStatusChip, SectionLabel } from "../status"
 import { useCounselorReady } from "../workspace-providers"
 
-type StatusFilter = "unclassified" | "classified" | "closed" | "all"
+type RequestTab = "pending" | "mine" | "assigned" | "closed" | "all"
 
-const STATUS_FILTER: { value: StatusFilter; label: string; match: (r: SupportRequestRow) => boolean }[] = [
-  { value: "unclassified", label: "Chưa phân loại", match: (r) => r.severityLevel === null && r.status !== "CLOSED" },
-  { value: "classified", label: "Đã phân loại, đang xử lý", match: (r) => r.severityLevel !== null && r.status !== "CLOSED" },
+const ISSUE_GROUPS: IssueGroup[] = ["ACADEMIC", "RELATIONSHIP", "FINANCIAL", "OTHER"]
+
+const TAB_OPTIONS: {
+  value: RequestTab
+  label: string
+  match: (r: CounselorSupportRequestDto, me: number | null) => boolean
+}[] = [
+  { value: "pending", label: "Chờ tiếp nhận", match: (r) => r.status === "PENDING" && r.assignedTo === null },
+  { value: "mine", label: "Tôi đã tiếp nhận", match: (r, me) => me !== null && r.assignedTo?.counselorId === me && r.status !== "CLOSED" },
+  { value: "assigned", label: "Đã tiếp nhận", match: (r) => r.status !== "PENDING" && r.status !== "CLOSED" },
   { value: "closed", label: "Đã kết thúc", match: (r) => r.status === "CLOSED" },
   { value: "all", label: "Tất cả", match: () => true },
-]
-
-const SEVERITY_OPTIONS: { value: SeverityLevel; label: string; hint?: string }[] = [
-  { value: "NORMAL", label: SEVERITY_LABEL.NORMAL, hint: "Sinh viên tự đặt lịch theo suất trống" },
-  { value: "PRIORITY", label: SEVERITY_LABEL.PRIORITY, hint: "Chuyên viên chủ động gọi trong ngày" },
-  { value: "EMERGENCY", label: "Chuyển quy trình khẩn cấp", hint: "Mở màn hình khởi tạo cảnh báo sau khi lưu" },
 ]
 
 /** So khớp không phân biệt hoa thường và dấu tiếng Việt. */
@@ -36,26 +40,106 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").re
 
 export function RequestsView() {
   const ready = useCounselorReady()
+  const me = useAuthStore(selectCounselorId)
   const { params, set } = useSearchParamState()
-  const status = (STATUS_FILTER.find((f) => f.value === params.get("status"))?.value ?? "unclassified") as StatusFilter
+
+  const tab = (TAB_OPTIONS.find((t) => t.value === params.get("tab"))?.value ?? "pending") as RequestTab
+  const issueParam = params.get("issueGroup")
+  const issueGroupFilter = ISSUE_GROUPS.find((g) => g === issueParam) ?? ""
   const q = params.get("q") ?? ""
-  const list = useQuery({ enabled: ready, queryKey: ["support-requests"], queryFn: mockCounselorApi.listSupportRequests })
+
+  const list = useQuery({
+    enabled: ready,
+    queryKey: COUNSELOR_REQUESTS_QUERY_KEY,
+    queryFn: () => supportRequestsApi.list(),
+    staleTime: 15_000,
+  })
+
+  const allRows = list.data ?? []
+  const pendingCount = allRows.filter((r) => r.status === "PENDING" && r.assignedTo === null).length
 
   const needle = fold(q.trim())
-  const match = STATUS_FILTER.find((f) => f.value === status)!.match
-  const rows = (list.data ?? []).filter(
-    (r) => match(r) && (!needle || fold(`${r.requestCode} ${r.student.studentCode} ${r.student.fullName}`).includes(needle)),
-  )
+  const tabMatch = TAB_OPTIONS.find((t) => t.value === tab)!.match
+  const rows = allRows.filter((r) => {
+    if (!tabMatch(r, me)) return false
+    if (issueGroupFilter && r.issueGroup !== issueGroupFilter) return false
+    if (!needle) return true
+    const hay = `${r.requestCode} ${r.student.studentCode} ${r.student.fullName} ${r.description ?? ""}`
+    return fold(hay).includes(needle)
+  })
+
   const idParam = Number(params.get("id"))
-  const selectedId = idParam > 0 ? idParam : (rows[0]?.requestId ?? null)
+  const selectedFromList = idParam > 0 ? allRows.find((r) => r.requestId === idParam) : rows[0]
+  const selectedId = selectedFromList?.requestId ?? (rows[0]?.requestId ?? null)
+  const selectedItem = selectedFromList ?? (selectedId ? allRows.find((r) => r.requestId === selectedId) : undefined)
 
   return (
     <>
-      <PageHeader title="Yêu cầu hỗ trợ" />
+      <PageHeader
+        title="Yêu cầu hỗ trợ"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {list.data && (
+              <Chip
+                className={cn(
+                  "px-3 py-1 text-xs",
+                  pendingCount > 0 ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200" : "bg-primary-soft text-accent-foreground",
+                )}
+              >
+                <span className="font-semibold tabular-nums">{pendingCount}</span> chờ tiếp nhận
+              </Chip>
+            )}
+            <button
+              type="button"
+              onClick={() => void list.refetch()}
+              disabled={!ready || list.isFetching}
+              className={buttonClass.quiet}
+            >
+              <RefreshCw aria-hidden className={cn("size-4", list.isFetching && "animate-spin")} />
+              Làm mới
+            </button>
+          </div>
+        }
+      />
+
+      <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Bộ lọc hàng đợi yêu cầu">
+        {TAB_OPTIONS.map((t) => {
+          const count = allRows.filter((r) => t.match(r, me)).length
+          const active = t.value === tab
+          return (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => set({ tab: t.value === "pending" ? null : t.value, id: null })}
+              className={cn(
+                "inline-flex min-h-10 items-center gap-2 rounded-lg border px-3.5 text-[13px] font-medium transition-colors",
+                active
+                  ? "border-primary bg-primary text-primary-foreground shadow-card"
+                  : "border-line bg-card text-foreground hover:bg-surface-low",
+              )}
+            >
+              <span>{t.label}</span>
+              {list.data && (
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[11px] leading-none font-semibold tabular-nums",
+                    active ? "bg-white/20 text-primary-foreground" : "bg-surface-low text-muted-foreground",
+                  )}
+                >
+                  {count}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
         <Card className="space-y-4 xl:col-span-7">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field id="req-search" label="Tìm theo mã theo dõi hoặc tên">
+            <Field id="req-search" label="Tìm theo mã theo dõi hoặc sinh viên">
               <input
                 id="req-search"
                 type="search"
@@ -63,36 +147,56 @@ export function RequestsView() {
                 onChange={(e) => set({ q: e.target.value || null, id: null })}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="REQ-…, MSSV, họ tên…"
+                placeholder="YC-…, MSSV, họ tên…"
                 className={controlClass}
               />
             </Field>
-            <Field id="req-status" label="Trạng thái">
-              <select id="req-status" value={status} onChange={(e) => set({ status: e.target.value === "unclassified" ? null : e.target.value, id: null })} className={selectClass}>
-                {STATUS_FILTER.map((f) => (
-                  <option key={f.value} value={f.value}>
-                    {f.label}
+            <Field id="req-issue-group" label="Nhóm vấn đề">
+              <select
+                id="req-issue-group"
+                value={issueGroupFilter}
+                onChange={(e) => set({ issueGroup: e.target.value || null, id: null })}
+                className={selectClass}
+              >
+                <option value="">Tất cả nhóm vấn đề</option>
+                {ISSUE_GROUPS.map((g) => (
+                  <option key={g} value={g}>
+                    {ISSUE_GROUP_LABEL[g]}
                   </option>
                 ))}
               </select>
             </Field>
           </div>
 
-          {!list.data ? (
+          {list.isError ? (
+            <div className="space-y-3">
+              <Notice tone="error">{(list.error as unknown as ApiError)?.message ?? "Không tải được danh sách yêu cầu hỗ trợ."}</Notice>
+              <button type="button" onClick={() => void list.refetch()} className={buttonClass.quiet}>
+                Thử lại
+              </button>
+            </div>
+          ) : !list.data ? (
             <SkeletonRows rows={4} className="h-11" />
           ) : rows.length === 0 ? (
-            <EmptyState title="Không có yêu cầu nào khớp bộ lọc." />
+            <EmptyState
+              title={
+                tab === "pending"
+                  ? "Hiện không có yêu cầu nào đang chờ tiếp nhận."
+                  : "Không có yêu cầu nào khớp bộ lọc."
+              }
+            />
           ) : (
             <>
               <ResultCount count={rows.length} noun="yêu cầu" />
               <div className="overflow-x-auto overscroll-x-contain border-t border-line">
-                <table className="w-full min-w-[540px] text-left text-[13px]">
+                <table className="w-full min-w-[620px] text-left text-[13px]">
                   <thead>
                     <tr className="border-b border-line text-xs text-muted-foreground">
                       <th scope="col" className="px-2 py-3 font-semibold">Mã theo dõi</th>
                       <th scope="col" className="px-2 py-3 font-semibold">Sinh viên</th>
-                      <th scope="col" className="px-2 py-3 font-semibold">Nhóm</th>
+                      <th scope="col" className="px-2 py-3 font-semibold">Nhóm vấn đề</th>
                       <th scope="col" className="px-2 py-3 font-semibold">Gửi lúc</th>
+                      <th scope="col" className="px-2 py-3 font-semibold">Trạng thái / Phụ trách</th>
                       <th scope="col" className="px-2 py-3 font-semibold">Khảo sát</th>
                     </tr>
                   </thead>
@@ -119,13 +223,34 @@ export function RequestsView() {
                               {r.requestCode}
                             </button>
                           </td>
-                          <td className="px-2 py-3" translate="no">{r.student.fullName}</td>
-                          <td className="px-2 py-3 text-muted-foreground">{r.issueGroup ? ISSUE_GROUP_LABEL[r.issueGroup] : "—"}</td>
-                          <td className="px-2 py-3 text-muted-foreground tabular-nums">{dateTimeFmt.format(new Date(r.createdAt))}</td>
                           <td className="px-2 py-3">
-                            {r.surveyStatus === "COMPLETE" ? (
+                            <div className="font-medium" translate="no">{r.student.fullName}</div>
+                            <div className="text-xs text-muted-foreground tabular-nums" translate="no">
+                              {r.student.studentCode}
+                            </div>
+                          </td>
+                          <td className="px-2 py-3 text-muted-foreground">
+                            {r.issueGroup ? ISSUE_GROUP_LABEL[r.issueGroup] : "—"}
+                          </td>
+                          <td className="px-2 py-3 text-muted-foreground tabular-nums">
+                            {dateTimeFmt.format(new Date(r.createdAt))}
+                          </td>
+                          <td className="px-2 py-3">
+                            <div className="flex flex-col items-start gap-1">
+                              <RequestStatusChip status={r.status} />
+                              <span className="text-xs text-muted-foreground">
+                                {r.assignedTo
+                                  ? r.assignedTo.counselorId === me
+                                    ? `${r.assignedTo.fullName} (bạn)`
+                                    : r.assignedTo.fullName
+                                  : "Chưa có người nhận"}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-2 py-3">
+                            {r.latestSurvey?.status === "COMPLETE" ? (
                               <Chip className="bg-primary-soft text-accent-foreground">Hoàn tất</Chip>
-                            ) : r.surveyStatus === "INCOMPLETE" ? (
+                            ) : r.latestSurvey?.status === "INCOMPLETE" ? (
                               <Chip>Chưa đủ dữ liệu</Chip>
                             ) : (
                               <span className="text-muted-foreground">–</span>
@@ -141,155 +266,240 @@ export function RequestsView() {
           )}
         </Card>
 
-        <div className="min-w-0 xl:col-span-5">{selectedId && <ClassifyCard key={selectedId} id={selectedId} />}</div>
+        <div className="min-w-0 xl:col-span-5">
+          {selectedId !== null && (
+            <RequestDetailCard
+              key={selectedId}
+              id={selectedId}
+              initialItem={selectedItem}
+              currentTab={tab}
+              onClaimedSelect={(requestId) => set({ id: String(requestId) })}
+              onSwitchToMine={(requestId) => set({ tab: "mine", id: String(requestId) })}
+            />
+          )}
+        </div>
       </div>
     </>
   )
 }
 
-function ClassifyCard({ id }: { id: ID }) {
+function RequestDetailCard({
+  id,
+  initialItem,
+  currentTab,
+  onClaimedSelect,
+  onSwitchToMine,
+}: {
+  id: number
+  initialItem?: CounselorSupportRequestDto
+  currentTab: RequestTab
+  onClaimedSelect: (requestId: number) => void
+  onSwitchToMine: (requestId: number) => void
+}) {
   const ready = useCounselorReady()
   const me = useAuthStore(selectCounselorId)
-  const router = useRouter()
   const qc = useQueryClient()
-  const detail = useQuery({ enabled: ready, queryKey: ["request", id], queryFn: () => mockCounselorApi.getRequest(id) })
-  const counselors = useQuery({ enabled: ready, queryKey: ["counselors"], queryFn: mockCounselorApi.listCounselors })
-  const [severity, setSeverity] = useState<SeverityLevel | null>(null)
-  const [counselorId, setCounselorId] = useState<ID | null>(null)
-  const [saved, setSaved] = useState<string | null>(null)
+  const [claimedMessage, setClaimedMessage] = useState<string | null>(null)
 
-  const save = useMutation<unknown, ApiError, { r: RequestDetail; level: SeverityLevel; to: ID }>({
-    mutationFn: ({ r, level, to }) => mockCounselorApi.classify(r.requestId, { severityLevel: level, counselorId: to }),
-    onSuccess: (_, { r, level }) => {
-      void qc.invalidateQueries({ queryKey: ["support-requests"] })
-      void qc.invalidateQueries({ queryKey: ["request", id] })
-      // Đếm "yêu cầu chờ phân loại" trên sidebar.
-      useTicketQueueStore.getState().patch(id, { severityLevel: level, status: "ACKNOWLEDGED", acknowledgedAt: new Date().toISOString() })
-      if (level === "EMERGENCY") {
-        const profile = r.profileId ? `&profile=${r.profileId}` : ""
-        router.push(`/alerts/new?student=${r.studentId}${profile}`)
-      } else {
-        setSaved("Đã lưu phân loại.")
-      }
+  const detail = useQuery({
+    enabled: ready,
+    queryKey: ["counselor-support-request", id],
+    queryFn: () => supportRequestsApi.getDetail(id),
+    initialData: initialItem,
+  })
+
+  const ack = useMutation<CounselorSupportRequestDto, ApiError, number>({
+    mutationFn: (requestId) => supportRequestsApi.acknowledge(requestId),
+    onSuccess: (updated) => {
+      qc.setQueryData<CounselorSupportRequestDto[]>(COUNSELOR_REQUESTS_QUERY_KEY, (prev) =>
+        prev ? prev.map((item) => (item.requestId === updated.requestId ? updated : item)) : [updated],
+      )
+      qc.setQueryData(["counselor-support-request", updated.requestId], updated)
+      void qc.invalidateQueries({ queryKey: COUNSELOR_REQUESTS_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: ["counselor-support-request", updated.requestId] })
+      useTicketQueueStore.getState().patch(updated.requestId, {
+        status: updated.status,
+        acknowledgedAt: updated.acknowledgedAt,
+        updatedAt: updated.updatedAt,
+      })
+      onClaimedSelect(updated.requestId)
+      setClaimedMessage(`Đã tiếp nhận yêu cầu ${updated.requestCode}. Yêu cầu đã được gắn cho bạn.`)
+    },
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: COUNSELOR_REQUESTS_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: ["counselor-support-request", id] })
     },
   })
 
   if (!detail.data) return <SkeletonRows rows={3} className="h-32 rounded-xl" />
+
   const r = detail.data
-  const closed = r.status === "CLOSED"
-  const level = severity ?? r.severityLevel
-  const assignee = counselorId ?? r.assignedTo ?? me
   const survey = r.latestSurvey
+  const canClaim = r.status === "PENDING" && r.assignedTo === null
+  const phone = r.contactPhone ?? r.student.phoneNumber
+  const assignedToMe = me !== null && r.assignedTo?.counselorId === me
 
   return (
-    <section aria-labelledby="classify-title" className="space-y-6 rounded-xl border border-line bg-card p-6 shadow-card">
+    <section aria-labelledby="request-detail-title" className="space-y-6 rounded-xl border border-line bg-card p-6 shadow-card">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-        <h2 id="classify-title" className="text-lg font-semibold tabular-nums" translate="no">
+        <h2 id="request-detail-title" className="text-lg font-semibold tabular-nums" translate="no">
           {r.requestCode}
         </h2>
-        {closed ? (
-          <RequestStatusChip status="CLOSED" />
-        ) : r.severityLevel ? (
-          <Chip className="bg-primary-soft text-accent-foreground">{SEVERITY_LABEL[r.severityLevel]}</Chip>
-        ) : (
-          <Chip className="bg-amber-50 text-amber-800 ring-1 ring-amber-200">Chưa phân loại</Chip>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {r.issueGroup && <Chip>{ISSUE_GROUP_LABEL[r.issueGroup]}</Chip>}
+          <RequestStatusChip status={r.status} />
+        </div>
       </header>
 
-      <div>
+      <div className="space-y-1">
         <SectionLabel>Sinh viên</SectionLabel>
         <p className="text-sm">
           <span className="font-semibold" translate="no">{r.student.fullName}</span>
-          <span className="text-muted-foreground"> · {r.student.studentCode} · {r.student.faculty ?? "Chưa cập nhật khoa"}</span>
+          <span className="text-muted-foreground" translate="no"> · {r.student.studentCode}</span>
         </p>
+        <p className="text-xs text-muted-foreground">
+          {r.student.faculty ?? "Chưa cập nhật khoa"}
+          {r.student.major ? ` · ${r.student.major}` : ""}
+        </p>
+        <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-muted-foreground">
+          {r.student.email && <span translate="no">{r.student.email}</span>}
+          {phone && (
+            <a
+              href={`tel:${phone}`}
+              className="inline-flex items-center gap-1 font-medium text-primary hover:underline tabular-nums"
+              translate="no"
+            >
+              <Phone aria-hidden className="size-3.5" />
+              {phone}
+            </a>
+          )}
+        </div>
       </div>
 
-      <div>
-        <SectionLabel>Mô tả của sinh viên</SectionLabel>
-        <p className="text-sm">{r.description ?? "Sinh viên không nhập mô tả."}</p>
+      <div className="space-y-1.5">
+        <SectionLabel>Nội dung yêu cầu</SectionLabel>
+        <p className="text-xs text-muted-foreground tabular-nums">
+          Gửi lúc {dateTimeFmt.format(new Date(r.createdAt))}
+        </p>
+        <p className="rounded-lg bg-surface-low p-3 text-sm whitespace-pre-line">
+          {r.description ?? "Sinh viên không nhập mô tả."}
+        </p>
       </div>
 
       <div className="space-y-2">
-        <SectionLabel className="mb-0">Kết quả khảo sát</SectionLabel>
+        <SectionLabel className="mb-0">Kết quả khảo sát gần nhất</SectionLabel>
         {survey ? (
-          <p className="text-sm font-medium">
-            {survey.bandLabel ?? "Chưa đủ dữ liệu"}
-            {survey.score !== null && <span className="text-muted-foreground"> · {survey.score} điểm</span>}
-            <span className="text-muted-foreground"> · Phiên bản {survey.surveyVersion}</span>
-          </p>
+          <div className="space-y-1 rounded-lg border border-line bg-surface-low/60 p-3 text-sm">
+            {survey.surveyTitle && (
+              <p className="text-xs font-medium text-muted-foreground">
+                {survey.surveyTitle}
+                {survey.surveyVersion ? ` · Phiên bản ${survey.surveyVersion}` : ""}
+              </p>
+            )}
+            <p className="font-medium">
+              {survey.bandLabel ?? "Chưa đủ dữ liệu"}
+              {survey.score !== null && (
+                <span className="text-muted-foreground tabular-nums">
+                  {" "}
+                  · {survey.score}
+                  {survey.maxScore !== null ? `/${survey.maxScore}` : ""} điểm
+                </span>
+              )}
+            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">
+              {survey.createdAt && <span className="tabular-nums">Nộp lúc {dateTimeFmt.format(new Date(survey.createdAt))}</span>}
+              <Link href="/surveys?tab=results" className="font-medium text-primary hover:underline">
+                Xem chi tiết khảo sát
+              </Link>
+            </div>
+          </div>
         ) : (
-          <p className="text-sm text-muted-foreground">Sinh viên chưa làm khảo sát.</p>
+          <p className="text-sm text-muted-foreground">Sinh viên chưa thực hiện khảo sát tâm lý.</p>
         )}
         <p className="flex items-start gap-2 rounded-lg bg-secondary-soft/60 p-3 text-xs text-secondary-ink">
           <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-          Điểm khảo sát chỉ để tham khảo. Mức xử lý do chuyên viên quyết định.
+          Điểm khảo sát chỉ để tham khảo. Quyết định tiếp nhận và hướng hỗ trợ do chuyên viên đánh giá.
         </p>
       </div>
 
-      <form
-        className="space-y-6"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (level && assignee) save.mutate({ r, level, to: assignee })
-        }}
-      >
-        <fieldset disabled={closed} className="space-y-3">
-          <legend className="mb-2 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Mức xử lý</legend>
-          {SEVERITY_OPTIONS.map((o) => (
-            <label key={o.value} className="flex cursor-pointer items-start gap-3 text-sm">
-              <input
-                type="radio"
-                name="severity"
-                value={o.value}
-                checked={level === o.value}
-                onChange={() => {
-                  setSeverity(o.value)
-                  setSaved(null)
-                }}
-                className="mt-1 size-4 accent-primary"
-              />
-              <span>
-                <span className={cn(level === o.value && "font-medium")}>{o.label}</span>
-                {o.hint && <span className="block text-xs text-muted-foreground">{o.hint}</span>}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-
-        <Field id="assigned-counselor" label="Chuyên viên phụ trách hồ sơ">
-          <select
-            id="assigned-counselor"
-            value={assignee ?? ""}
-            disabled={closed}
-            onChange={(e) => {
-              setCounselorId(Number(e.target.value))
-              setSaved(null)
-            }}
-            className={selectClass}
-          >
-            {(counselors.data ?? []).map((c) => (
-              <option key={c.counselorId} value={c.counselorId}>
-                {c.counselorId === me ? `${c.fullName} (bạn)` : c.fullName}
-              </option>
-            ))}
-          </select>
-        </Field>
+      <div className="space-y-4 border-t border-line pt-4">
+        <SectionLabel className="mb-0">Tiếp nhận yêu cầu</SectionLabel>
 
         <div aria-live="polite" className="empty:hidden">
-          {save.error ? <Notice tone="error">{save.error.message}</Notice> : saved && <Notice tone="success">{saved}</Notice>}
+          {ack.error ? (
+            <Notice tone="error">{ack.error.message}</Notice>
+          ) : (
+            claimedMessage && <Notice tone="success">{claimedMessage}</Notice>
+          )}
         </div>
 
-        {!closed && (
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={!level || save.isPending} className={buttonClass.primary}>
-              {save.isPending ? "Đang lưu…" : level === "EMERGENCY" ? "Lưu và khởi tạo cảnh báo" : "Lưu phân loại"}
+        {canClaim ? (
+          <div className="space-y-3">
+            <p className="rounded-lg bg-surface-low p-3 text-xs text-muted-foreground">
+              Yêu cầu đang nằm trong danh sách chung và chưa có chuyên viên phụ trách. Bấm tiếp nhận để nhận xử lý yêu cầu này.
+            </p>
+            <button
+              type="button"
+              onClick={() => ack.mutate(r.requestId)}
+              disabled={ack.isPending}
+              className={cn(buttonClass.primary, "w-full")}
+            >
+              <Hand aria-hidden className="size-4" />
+              {ack.isPending ? "Đang tiếp nhận…" : "Tiếp nhận yêu cầu"}
             </button>
-            <Link href={`/alerts/new?student=${r.studentId}${r.profileId ? `&profile=${r.profileId}` : ""}`} className={buttonClass.quiet}>
-              Khởi tạo cảnh báo
-            </Link>
           </div>
+        ) : r.assignedTo !== null ? (
+          <div className="space-y-3">
+            <div className="flex items-start gap-3 rounded-lg border border-line bg-surface-low p-3 text-sm">
+              <UserCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+              <div className="min-w-0 space-y-0.5">
+                <p className="font-medium" translate="no">
+                  {r.assignedTo.fullName}
+                  {assignedToMe && (
+                    <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">
+                      Bạn
+                    </span>
+                  )}
+                </p>
+                {r.assignedTo.specialization && (
+                  <p className="text-xs text-muted-foreground">{r.assignedTo.specialization}</p>
+                )}
+                {r.acknowledgedAt && (
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    Tiếp nhận lúc {dateTimeFmt.format(new Date(r.acknowledgedAt))}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {assignedToMe ? (
+              <div className="flex flex-wrap gap-2">
+                {currentTab !== "mine" && (
+                  <button
+                    type="button"
+                    onClick={() => onSwitchToMine(r.requestId)}
+                    className={buttonClass.primary}
+                  >
+                    Xem trong Tôi đã tiếp nhận
+                  </button>
+                )}
+                <Link href="/profiles" className={buttonClass.quiet}>
+                  Mở danh sách hồ sơ hỗ trợ
+                </Link>
+                <Link href="/surveys?tab=results" className={buttonClass.quiet}>
+                  Xem kết quả khảo sát
+                </Link>
+              </div>
+            ) : (
+              !claimedMessage && (
+                <Notice tone="info">Yêu cầu này đã được chuyên viên {r.assignedTo.fullName} tiếp nhận.</Notice>
+              )
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">{r.statusNote}</p>
         )}
-      </form>
+      </div>
     </section>
   )
 }

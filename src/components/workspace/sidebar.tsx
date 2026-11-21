@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useQuery } from "@tanstack/react-query"
 import { Suspense } from "react"
 import {
   CalendarClock,
@@ -17,7 +18,10 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { signOut } from "@/lib/api/auth"
+import { USE_BACKEND } from "@/lib/api/http"
+import { COUNSELOR_REQUESTS_QUERY_KEY, supportRequestsApi } from "@/lib/api/support-requests"
 import { selectCounselorId, useAuthStore, useQueueCounters } from "@/stores"
+import { useCounselorReady } from "./workspace-providers"
 
 type NavItem = {
   href: string
@@ -64,7 +68,17 @@ const itemClass = "relative flex min-h-11 items-center gap-3 rounded-lg px-3 tex
 function NavList({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
   const counselorId = useAuthStore(selectCounselorId)
   const counters = useQueueCounters(counselorId)
-  const badgeCount = { urgent: counters.sosPending + counters.overdue, requests: counters.normalPending }
+  const ready = useCounselorReady()
+  const liveRequests = useQuery({
+    enabled: USE_BACKEND && ready,
+    queryKey: COUNSELOR_REQUESTS_QUERY_KEY,
+    queryFn: () => supportRequestsApi.list(),
+    staleTime: 15_000,
+  })
+  const requestsBadgeCount = USE_BACKEND
+    ? (liveRequests.data ?? []).filter((r) => r.status === "PENDING" && r.assignedTo === null).length
+    : counters.normalPending
+  const badgeCount = { urgent: counters.sosPending + counters.overdue, requests: requestsBadgeCount }
 
   return (
     <ul className="flex gap-1 md:flex-col">
@@ -92,7 +106,7 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string | nul
                   )}
                 >
                   {count}
-                  <span className="sr-only">{badge === "urgent" ? " SOS cần xử lý" : " yêu cầu chờ phân loại"}</span>
+                  <span className="sr-only">{badge === "urgent" ? " SOS cần xử lý" : " yêu cầu chờ tiếp nhận"}</span>
                 </span>
               )}
             </Link>
