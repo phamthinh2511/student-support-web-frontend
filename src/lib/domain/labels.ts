@@ -114,6 +114,7 @@ export const LOG_ACTION_LABEL: Record<string, string> = {
   SURVEY_APPROVE: "Phê duyệt khảo sát",
   SURVEY_ACTIVATE: "Kích hoạt phiên bản",
   SURVEY_SUBMIT: "Nộp khảo sát",
+  ACKNOWLEDGE_SUPPORT_REQUEST: "Tiếp nhận yêu cầu hỗ trợ",
 }
 
 export const LOG_ENTITY_LABEL: Record<string, string> = {
