@@ -95,7 +95,7 @@ export function RequestsView() {
               disabled={!ready || list.isFetching}
               className={buttonClass.quiet}
             >
-              <RefreshCw aria-hidden className={cn("size-4", list.isFetching && "animate-spin")} />
+              <RefreshCw aria-hidden className="size-4" />
               Làm mới
             </button>
           </div>
