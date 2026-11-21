@@ -64,7 +64,7 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
       }),
   })
 
-  const results = resultsQuery.data ?? []
+  const results = useMemo(() => resultsQuery.data ?? [], [resultsQuery.data])
 
   const selected = useMemo(() => {
     if (results.length === 0) return null

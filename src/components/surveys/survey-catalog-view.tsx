@@ -46,7 +46,7 @@ export function SurveyCatalogView({
     queryFn: surveysApi.listAll,
   })
 
-  const allSurveys = surveysQuery.data ?? []
+  const allSurveys = useMemo(() => surveysQuery.data ?? [], [surveysQuery.data])
 
   const counts = useMemo(() => {
     const active = allSurveys.filter((s) => s.isActiveVersion).length

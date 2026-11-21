@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Suspense } from "react"
-import { CalendarClock, HeartHandshake, LogOut, ScrollText, SlidersHorizontal, UsersRound, type LucideIcon } from "lucide-react"
+import { CalendarClock, ClipboardList, HeartHandshake, LogOut, ScrollText, SlidersHorizontal, UsersRound, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { signOut } from "@/lib/api/auth"
 import { selectUser, useAuthStore } from "@/stores"
@@ -11,6 +11,7 @@ import { selectUser, useAuthStore } from "@/stores"
 const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/accounts", label: "Tài khoản", icon: UsersRound },
   { href: "/admin/shifts", label: "Lịch trực", icon: CalendarClock },
+  { href: "/admin/surveys", label: "Bộ khảo sát", icon: ClipboardList },
   { href: "/admin/settings", label: "Cấu hình vận hành", icon: SlidersHorizontal },
   { href: "/admin/logs", label: "Nhật ký & lỗi gửi", icon: ScrollText },
 ]

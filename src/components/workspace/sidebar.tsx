@@ -7,6 +7,7 @@ import {
   CalendarClock,
   CalendarDays,
   ChartColumn,
+  ClipboardList,
   FolderHeart,
   Inbox,
   LayoutDashboard,
@@ -34,6 +35,7 @@ const MAIN_NAV: NavItem[] = [
   { href: "/schedule", label: "Lịch làm việc", icon: CalendarClock },
   { href: "/appointments", label: "Lịch hẹn", icon: CalendarDays },
   { href: "/profiles", label: "Hồ sơ được giao", icon: FolderHeart, also: ["/alerts"] },
+  { href: "/surveys", label: "Khảo sát tâm lý", icon: ClipboardList },
   { href: "/reports", label: "Báo cáo", icon: ChartColumn },
 ]
 
