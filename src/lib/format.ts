@@ -33,6 +33,9 @@ export const fromISODate = (s: string) => {
 /** "YYYY-MM-DD" + "HH:mm" giờ địa phương -> ISO UTC. */
 export const localISO = (date: string, time: string) => new Date(`${date}T${time}:00`).toISOString()
 
+/** "YYYY-MM-DD" + "HH:mm" giờ địa phương giữ nguyên (không có hậu tố Z) cho Spring Boot LocalDateTime. */
+export const toLocalDateTime = (date: string, time: string) => `${date}T${time}:00`
+
 export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
 
 /** Thứ Hai của tuần chứa ngày d. */
