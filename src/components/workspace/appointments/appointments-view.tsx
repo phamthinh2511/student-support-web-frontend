@@ -5,14 +5,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { dateTimeFmt, slotLabel, timeFmt, toISODate } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { mockCounselorApi } from "@/mocks"
-import type { ApiError, AppointmentListItem } from "@/types"
+import {
+  COUNSELOR_APPOINTMENTS_QUERY_KEY,
+  COUNSELOR_SCHEDULE_QUERY_KEY,
+  counselorAppointmentsApi,
+  type CounselorAppointmentRow,
+} from "@/lib/api/appointments"
+import { COUNSELOR_PROFILES_QUERY_KEY } from "@/lib/api/support-profiles"
+import type { ApiError } from "@/types"
 import { buttonClass, Card, ConfirmDialog, controlClass, describedBy, Field, Notice, PageHeader } from "@/components/common/ui"
 import { Chip, EmptyState, SkeletonRows } from "../panel"
 import { AppointmentStatusChip } from "../status"
 import { useCounselorReady } from "../workspace-providers"
 
-type Row = AppointmentListItem & { recontacted: boolean }
+type Row = CounselorAppointmentRow
 
 type Pending =
   | { kind: "reject"; appt: Row }
@@ -26,7 +32,11 @@ const td = "px-3 py-3"
 export function AppointmentsView() {
   const ready = useCounselorReady()
   const qc = useQueryClient()
-  const list = useQuery({ enabled: ready, queryKey: ["appointments"], queryFn: mockCounselorApi.listAppointments })
+  const list = useQuery({
+    enabled: ready,
+    queryKey: COUNSELOR_APPOINTMENTS_QUERY_KEY,
+    queryFn: () => counselorAppointmentsApi.list(),
+  })
   const [pending, setPending] = useState<Pending>(null)
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null)
 
@@ -35,8 +45,9 @@ export function AppointmentsView() {
     onSuccess: (_, { done }) => {
       setMessage({ tone: "success", text: done })
       setPending(null)
-      void qc.invalidateQueries({ queryKey: ["appointments"] })
-      void qc.invalidateQueries({ queryKey: ["schedule"] })
+      void qc.invalidateQueries({ queryKey: COUNSELOR_APPOINTMENTS_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: COUNSELOR_SCHEDULE_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: COUNSELOR_PROFILES_QUERY_KEY })
     },
     onError: (err) => setMessage({ tone: "error", text: err.message }),
   })
@@ -48,6 +59,9 @@ export function AppointmentsView() {
   const todays = rows.filter((a) => day(a) === today && ["CONFIRMED", "COMPLETED", "NO_SHOW"].includes(a.status))
   const upcoming = rows.filter((a) => day(a) > today && a.status === "CONFIRMED")
   const needsNote = rows.filter((a) => a.needsSessionNote && day(a) < today)
+  const recentCompleted = rows
+    .filter((a) => a.status === "COMPLETED" && !a.needsSessionNote && day(a) < today)
+    .sort((a, b) => b.startTime.localeCompare(a.startTime))
   const recontact = rows.filter((a) => a.status === "NO_SHOW" && !a.recontacted)
   const cancelled = rows.filter((a) => a.status === "CANCELLED" && day(a) >= today)
 
@@ -60,12 +74,26 @@ export function AppointmentsView() {
 
   return (
     <>
-      <PageHeader title="Lịch hẹn" />
+      <PageHeader
+        title="Lịch hẹn"
+        actions={
+          <button
+            type="button"
+            onClick={() => void list.refetch()}
+            disabled={!ready || list.isFetching}
+            className={buttonClass.quiet}
+          >
+            Làm mới
+          </button>
+        }
+      />
       <div aria-live="polite" className="mb-4 empty:hidden">
         {message && <Notice tone={message.tone}>{message.text}</Notice>}
       </div>
 
-      {!list.data ? (
+      {list.isError && !list.data ? (
+        <Notice tone="error">{(list.error as unknown as ApiError)?.message ?? "Không thể tải danh sách lịch hẹn."}</Notice>
+      ) : !list.data ? (
         <SkeletonRows rows={3} className="h-36 rounded-xl" />
       ) : (
         <div className="flex flex-col gap-6">
@@ -84,7 +112,7 @@ export function AppointmentsView() {
                           <AppointmentStatusChip status={a.status} /> {a.rescheduleNote}
                         </>
                       ) : (
-                        "Sinh viên đặt suất trống"
+                        a.reason || "Sinh viên đặt suất trống"
                       )}
                     </td>
                     <td className={cn(td, "whitespace-nowrap text-muted-foreground tabular-nums")}>{dateTimeFmt.format(new Date(a.createdAt))}</td>
@@ -96,7 +124,10 @@ export function AppointmentsView() {
                             className={buttonClass.rowPrimary}
                             disabled={act.isPending}
                             onClick={() =>
-                              act.mutate({ run: () => mockCounselorApi.confirmAppointment(a.appointmentId), done: `Đã xác nhận lịch với ${a.student.fullName}.` })
+                              act.mutate({
+                                run: () => counselorAppointmentsApi.confirm(a.appointmentId),
+                                done: `Đã xác nhận lịch với ${a.student.fullName}.`,
+                              })
                             }
                           >
                             Xác nhận
@@ -112,7 +143,10 @@ export function AppointmentsView() {
                             className={buttonClass.rowPrimary}
                             disabled={act.isPending}
                             onClick={() =>
-                              act.mutate({ run: () => mockCounselorApi.keepAppointment(a.appointmentId), done: `Đã giữ lịch cũ với ${a.student.fullName}.` })
+                              act.mutate({
+                                run: () => counselorAppointmentsApi.keep(a.appointmentId),
+                                done: `Đã giữ lịch cũ với ${a.student.fullName}.`,
+                              })
                             }
                           >
                             Giữ lịch cũ
@@ -138,7 +172,7 @@ export function AppointmentsView() {
                   <tr key={a.appointmentId}>
                     <td className={cn(td, "font-medium tabular-nums")}>{timeFmt.format(new Date(a.startTime))}</td>
                     <td className={td}>{name(a)}</td>
-                    <td className={cn(td, "text-muted-foreground")}>Phòng tham vấn</td>
+                    <td className={cn(td, "text-muted-foreground")}>{a.location || "Phòng tham vấn"}</td>
                     <td className={td}>
                       <AppointmentStatusChip status={a.status} />
                     </td>
@@ -198,7 +232,10 @@ export function AppointmentsView() {
                         className={buttonClass.rowQuiet}
                         disabled={act.isPending}
                         onClick={() =>
-                          act.mutate({ run: () => mockCounselorApi.markRecontacted(a.appointmentId), done: `Đã ghi nhận liên hệ lại ${a.student.fullName}.` })
+                          act.mutate({
+                            run: () => counselorAppointmentsApi.markRecontacted(a.appointmentId),
+                            done: `Đã ghi nhận liên hệ lại ${a.student.fullName}.`,
+                          })
                         }
                       >
                         Đã liên hệ lại
@@ -214,11 +251,12 @@ export function AppointmentsView() {
             {upcoming.length === 0 ? (
               <EmptyState title="Chưa có lịch hẹn đã xác nhận trong những ngày tới." />
             ) : (
-              <Table head={["Thời gian", "Sinh viên", "Trạng thái"]}>
+              <Table head={["Thời gian", "Sinh viên", "Địa điểm", "Trạng thái"]}>
                 {upcoming.map((a) => (
                   <tr key={a.appointmentId}>
                     <td className={cn(td, "whitespace-nowrap tabular-nums")}>{slotLabel(a.startTime)}</td>
                     <td className={td}>{name(a)}</td>
+                    <td className={cn(td, "text-muted-foreground")}>{a.location || "Phòng tham vấn"}</td>
                     <td className={td}>
                       <AppointmentStatusChip status={a.status} />
                     </td>
@@ -227,6 +265,25 @@ export function AppointmentsView() {
               </Table>
             )}
           </Section>
+
+          {recentCompleted.length > 0 && (
+            <Section title="Đã hoàn thành gần đây">
+              <Table head={["Thời gian", "Sinh viên", "Địa điểm", ""]}>
+                {recentCompleted.map((a) => (
+                  <tr key={a.appointmentId}>
+                    <td className={cn(td, "whitespace-nowrap tabular-nums")}>{slotLabel(a.startTime)}</td>
+                    <td className={td}>{name(a)}</td>
+                    <td className={cn(td, "text-muted-foreground")}>{a.location || "Phòng tham vấn"}</td>
+                    <td className={cn(td, "text-right")}>
+                      <Link href={`/appointments/${a.appointmentId}/session`} className="text-[13px] font-semibold text-primary hover:underline">
+                        {a.sessionId ? "Xem phiên" : "Ghi phiên"}
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </Table>
+            </Section>
+          )}
 
           {cancelled.length > 0 && (
             <Section title="Đã hủy gần đây">
@@ -253,7 +310,10 @@ export function AppointmentsView() {
           confirmLabel="Vắng mặt"
           pending={act.isPending}
           onConfirm={() =>
-            act.mutate({ run: () => mockCounselorApi.markNoShow(pending.appt.appointmentId), done: `Đã ghi nhận ${pending.appt.student.fullName} vắng mặt.` })
+            act.mutate({
+              run: () => counselorAppointmentsApi.markNoShow(pending.appt.appointmentId),
+              done: `Đã ghi nhận ${pending.appt.student.fullName} vắng mặt.`,
+            })
           }
           onClose={() => setPending(null)}
         />
@@ -266,7 +326,7 @@ export function AppointmentsView() {
           error={act.error}
           onConfirm={(reason) =>
             act.mutate({
-              run: () => mockCounselorApi.cancelAppointment(pending.appt.appointmentId, reason),
+              run: () => counselorAppointmentsApi.reject(pending.appt.appointmentId, reason),
               done: `Đã hủy lịch với ${pending.appt.student.fullName}; suất được mở lại.`,
             })
           }
@@ -358,7 +418,7 @@ function ReasonDialog({
           className={cn(controlClass, "h-auto min-h-24 py-2.5")}
         />
       </Field>
+      {error && !err && <p className="mt-2 text-xs text-danger">{error.message}</p>}
     </ConfirmDialog>
   )
 }
-
