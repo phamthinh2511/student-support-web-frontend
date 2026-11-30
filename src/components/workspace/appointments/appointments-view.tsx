@@ -42,7 +42,7 @@ export function AppointmentsView() {
   const [mountNow] = useState(() => Date.now())
   const refNow = list.dataUpdatedAt || mountNow
 
-  const act = useMutation<unknown, ApiError, { run: () => Promise<unknown>; done: string }>({
+  const act = useMutation<unknown, ApiError, { run: () => Promise<unknown>; done: string; inDialog?: boolean }>({
     mutationFn: ({ run }) => run(),
     onSuccess: (_, { done }) => {
       setMessage({ tone: "success", text: done })
@@ -51,8 +51,23 @@ export function AppointmentsView() {
       void qc.invalidateQueries({ queryKey: COUNSELOR_SCHEDULE_QUERY_KEY })
       void qc.invalidateQueries({ queryKey: COUNSELOR_PROFILES_QUERY_KEY })
     },
-    onError: (err) => setMessage({ tone: "error", text: err.message }),
+    onError: (err, vars) => {
+      if (!vars.inDialog) {
+        setMessage({ tone: "error", text: err.message })
+        setPending(null)
+      }
+      if (!err.fieldErrors && (err.code === "VALIDATION_ERROR" || err.code === "VERSION_CONFLICT")) {
+        void qc.invalidateQueries({ queryKey: COUNSELOR_APPOINTMENTS_QUERY_KEY })
+        void qc.invalidateQueries({ queryKey: COUNSELOR_SCHEDULE_QUERY_KEY })
+      }
+    },
   })
+
+  function openDialog(next: Pending) {
+    act.reset()
+    setMessage(null)
+    setPending(next)
+  }
 
   const rows = list.data ?? []
   const today = toISODate(new Date())
@@ -111,7 +126,7 @@ export function AppointmentsView() {
                     <tr key={a.appointmentId}>
                       <td className={td}>{name(a)}</td>
                       <td className={cn(td, "whitespace-nowrap tabular-nums")}>{slotLabel(a.startTime)}</td>
-                      <td className={cn(td, "text-muted-foreground")}>
+                      <td className={cn(td, "text-muted-foreground break-words")}>
                         {a.status === "RESCHEDULE_REQUESTED" ? (
                           <>
                             <AppointmentStatusChip status={a.status} /> {a.rescheduleNote}
@@ -139,7 +154,7 @@ export function AppointmentsView() {
                             >
                               Xác nhận
                             </button>
-                            <button type="button" className={buttonClass.rowQuiet} onClick={() => setPending({ kind: "reject", appt: a })}>
+                            <button type="button" className={buttonClass.rowQuiet} onClick={() => openDialog({ kind: "reject", appt: a })}>
                               Từ chối
                             </button>
                           </span>
@@ -158,7 +173,7 @@ export function AppointmentsView() {
                             >
                               Giữ lịch cũ
                             </button>
-                            <button type="button" className={buttonClass.rowQuiet} onClick={() => setPending({ kind: "cancel-reschedule", appt: a })}>
+                            <button type="button" className={buttonClass.rowQuiet} onClick={() => openDialog({ kind: "cancel-reschedule", appt: a })}>
                               Hủy để đặt lại
                             </button>
                           </span>
@@ -190,7 +205,7 @@ export function AppointmentsView() {
                           <Link href={`/appointments/${a.appointmentId}/session`} className={buttonClass.rowPrimary}>
                             Ghi kết quả
                           </Link>
-                          <button type="button" className={buttonClass.rowQuiet} onClick={() => setPending({ kind: "no-show", appt: a })}>
+                          <button type="button" className={buttonClass.rowQuiet} onClick={() => openDialog({ kind: "no-show", appt: a })}>
                             Vắng mặt
                           </button>
                         </span>
@@ -208,15 +223,29 @@ export function AppointmentsView() {
 
           {needsNote.length > 0 && (
             <Section title="Chưa ghi phiên" count={needsNote.length} tone="blue">
-              <Table head={["Sinh viên", "Buổi đã diễn ra", ""]}>
+              <Table head={["Sinh viên", "Buổi đã diễn ra", "Trạng thái", ""]}>
                 {needsNote.map((a) => (
                   <tr key={a.appointmentId}>
                     <td className={td}>{name(a)}</td>
-                    <td className={cn(td, "tabular-nums")}>{slotLabel(a.startTime)}</td>
-                    <td className={cn(td, "text-right")}>
-                      <Link href={`/appointments/${a.appointmentId}/session`} className={buttonClass.rowPrimary}>
-                        Ghi phiên
-                      </Link>
+                    <td className={cn(td, "whitespace-nowrap tabular-nums")}>{slotLabel(a.startTime)}</td>
+                    <td className={td}>
+                      <AppointmentStatusChip status={a.status} />
+                    </td>
+                    <td className={cn(td, "text-right whitespace-nowrap")}>
+                      {a.status === "CONFIRMED" ? (
+                        <span className="inline-flex gap-2">
+                          <Link href={`/appointments/${a.appointmentId}/session`} className={buttonClass.rowPrimary}>
+                            Ghi kết quả
+                          </Link>
+                          <button type="button" className={buttonClass.rowQuiet} onClick={() => openDialog({ kind: "no-show", appt: a })}>
+                            Vắng mặt
+                          </button>
+                        </span>
+                      ) : (
+                        <Link href={`/appointments/${a.appointmentId}/session`} className={buttonClass.rowPrimary}>
+                          Ghi phiên
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -234,7 +263,7 @@ export function AppointmentsView() {
                     <td className={td}>{name(a)}</td>
                     <td className={cn(td, "whitespace-nowrap tabular-nums")}>{slotLabel(a.startTime)}</td>
                     <td className={td}>Vắng mặt — không phải tình huống khẩn cấp</td>
-                    <td className={cn(td, "text-right")}>
+                    <td className={cn(td, "text-right whitespace-nowrap")}>
                       <button
                         type="button"
                         className={buttonClass.rowQuiet}
@@ -340,7 +369,10 @@ export function AppointmentsView() {
               done: `Đã ghi nhận ${pending.appt.student.fullName} vắng mặt.`,
             })
           }
-          onClose={() => setPending(null)}
+          onClose={() => {
+            setPending(null)
+            act.reset()
+          }}
         />
       )}
       {(pending?.kind === "reject" || pending?.kind === "cancel-reschedule") && (
@@ -353,6 +385,7 @@ export function AppointmentsView() {
             act.mutate({
               run: () => counselorAppointmentsApi.reject(pending.appt.appointmentId, reason),
               done: `Đã hủy lịch với ${pending.appt.student.fullName}; suất được mở lại.`,
+              inDialog: true,
             })
           }
           onClose={() => {
@@ -389,7 +422,7 @@ function Section({ title, count, tone, children }: { title: string; count?: numb
 function Table({ head, children }: { head: string[]; children: React.ReactNode }) {
   return (
     <div className="overflow-x-auto overscroll-x-contain">
-      <table className="w-full min-w-[640px] text-left text-[13px]">
+      <table className="w-full min-w-[540px] text-left text-[13px] lg:min-w-0">
         <thead>
           <tr className="border-b border-line bg-surface-low/70 text-muted-foreground">
             {head.map((h, i) => (
