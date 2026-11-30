@@ -52,6 +52,7 @@ export const AppointmentStatus = {
   CANCELLED: "CANCELLED",
   COMPLETED: "COMPLETED",
   NO_SHOW: "NO_SHOW",
+  EXPIRED: "EXPIRED",
 } as const
 export type AppointmentStatus = ValueOf<typeof AppointmentStatus>
 

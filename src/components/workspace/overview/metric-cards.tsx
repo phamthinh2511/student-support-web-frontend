@@ -3,10 +3,9 @@
 import Link from "next/link"
 import { CalendarDays, PhoneCall, Siren, UserRoundCheck, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { mockRecontactAppointments } from "@/mocks"
 import { selectCounselorId, useAuthStore, useQueueCounters, useSlaClockStore } from "@/stores"
 import { useWorkspaceReady } from "../workspace-providers"
-import { useTodayAppointments } from "./use-today-appointments"
+import { useRecontactAppointmentsCount, useTodayAppointments } from "./use-today-appointments"
 
 const timeFmt = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" })
 
@@ -35,7 +34,7 @@ export function MetricCards() {
     today.find((a) => Date.parse(a.startTime) > s.now && (a.status === "CONFIRMED" || a.status === "PENDING")),
   )
   const needsNote = today.filter((a) => a.needsSessionNote).length
-  const noShow = ready ? mockRecontactAppointments.length : 0
+  const noShow = useRecontactAppointmentsCount()
   const sos = c.sosPending + c.overdue
 
   const metrics: Metric[] = [

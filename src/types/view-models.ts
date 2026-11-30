@@ -185,6 +185,8 @@ export interface AppointmentListItem
   > {
   startTime: ISODateTime
   endTime: ISODateTime
+  location?: string | null
+  reason?: string | null
   student: StudentSummary
   counselor: CounselorSummary
   substitute: CounselorSummary | null

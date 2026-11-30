@@ -5,9 +5,17 @@ import { useParams, useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft } from "lucide-react"
 import { useRef, useState } from "react"
-import { dateTimeFmt, hhmm, localISO, slotLabel, toISODate } from "@/lib/format"
+import { dateTimeFmt, hhmm, slotLabel, toISODate, toLocalDateTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { mockCounselorApi, type SaveSessionRequest, type SessionWorkspace } from "@/mocks"
+import {
+  COUNSELOR_APPOINTMENTS_QUERY_KEY,
+  COUNSELOR_SCHEDULE_QUERY_KEY,
+  COUNSELOR_SESSION_QUERY_KEY,
+  counselorAppointmentsApi,
+  type SaveSessionPayload,
+  type SessionWorkspace,
+} from "@/lib/api/appointments"
+import { COUNSELOR_PROFILE_DETAIL_KEY, COUNSELOR_PROFILES_QUERY_KEY } from "@/lib/api/support-profiles"
 import type { ApiError, ID } from "@/types"
 import { buttonClass, Card, controlClass, describedBy, Field, Notice, PageHeader } from "@/components/common/ui"
 import { Chip, SkeletonRows } from "../panel"
@@ -21,9 +29,9 @@ export function SessionView() {
   const ready = useCounselorReady()
   const appointmentId: ID = Number(useParams<{ id: string }>().id)
   const query = useQuery({
-    enabled: ready,
-    queryKey: ["session", appointmentId],
-    queryFn: () => mockCounselorApi.getSessionWorkspace(appointmentId),
+    enabled: ready && Number.isFinite(appointmentId) && appointmentId > 0,
+    queryKey: COUNSELOR_SESSION_QUERY_KEY(appointmentId),
+    queryFn: () => counselorAppointmentsApi.getSessionWorkspace(appointmentId),
   })
 
   return (
@@ -49,16 +57,23 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
   const qc = useQueryClient()
   const formRef = useRef<HTMLFormElement>(null)
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({})
+  const [followUpPlan, setFollowUpPlan] = useState("")
   const { appointment: a, session, canEdit } = ws
   const latest = session?.latest
   const date = toISODate(new Date(a.startTime))
 
-  const save = useMutation<SessionWorkspace, ApiError, SaveSessionRequest>({
-    mutationFn: (req) => mockCounselorApi.saveSession(a.appointmentId, req),
+  const save = useMutation<SessionWorkspace, ApiError, SaveSessionPayload>({
+    mutationFn: (req) => counselorAppointmentsApi.saveSession(a.appointmentId, req),
     onSuccess: (next) => {
       setErrors({})
-      qc.setQueryData(["session", a.appointmentId], next)
-      void qc.invalidateQueries({ queryKey: ["appointments"] })
+      setFollowUpPlan("")
+      qc.setQueryData(COUNSELOR_SESSION_QUERY_KEY(a.appointmentId), next)
+      void qc.invalidateQueries({ queryKey: COUNSELOR_APPOINTMENTS_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: COUNSELOR_SCHEDULE_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: COUNSELOR_PROFILES_QUERY_KEY })
+      if (next.appointment.profileId) {
+        void qc.invalidateQueries({ queryKey: COUNSELOR_PROFILE_DETAIL_KEY(next.appointment.profileId) })
+      }
       void qc.invalidateQueries({ queryKey: ["profile"] })
     },
     onError: (err) => {
@@ -74,13 +89,15 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     const get = (k: string) => String(f.get(k) ?? "")
+    const startVal = get("sessionStart")
+    const endVal = get("sessionEnd")
     save.mutate({
-      sessionStart: localISO(date, get("sessionStart")),
-      sessionEnd: localISO(date, get("sessionEnd")),
+      sessionStart: startVal ? toLocalDateTime(date, startVal) : null,
+      sessionEnd: endVal ? toLocalDateTime(date, endVal) : null,
       content: get("content"),
       assessment: get("assessment"),
       sharedInstructions: get("sharedInstructions"),
-      followUpPlan: get("followUpPlan"),
+      followUpPlan,
       nextAppointmentDate: get("nextAppointmentDate") || null,
     })
   }
@@ -159,6 +176,8 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
                 <input
                   {...describedBy("s-plan", undefined, ws.latestPlan ?? undefined)}
                   name="followUpPlan"
+                  value={followUpPlan}
+                  onChange={(e) => setFollowUpPlan(e.target.value)}
                   autoComplete="off"
                   placeholder="Hẹn lại / liên hệ lại / chuyển chuyên môn…"
                   className={controlClass}
@@ -181,7 +200,7 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
             {save.error && !save.error.fieldErrors ? (
               <Notice tone="error">{save.error.message}</Notice>
             ) : (
-              save.data?.session && (
+              save.data?.session?.latest && (
                 <Notice tone="success">Đã lưu phiên bản {save.data.session.latest.version}. Bản cũ vẫn được giữ trong lịch sử.</Notice>
               )
             )}

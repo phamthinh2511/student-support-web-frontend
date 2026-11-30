@@ -707,7 +707,7 @@ export const mockCounselorApi = {
         return delay({ reportType: "SUPPORT_DEMAND", data })
       }
       case "APPOINTMENTS": {
-        const statuses: AppointmentStatus[] = ["PENDING", "CONFIRMED", "RESCHEDULE_REQUESTED", "CANCELLED", "COMPLETED", "NO_SHOW"]
+        const statuses: AppointmentStatus[] = ["PENDING", "CONFIRMED", "RESCHEDULE_REQUESTED", "CANCELLED", "COMPLETED", "NO_SHOW", "EXPIRED"]
         const appts = db.appointments.filter((a) => {
           const slot = db.availability.find((s) => s.availabilityId === a.availabilityId)
           return !a.deletedAt && slot && inPeriod(slot.startTime)

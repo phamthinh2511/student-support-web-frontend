@@ -1,17 +1,44 @@
 "use client"
 
+import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
-import { mockAppointments } from "@/mocks"
-import { useWorkspaceReady } from "../workspace-providers"
-
-const isSameLocalDay = (iso: string, ref: Date) => new Date(iso).toDateString() === ref.toDateString()
+import { COUNSELOR_APPOINTMENTS_QUERY_KEY, counselorAppointmentsApi } from "@/lib/api/appointments"
+import { toISODate } from "@/lib/format"
+import { useCounselorReady, useWorkspaceReady } from "../workspace-providers"
 
 /**
- * Lịch hẹn hôm nay của tôi (kể cả buổi thay). Chỉ tính sau khi workspace
- * sẵn sàng để server và trình duyệt không lệch ngày giờ.
- * Khi có API: useQuery(['appointments', appointmentQuery]).
+ * Query dùng chung danh sách lịch hẹn cho khu vực Tổng quan (/).
+ * Chỉ kích hoạt sau khi phiên COUNSELOR sẵn sàng để không rò rỉ call cho vai trò khác.
+ */
+export function useTodayAppointmentsQuery() {
+  const workspaceReady = useWorkspaceReady()
+  const counselorReady = useCounselorReady()
+  return useQuery({
+    enabled: workspaceReady && counselorReady,
+    queryKey: COUNSELOR_APPOINTMENTS_QUERY_KEY,
+    queryFn: () => counselorAppointmentsApi.list(),
+  })
+}
+
+/**
+ * Lịch hẹn hôm nay của tôi (kể cả buổi thay).
  */
 export function useTodayAppointments() {
-  const ready = useWorkspaceReady()
-  return useMemo(() => (ready ? mockAppointments.filter((a) => isSameLocalDay(a.startTime, new Date())) : []), [ready])
+  const query = useTodayAppointmentsQuery()
+  return useMemo(() => {
+    const rows = query.data ?? []
+    const today = toISODate(new Date())
+    return rows
+      .filter((a) => toISODate(new Date(a.startTime)) === today)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime))
+  }, [query.data])
+}
+
+/** Số sinh viên vắng mặt chưa liên hệ lại (NO_SHOW). */
+export function useRecontactAppointmentsCount() {
+  const query = useTodayAppointmentsQuery()
+  return useMemo(
+    () => (query.data ?? []).filter((a) => a.status === "NO_SHOW" && !a.recontacted).length,
+    [query.data],
+  )
 }

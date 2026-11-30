@@ -235,7 +235,7 @@ function ReportBody({ report }: { report: ReportResponse }) {
       const keys = Object.keys(APPOINTMENT_STATUS_LABEL) as AppointmentStatus[]
       return (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {keys.map((k) => (
               <Metric key={k} label={APPOINTMENT_STATUS_LABEL[k]} value={d.byStatus[k]} />
             ))}

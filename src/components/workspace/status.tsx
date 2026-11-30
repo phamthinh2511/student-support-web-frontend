@@ -28,6 +28,7 @@ const APPOINTMENT_TONE: Record<AppointmentStatus, string> = {
   CANCELLED: DONE,
   COMPLETED: DONE,
   NO_SHOW: ALERT,
+  EXPIRED: DONE,
 }
 
 const DELIVERY_TONE: Record<DeliveryStatus, string> = {
