@@ -39,6 +39,8 @@ export function AppointmentsView() {
   })
   const [pending, setPending] = useState<Pending>(null)
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null)
+  const [mountNow] = useState(() => Date.now())
+  const refNow = list.dataUpdatedAt || mountNow
 
   const act = useMutation<unknown, ApiError, { run: () => Promise<unknown>; done: string }>({
     mutationFn: ({ run }) => run(),
@@ -63,6 +65,7 @@ export function AppointmentsView() {
     .filter((a) => a.status === "COMPLETED" && !a.needsSessionNote && day(a) < today)
     .sort((a, b) => b.startTime.localeCompare(a.startTime))
   const recontact = rows.filter((a) => a.status === "NO_SHOW" && !a.recontacted)
+  const expired = rows.filter((a) => a.status === "EXPIRED").sort((a, b) => b.startTime.localeCompare(a.startTime))
   const cancelled = rows.filter((a) => a.status === "CANCELLED" && day(a) >= today)
 
   const name = (a: Row) => (
@@ -102,63 +105,68 @@ export function AppointmentsView() {
               <EmptyState title="Không có lịch nào chờ xác nhận." />
             ) : (
               <Table head={["Sinh viên", "Thời gian", "Lý do / đề nghị", "Gửi lúc", ""]}>
-                {waiting.map((a) => (
-                  <tr key={a.appointmentId}>
-                    <td className={td}>{name(a)}</td>
-                    <td className={cn(td, "whitespace-nowrap tabular-nums")}>{slotLabel(a.startTime)}</td>
-                    <td className={cn(td, "text-muted-foreground")}>
-                      {a.status === "RESCHEDULE_REQUESTED" ? (
-                        <>
-                          <AppointmentStatusChip status={a.status} /> {a.rescheduleNote}
-                        </>
-                      ) : (
-                        a.reason || "Sinh viên đặt suất trống"
-                      )}
-                    </td>
-                    <td className={cn(td, "whitespace-nowrap text-muted-foreground tabular-nums")}>{dateTimeFmt.format(new Date(a.createdAt))}</td>
-                    <td className={cn(td, "text-right whitespace-nowrap")}>
-                      {a.status === "PENDING" ? (
-                        <span className="inline-flex gap-2">
-                          <button
-                            type="button"
-                            className={buttonClass.rowPrimary}
-                            disabled={act.isPending}
-                            onClick={() =>
-                              act.mutate({
-                                run: () => counselorAppointmentsApi.confirm(a.appointmentId),
-                                done: `Đã xác nhận lịch với ${a.student.fullName}.`,
-                              })
-                            }
-                          >
-                            Xác nhận
-                          </button>
-                          <button type="button" className={buttonClass.rowQuiet} onClick={() => setPending({ kind: "reject", appt: a })}>
-                            Từ chối
-                          </button>
-                        </span>
-                      ) : (
-                        <span className="inline-flex gap-2">
-                          <button
-                            type="button"
-                            className={buttonClass.rowPrimary}
-                            disabled={act.isPending}
-                            onClick={() =>
-                              act.mutate({
-                                run: () => counselorAppointmentsApi.keep(a.appointmentId),
-                                done: `Đã giữ lịch cũ với ${a.student.fullName}.`,
-                              })
-                            }
-                          >
-                            Giữ lịch cũ
-                          </button>
-                          <button type="button" className={buttonClass.rowQuiet} onClick={() => setPending({ kind: "cancel-reschedule", appt: a })}>
-                            Hủy để đặt lại
-                          </button>
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {waiting.map((a) => {
+                  const pastStart = Date.parse(a.startTime) <= refNow
+                  return (
+                    <tr key={a.appointmentId}>
+                      <td className={td}>{name(a)}</td>
+                      <td className={cn(td, "whitespace-nowrap tabular-nums")}>{slotLabel(a.startTime)}</td>
+                      <td className={cn(td, "text-muted-foreground")}>
+                        {a.status === "RESCHEDULE_REQUESTED" ? (
+                          <>
+                            <AppointmentStatusChip status={a.status} /> {a.rescheduleNote}
+                          </>
+                        ) : (
+                          a.reason || "Sinh viên đặt suất trống"
+                        )}
+                      </td>
+                      <td className={cn(td, "whitespace-nowrap text-muted-foreground tabular-nums")}>{dateTimeFmt.format(new Date(a.createdAt))}</td>
+                      <td className={cn(td, "text-right whitespace-nowrap")}>
+                        {pastStart ? (
+                          <span className="text-xs text-muted-foreground">Đã quá giờ — bấm Làm mới</span>
+                        ) : a.status === "PENDING" ? (
+                          <span className="inline-flex gap-2">
+                            <button
+                              type="button"
+                              className={buttonClass.rowPrimary}
+                              disabled={act.isPending}
+                              onClick={() =>
+                                act.mutate({
+                                  run: () => counselorAppointmentsApi.confirm(a.appointmentId),
+                                  done: `Đã xác nhận lịch với ${a.student.fullName}.`,
+                                })
+                              }
+                            >
+                              Xác nhận
+                            </button>
+                            <button type="button" className={buttonClass.rowQuiet} onClick={() => setPending({ kind: "reject", appt: a })}>
+                              Từ chối
+                            </button>
+                          </span>
+                        ) : (
+                          <span className="inline-flex gap-2">
+                            <button
+                              type="button"
+                              className={buttonClass.rowPrimary}
+                              disabled={act.isPending}
+                              onClick={() =>
+                                act.mutate({
+                                  run: () => counselorAppointmentsApi.keep(a.appointmentId),
+                                  done: `Đã giữ lịch cũ với ${a.student.fullName}.`,
+                                })
+                              }
+                            >
+                              Giữ lịch cũ
+                            </button>
+                            <button type="button" className={buttonClass.rowQuiet} onClick={() => setPending({ kind: "cancel-reschedule", appt: a })}>
+                              Hủy để đặt lại
+                            </button>
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
               </Table>
             )}
           </Section>
@@ -278,6 +286,23 @@ export function AppointmentsView() {
                       <Link href={`/appointments/${a.appointmentId}/session`} className="text-[13px] font-semibold text-primary hover:underline">
                         {a.sessionId ? "Xem phiên" : "Ghi phiên"}
                       </Link>
+                    </td>
+                  </tr>
+                ))}
+              </Table>
+            </Section>
+          )}
+
+          {expired.length > 0 && (
+            <Section title="Hết hạn xác nhận" count={expired.length}>
+              <Table head={["Thời gian", "Sinh viên", "Địa điểm", "Trạng thái"]}>
+                {expired.map((a) => (
+                  <tr key={a.appointmentId}>
+                    <td className={cn(td, "whitespace-nowrap tabular-nums")}>{slotLabel(a.startTime)}</td>
+                    <td className={td}>{name(a)}</td>
+                    <td className={cn(td, "text-muted-foreground")}>{a.location || "Phòng tham vấn"}</td>
+                    <td className={td}>
+                      <AppointmentStatusChip status={a.status} />
                     </td>
                   </tr>
                 ))}
