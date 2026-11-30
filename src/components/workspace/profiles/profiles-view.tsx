@@ -200,7 +200,7 @@ function buildHistory(p: CounselorProfileDetailDto): HistoryEntry[] {
       ),
     })
   }
-  for (const a of p.appointments.filter((x) => x.status === "NO_SHOW" || x.status === "CANCELLED")) {
+  for (const a of p.appointments.filter((x) => x.status === "NO_SHOW" || x.status === "CANCELLED" || x.status === "EXPIRED")) {
     entries.push({ key: `a${a.appointmentId}`, at: a.startTime, content: `Lịch hẹn · ${APPOINTMENT_STATUS_LABEL[a.status]}` })
   }
   for (const s of p.surveyResults) {

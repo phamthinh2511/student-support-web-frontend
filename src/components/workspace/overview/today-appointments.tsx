@@ -19,6 +19,7 @@ const TONE: Record<AppointmentStatus, { band: string; chip: string }> = {
   COMPLETED: { band: "bg-primary", chip: "bg-primary-soft text-accent-foreground" },
   NO_SHOW: { band: "bg-outline", chip: "bg-surface-container text-foreground" },
   CANCELLED: { band: "bg-outline-variant", chip: "bg-surface-container text-muted-foreground" },
+  EXPIRED: { band: "bg-outline-variant", chip: "bg-surface-container text-muted-foreground" },
 }
 
 export function TodayAppointments() {
@@ -52,7 +53,7 @@ export function TodayAppointments() {
 
 function Slot({ appt }: { appt: AppointmentListItem }) {
   const tone = TONE[appt.status]
-  const inactive = appt.status === "CANCELLED" || appt.status === "NO_SHOW"
+  const inactive = appt.status === "CANCELLED" || appt.status === "NO_SHOW" || appt.status === "EXPIRED"
 
   return (
     <article className="relative overflow-hidden rounded-xl border border-line bg-card py-3 pr-3 pl-5">

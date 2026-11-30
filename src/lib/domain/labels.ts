@@ -47,6 +47,7 @@ export const APPOINTMENT_STATUS_LABEL: Record<AppointmentStatus, string> = {
   CANCELLED: "Đã hủy",
   COMPLETED: "Hoàn thành",
   NO_SHOW: "Vắng mặt",
+  EXPIRED: "Hết hạn xác nhận",
 }
 
 export const CALL_RESULT_LABEL: Record<CallResult, string> = {
@@ -115,6 +116,7 @@ export const LOG_ACTION_LABEL: Record<string, string> = {
   SURVEY_ACTIVATE: "Kích hoạt phiên bản",
   SURVEY_SUBMIT: "Nộp khảo sát",
   ACKNOWLEDGE_SUPPORT_REQUEST: "Tiếp nhận yêu cầu hỗ trợ",
+  SYSTEM_EXPIRE_APPOINTMENT: "Tự động hết hạn lịch hẹn",
 }
 
 export const LOG_ENTITY_LABEL: Record<string, string> = {
