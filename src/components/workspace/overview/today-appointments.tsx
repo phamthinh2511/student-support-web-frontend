@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import type { AppointmentListItem, AppointmentStatus } from "@/types"
 import { Chip, EmptyState, Panel, SkeletonRows } from "../panel"
 import { useWorkspaceReady } from "../workspace-providers"
-import { useTodayAppointments } from "./use-today-appointments"
+import { useTodayAppointments, useTodayAppointmentsQuery } from "./use-today-appointments"
 
 const timeFmt = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" })
 const dayFmt = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
@@ -24,6 +24,7 @@ const TONE: Record<AppointmentStatus, { band: string; chip: string }> = {
 
 export function TodayAppointments() {
   const ready = useWorkspaceReady()
+  const query = useTodayAppointmentsQuery()
   const today = useTodayAppointments()
 
   return (
@@ -34,7 +35,7 @@ export function TodayAppointments() {
       iconClassName="bg-secondary-soft text-secondary-ink"
       aside={ready && <Chip className="tabular-nums">{dayFmt.format(new Date())}</Chip>}
     >
-      {!ready ? (
+      {!ready || query.isLoading ? (
         <SkeletonRows rows={3} className="h-24 rounded-xl" />
       ) : today.length === 0 ? (
         <EmptyState title="Hôm nay chưa có lịch hẹn." href="/appointments" linkLabel="Mở khung giờ trống" />
@@ -77,7 +78,7 @@ function Slot({ appt }: { appt: AppointmentListItem }) {
           {appt.needsSessionNote && <Chip className="bg-surface-container text-foreground">Chưa ghi phiên</Chip>}
         </span>
         <Link
-          href={`/appointments?focus=${appt.appointmentId}`}
+          href={appt.needsSessionNote ? `/appointments/${appt.appointmentId}/session` : `/appointments?focus=${appt.appointmentId}`}
           className="inline-flex min-h-9 items-center rounded-md px-2 text-[13px] font-medium text-primary hover:bg-primary-soft"
         >
           {appt.needsSessionNote ? "Ghi phiên" : "Chi tiết"}
