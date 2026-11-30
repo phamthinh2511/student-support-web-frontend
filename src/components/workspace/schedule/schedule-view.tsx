@@ -8,25 +8,36 @@ import { addDays, dayLabel, fromISODate, hhmm, mondayOf, timeFmt, toISODate } fr
 import { cn } from "@/lib/utils"
 import {
   COUNSELOR_APPOINTMENTS_QUERY_KEY,
+  COUNSELOR_SCHEDULE_CONFIG_QUERY_KEY,
   COUNSELOR_SCHEDULE_QUERY_KEY,
   counselorAppointmentsApi,
   type CreateAvailabilityPayload,
 } from "@/lib/api/appointments"
-import { mockRuntimeConfig, type MyDutyShiftView, type WeekSlotView } from "@/mocks"
-import type { ApiError } from "@/types"
+import type { MyDutyShiftView, WeekSlotView } from "@/mocks"
+import type { ApiError, AppointmentStatus } from "@/types"
 import { buttonClass, Card, ConfirmDialog, controlClass, describedBy, Field, Notice, PageHeader, useSearchParamState } from "@/components/common/ui"
 import { SkeletonRows } from "../panel"
 import { useCounselorReady } from "../workspace-providers"
 
-/** Hàng giờ hiển thị trên lưới: 07:00 … 17:00. */
-const HOURS = Array.from({ length: 11 }, (_, i) => 7 + i)
+const DEFAULT_OPEN_DAYS = [1, 2, 3, 4, 5, 6]
 
 const LEGEND = [
   { label: "Suất trống", tone: "bg-primary-soft" },
   { label: "Đã đặt", tone: "bg-primary" },
   { label: "Chờ xác nhận", tone: "bg-amber-100" },
+  { label: "Hoàn thành", tone: "bg-surface-container" },
   { label: "Ca trực SOS", tone: "bg-sos-soft" },
 ]
+
+const BOOKING_STYLE: Record<AppointmentStatus, { tone: string; label: string; href: string }> = {
+  CONFIRMED: { tone: "bg-primary text-primary-foreground hover:bg-primary-hover", label: "Đã xác nhận", href: "/appointments" },
+  PENDING: { tone: "bg-amber-100 text-amber-900 hover:bg-amber-200", label: "Chờ xác nhận", href: "/appointments" },
+  RESCHEDULE_REQUESTED: { tone: "bg-secondary-soft text-secondary-ink hover:bg-secondary-soft/70", label: "Đề nghị đổi lịch", href: "/appointments" },
+  COMPLETED: { tone: "bg-surface-container text-foreground hover:bg-surface-high", label: "Hoàn thành", href: "/appointments" },
+  NO_SHOW: { tone: "bg-sos-soft/70 text-sos-ink hover:bg-sos-soft", label: "Vắng mặt", href: "/appointments" },
+  EXPIRED: { tone: "bg-surface-low text-muted-foreground hover:bg-surface-container", label: "Hết hạn", href: "/appointments" },
+  CANCELLED: { tone: "bg-surface-low text-muted-foreground", label: "Đã hủy", href: "/appointments" },
+}
 
 type Errors = Partial<Record<"date" | "from" | "to" | "location", string>>
 
@@ -36,11 +47,15 @@ export function ScheduleView() {
   const { params, set } = useSearchParamState()
   const weekParam = params.get("week")
   const monday = mondayOf(weekParam && /^\d{4}-\d{2}-\d{2}$/.test(weekParam) ? fromISODate(weekParam) : new Date())
-  // Chỉ hiện ngày có giờ phục vụ (Service_Hours: 1 = T2 … 7 = CN).
-  const openDays = new Set<number>(mockRuntimeConfig.serviceHours.map((h) => h.dayOfWeek))
-  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((_, i) => openDays.has(i + 1))
   const from = toISODate(addDays(monday, 0))
   const to = toISODate(addDays(monday, 6))
+
+  const scheduleConfig = useQuery({
+    enabled: ready,
+    queryKey: COUNSELOR_SCHEDULE_CONFIG_QUERY_KEY,
+    queryFn: () => counselorAppointmentsApi.getScheduleConfig(),
+    staleTime: 5 * 60_000,
+  })
 
   const week = useQuery({
     enabled: ready,
@@ -48,6 +63,22 @@ export function ScheduleView() {
     queryFn: () => counselorAppointmentsApi.listWeekSchedule(from, to),
     placeholderData: (prev) => prev,
   })
+
+  // Ngày mở cửa từ cấu hình hệ thống (mặc định T2–T7 nếu Service_Hours trống), cộng thêm ngày có suất thực tế (vd CN).
+  const configuredDays = scheduleConfig.data?.serviceHours.length
+    ? scheduleConfig.data.serviceHours.map((h) => h.dayOfWeek)
+    : DEFAULT_OPEN_DAYS
+  const openDays = new Set<number>(configuredDays)
+  for (const s of week.data?.slots ?? []) {
+    const d = new Date(s.startTime).getDay()
+    openDays.add(d === 0 ? 7 : d)
+  }
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((_, i) => openDays.has(i + 1))
+
+  const slotHours = (week.data?.slots ?? []).map((s) => new Date(s.startTime).getHours())
+  const minHour = slotHours.length > 0 ? Math.min(7, ...slotHours) : 7
+  const maxHour = slotHours.length > 0 ? Math.max(17, ...slotHours) : 17
+  const hours = Array.from({ length: maxHour - minHour + 1 }, (_, i) => minHour + i)
 
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null)
   const [errors, setErrors] = useState<Errors>({})
@@ -168,7 +199,7 @@ export function ScheduleView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {HOURS.map((h) => (
+                  {hours.map((h) => (
                     <tr key={h}>
                       <th scope="row" className="align-top pt-2 text-left text-[11px] font-medium text-muted-foreground tabular-nums">
                         {String(h).padStart(2, "0")}:00
@@ -240,7 +271,7 @@ export function ScheduleView() {
             </Field>
             <p className="text-xs text-muted-foreground">
               Khung giờ được chia thành suất theo thời lượng buổi{" "}
-              <b className="tabular-nums">{mockRuntimeConfig.config.sessionDurationMinutes}</b> phút do đơn vị cấu hình.
+              <b className="tabular-nums">{scheduleConfig.data?.sessionDurationMinutes ?? 50}</b> phút do đơn vị cấu hình.
             </p>
             <div aria-live="polite" className="empty:hidden">
               {message && <Notice tone={message.tone}>{message.text}</Notice>}
@@ -307,17 +338,12 @@ function Cell({
           const slotPast = Date.parse(slot.endTime) <= now
           if (slot.booking) {
             const b = slot.booking
-            const tone =
-              b.status === "CONFIRMED"
-                ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                : b.status === "PENDING"
-                  ? "bg-amber-100 text-amber-900 hover:bg-amber-200"
-                  : "bg-secondary-soft text-secondary-ink hover:bg-secondary-soft/70"
-            const label = b.status === "CONFIRMED" ? "Đã xác nhận" : b.status === "PENDING" ? "Chờ xác nhận" : "Đề nghị đổi lịch"
+            const meta = BOOKING_STYLE[b.status]
+            const href = b.status === "COMPLETED" ? `/appointments/${b.appointmentId}/session` : meta.href
             return (
-              <Link key={slot.availabilityId} href="/appointments" title={`${b.studentName} · ${label}`} className={cn(cellBase, tone, "transition-colors")}>
+              <Link key={slot.availabilityId} href={href} title={`${b.studentName} · ${meta.label}`} className={cn(cellBase, meta.tone, "transition-colors")}>
                 {at}
-                <span translate="no">{b.studentName}</span>&nbsp;· {label}
+                <span translate="no">{b.studentName}</span>&nbsp;· {meta.label}
               </Link>
             )
           }

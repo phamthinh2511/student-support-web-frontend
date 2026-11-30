@@ -2,7 +2,7 @@
 // Kết nối trực tiếp với SE100-Backend khi USE_BACKEND = true; tự động fallback mockCounselorApi khi chạy offline.
 
 import { addDays, fromISODate, toISODate, toLocalDateTime } from "@/lib/format"
-import { mockCounselorApi, type MyDutyShiftView, type WeekSlotView } from "@/mocks"
+import { mockCounselorApi, mockRuntimeConfig, type MyDutyShiftView, type WeekSlotView } from "@/mocks"
 import type {
   AppointmentListItem,
   AppointmentStatus,
@@ -46,9 +46,15 @@ export interface AvailabilitySlotDto {
   booked: boolean
 }
 
+export interface ScheduleConfigDto {
+  sessionDurationMinutes: number
+  serviceHours: { dayOfWeek: number; openTime: string; closeTime: string }[]
+}
+
 export const COUNSELOR_APPOINTMENTS_QUERY_KEY = ["appointments"] as const
 export const COUNSELOR_SESSION_QUERY_KEY = (id: ID) => ["session", id] as const
 export const COUNSELOR_SCHEDULE_QUERY_KEY = ["schedule"] as const
+export const COUNSELOR_SCHEDULE_CONFIG_QUERY_KEY = ["schedule", "config"] as const
 
 const RECONTACTED_STORAGE_KEY = "se100_recontacted_appointments"
 
@@ -172,9 +178,12 @@ export const counselorAppointmentsApi = {
       ])
 
       const activeStatuses = new Set<AppointmentStatus>(["PENDING", "CONFIRMED", "RESCHEDULE_REQUESTED"])
+      const terminalDisplayedStatuses = new Set<AppointmentStatus>(["COMPLETED", "NO_SHOW", "EXPIRED"])
       const bookingBySlotId = new Map<number, AppointmentListItem>()
       for (const ap of appointments) {
         if (activeStatuses.has(ap.status)) {
+          bookingBySlotId.set(ap.availabilityId, ap)
+        } else if (terminalDisplayedStatuses.has(ap.status) && !bookingBySlotId.has(ap.availabilityId)) {
           bookingBySlotId.set(ap.availabilityId, ap)
         }
       }
@@ -197,6 +206,16 @@ export const counselorAppointmentsApi = {
       return { slots, shifts: [] }
     }
     return mockCounselorApi.listWeek(fromDate, toDate)
+  },
+
+  async getScheduleConfig(): Promise<ScheduleConfigDto> {
+    if (USE_BACKEND) {
+      return request<ScheduleConfigDto>("/counselor/availability/config")
+    }
+    return {
+      sessionDurationMinutes: mockRuntimeConfig.config.sessionDurationMinutes,
+      serviceHours: mockRuntimeConfig.serviceHours,
+    }
   },
 
   async createAvailability(input: CreateAvailabilityPayload): Promise<{ created: number }> {
