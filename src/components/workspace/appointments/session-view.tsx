@@ -57,6 +57,7 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
   const qc = useQueryClient()
   const formRef = useRef<HTMLFormElement>(null)
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({})
+  const [followUpPlan, setFollowUpPlan] = useState("")
   const { appointment: a, session, canEdit } = ws
   const latest = session?.latest
   const date = toISODate(new Date(a.startTime))
@@ -65,6 +66,7 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
     mutationFn: (req) => counselorAppointmentsApi.saveSession(a.appointmentId, req),
     onSuccess: (next) => {
       setErrors({})
+      setFollowUpPlan("")
       qc.setQueryData(COUNSELOR_SESSION_QUERY_KEY(a.appointmentId), next)
       void qc.invalidateQueries({ queryKey: COUNSELOR_APPOINTMENTS_QUERY_KEY })
       void qc.invalidateQueries({ queryKey: COUNSELOR_SCHEDULE_QUERY_KEY })
@@ -95,7 +97,7 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
       content: get("content"),
       assessment: get("assessment"),
       sharedInstructions: get("sharedInstructions"),
-      followUpPlan: get("followUpPlan"),
+      followUpPlan,
       nextAppointmentDate: get("nextAppointmentDate") || null,
     })
   }
@@ -174,6 +176,8 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
                 <input
                   {...describedBy("s-plan", undefined, ws.latestPlan ?? undefined)}
                   name="followUpPlan"
+                  value={followUpPlan}
+                  onChange={(e) => setFollowUpPlan(e.target.value)}
                   autoComplete="off"
                   placeholder="Hẹn lại / liên hệ lại / chuyển chuyên môn…"
                   className={controlClass}
