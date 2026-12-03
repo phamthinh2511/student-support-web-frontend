@@ -47,7 +47,7 @@ interface SosAlertPrefsState {
 
 export const useSosAlertPrefs = create<SosAlertPrefsState>()((set) => ({
   soundEnabled: false,
-  notificationPermission: typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported",
+  notificationPermission: "unsupported",
 
   enableSound: async () => {
     const ctx = getAudioContext()
