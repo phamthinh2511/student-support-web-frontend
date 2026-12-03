@@ -8,8 +8,15 @@ import { CALL_RESULT_LABEL, REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
 import { CLOSE_BLOCKER_LABEL, getAckSla, getCloseBlockers } from "@/lib/domain/sla"
 import { clock, dateTimeFmt, timeFmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import {
+  COUNSELOR_SOS_HANDOVER_CANDIDATES_QUERY_KEY,
+  COUNSELOR_SOS_QUEUE_QUERY_KEY,
+  counselorSosApi,
+  counselorSosDetailQueryKey,
+  USE_BACKEND,
+} from "@/lib/api/counselor-sos"
 import { mockCounselorApi } from "@/mocks"
-import { selectCounselorId, useAuthStore, useSlaClockStore, useTicketQueueStore } from "@/stores"
+import { selectCounselorId, selectUser, useAuthStore, useSlaClockStore, useTicketQueueStore } from "@/stores"
 import type { ApiError, CallResult, EmergencyAlertView, ID, RequestDetail, RequestListItem } from "@/types"
 import { buttonClass, ConfirmDialog, controlClass, describedBy, Field, Notice, selectClass } from "@/components/common/ui"
 import { Chip, SkeletonRows } from "../panel"
@@ -33,13 +40,23 @@ const ACTION_LABEL: Record<string, string> = {
 type Dialog = "handover" | "false" | "close" | null
 
 /** Đồng bộ kết quả thao tác về hàng đợi (sidebar, danh sách) và chi tiết. */
-function useRequestMutation<T>(id: ID, fn: (input: T) => Promise<RequestListItem>, onDone?: () => void) {
+function useRequestMutation<T>(
+  id: ID,
+  fn: (input: T) => Promise<RequestListItem | { listItem: RequestListItem; detail: RequestDetail }>,
+  onDone?: () => void,
+) {
   const qc = useQueryClient()
-  return useMutation<RequestListItem, ApiError, T>({
+  return useMutation<RequestListItem | { listItem: RequestListItem; detail: RequestDetail }, ApiError, T>({
     mutationFn: fn,
-    onSuccess: (item) => {
-      useTicketQueueStore.getState().upsert(item)
-      void qc.invalidateQueries({ queryKey: ["request", id] })
+    onSuccess: (res) => {
+      if ("listItem" in res) {
+        useTicketQueueStore.getState().upsert(res.listItem)
+        qc.setQueryData(counselorSosDetailQueryKey(id), res.detail)
+        void qc.invalidateQueries({ queryKey: COUNSELOR_SOS_QUEUE_QUERY_KEY })
+      } else {
+        useTicketQueueStore.getState().upsert(res)
+        void qc.invalidateQueries({ queryKey: ["request", id] })
+      }
       onDone?.()
     },
   })
@@ -48,11 +65,35 @@ function useRequestMutation<T>(id: ID, fn: (input: T) => Promise<RequestListItem
 export function SosDetail({ id }: { id: ID }) {
   const ready = useCounselorReady()
   const me = useAuthStore(selectCounselorId)
-  const query = useQuery({ enabled: ready, queryKey: ["request", id], queryFn: () => mockCounselorApi.getRequest(id) })
+  const user = useAuthStore(selectUser)
+  const qc = useQueryClient()
+  const query = useQuery({
+    enabled: ready,
+    queryKey: USE_BACKEND ? counselorSosDetailQueryKey(id) : ["request", id],
+    queryFn: () => (USE_BACKEND ? counselorSosApi.getDetail(id) : mockCounselorApi.getRequest(id)),
+  })
   const [dialog, setDialog] = useState<Dialog>(null)
   const [flash, setFlash] = useState<string | null>(null)
 
-  const ack = useRequestMutation(id, () => mockCounselorApi.acknowledge(id), () => setFlash("Đã tiếp nhận. Gọi sinh viên ngay và ghi lại kết quả."))
+  const mockAck = useRequestMutation(id, () => mockCounselorApi.acknowledge(id), () => setFlash("Đã tiếp nhận. Gọi sinh viên ngay và ghi lại kết quả."))
+  const liveAck = useMutation<{ listItem: RequestListItem; detail: RequestDetail }, ApiError, void, (() => void) | undefined>({
+    mutationFn: () => counselorSosApi.acknowledge(id),
+    onMutate: () => useTicketQueueStore.getState().beginAcknowledge(id, { counselorId: me ?? 0, fullName: user?.displayName ?? "" }),
+    onSuccess: ({ listItem, detail }) => {
+      qc.setQueryData(counselorSosDetailQueryKey(id), detail)
+      useTicketQueueStore.getState().finishAcknowledge(id, listItem)
+      void qc.invalidateQueries({ queryKey: COUNSELOR_SOS_QUEUE_QUERY_KEY })
+      setFlash("Đã tiếp nhận. Gọi sinh viên ngay và ghi lại kết quả.")
+    },
+    onError: (err, _vars, rollback) => {
+      rollback?.()
+      if (err.code === "ALREADY_ACKNOWLEDGED") {
+        void qc.invalidateQueries({ queryKey: COUNSELOR_SOS_QUEUE_QUERY_KEY })
+        void qc.invalidateQueries({ queryKey: counselorSosDetailQueryKey(id) })
+      }
+    },
+  })
+  const ack = USE_BACKEND ? liveAck : mockAck
 
   if (query.isError) return <Notice tone="error">{(query.error as unknown as ApiError).message}</Notice>
   if (!query.data) return <SkeletonRows rows={4} className="h-28 rounded-xl" />
@@ -242,7 +283,11 @@ function StudentCard({ request }: { request: RequestDetail }) {
 function CallLogForm({ request, canLog }: { request: RequestDetail; canLog: boolean }) {
   const [result, setResult] = useState<CallResult>("ANSWERED")
   const [note, setNote] = useState("")
-  const save = useRequestMutation(request.requestId, () => mockCounselorApi.logStudentCall(request.requestId, { result, note }), () => setNote(""))
+  const save = useRequestMutation(
+    request.requestId,
+    () => (USE_BACKEND ? counselorSosApi.logStudentCall(request.requestId, { result, note }) : mockCounselorApi.logStudentCall(request.requestId, { result, note })),
+    () => setNote(""),
+  )
   const calls = request.callLogs.filter((c) => c.targetType === "STUDENT")
 
   return (
@@ -405,14 +450,21 @@ const textareaClass = cn(controlClass, "h-auto min-h-24 py-2.5")
 function HandoverDialog({ request, onClose, onDone }: DialogProps) {
   const ready = useCounselorReady()
   const me = useAuthStore(selectCounselorId)
-  const counselors = useQuery({ enabled: ready, queryKey: ["counselors"], queryFn: mockCounselorApi.listCounselors })
+  const counselors = useQuery({
+    enabled: ready,
+    queryKey: USE_BACKEND ? COUNSELOR_SOS_HANDOVER_CANDIDATES_QUERY_KEY : ["counselors"],
+    queryFn: () => (USE_BACKEND ? counselorSosApi.handoverCandidates() : mockCounselorApi.listCounselors()),
+  })
   const others = (counselors.data ?? []).filter((c) => c.counselorId !== me)
   const [to, setTo] = useState<number | null>(null)
   const [note, setNote] = useState("")
   const target = to ?? others[0]?.counselorId ?? null
   const save = useRequestMutation(
     request.requestId,
-    () => mockCounselorApi.handover(request.requestId, { toCounselorId: target ?? 0, note }),
+    () =>
+      USE_BACKEND
+        ? counselorSosApi.handover(request.requestId, { toCounselorId: target ?? 0, note })
+        : mockCounselorApi.handover(request.requestId, { toCounselorId: target ?? 0, note }),
     () => {
       onDone(`Đã bàn giao cho ${others.find((c) => c.counselorId === target)?.fullName}.`)
       onClose()
@@ -459,7 +511,10 @@ function FalseSosDialog({ request, onClose, onDone }: DialogProps) {
   const [sendCorrection, setSendCorrection] = useState(request.alerts.length > 0)
   const save = useRequestMutation(
     request.requestId,
-    () => mockCounselorApi.markFalseSos(request.requestId, { reason, sendCorrection }),
+    () =>
+      USE_BACKEND
+        ? counselorSosApi.markFalseSos(request.requestId, { reason })
+        : mockCounselorApi.markFalseSos(request.requestId, { reason, sendCorrection }),
     () => {
       onDone("Đã đánh dấu bấm nhầm. Ghi kết quả và kết thúc sự kiện như thường.")
       onClose()
@@ -502,7 +557,10 @@ function CloseDialog({ request, me, onClose, onDone }: DialogProps & { me: ID | 
   const blockers = getCloseBlockers(request, { resolutionNote: note }, me).filter((b) => b !== "MISSING_RESOLUTION")
   const save = useRequestMutation(
     request.requestId,
-    () => mockCounselorApi.close(request.requestId, { resolutionNote: note }),
+    () =>
+      USE_BACKEND
+        ? counselorSosApi.close(request.requestId, { resolutionNote: note })
+        : mockCounselorApi.close(request.requestId, { resolutionNote: note }),
     () => {
       onDone("Đã kết thúc sự kiện.")
       onClose()

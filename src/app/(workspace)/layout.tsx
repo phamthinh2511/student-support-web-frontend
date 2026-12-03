@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/workspace/app-header"
 import { Sidebar } from "@/components/workspace/sidebar"
+import { UrgentSosBanner } from "@/components/workspace/sos/urgent-sos-banner"
 import { WorkspaceProviders } from "@/components/workspace/workspace-providers"
 
 export default function WorkspaceLayout({ children }: LayoutProps<"/">) {
@@ -12,6 +13,7 @@ export default function WorkspaceLayout({ children }: LayoutProps<"/">) {
         Bỏ qua tới nội dung chính
       </a>
       <AppHeader />
+      <UrgentSosBanner />
       <div className="flex min-h-[calc(100dvh-4rem)] flex-1 flex-col md:flex-row">
         <Sidebar />
         {/* Đích của skip link: chỉ nhận focus bằng script, không cần vòng focus. */}

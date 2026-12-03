@@ -5,10 +5,12 @@
 //  - bật đồng hồ SLA dùng chung và nạp dữ liệu ban đầu. Chưa có BE nên lấy
 //    thẳng từ mock; khi có API thay bằng useQuery(['requests'...]) -> hydrate.
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { homeFor } from "@/lib/auth"
+import { COUNSELOR_SOS_QUEUE_QUERY_KEY, counselorSosApi, USE_BACKEND } from "@/lib/api/counselor-sos"
+import { processIncomingSosAlerts, useSosAlertPrefs } from "@/lib/sos-alert-effects"
 import { mockCurrentShift, mockNotifications, mockRequestList, mockRuntimeConfig } from "@/mocks"
 import {
   rehydratePersistedStores,
@@ -41,7 +43,9 @@ export function WorkspaceProviders({ children }: { children: React.ReactNode }) 
     useSlaClockStore.getState().setConfig({ backupEscalationMinutes, overdueMinutes, contactResponseDeadlineMinutes })
     useDutyShiftStore.getState().setCurrent(mockCurrentShift)
     useNotificationStore.getState().hydrate(mockNotifications)
-    useTicketQueueStore.getState().hydrate(mockRequestList)
+    if (!USE_BACKEND) {
+      useTicketQueueStore.getState().hydrate(mockRequestList)
+    }
     return useSlaClockStore.getState().start()
   }, [router])
 
@@ -53,7 +57,50 @@ export function WorkspaceProviders({ children }: { children: React.ReactNode }) 
     router.replace(next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`)
   }, [signedOut, router])
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  return (
+    <QueryClientProvider client={queryClient}>
+      {USE_BACKEND && <SosPollingBridge />}
+      {children}
+    </QueryClientProvider>
+  )
+}
+
+function SosPollingBridge() {
+  const ready = useCounselorReady()
+  const soundEnabled = useSosAlertPrefs((s) => s.soundEnabled)
+  const syncNotificationPermission = useSosAlertPrefs((s) => s.syncNotificationPermission)
+  const baseTitleRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    syncNotificationPermission()
+  }, [syncNotificationPermission])
+
+  const query = useQuery({
+    enabled: ready,
+    queryKey: COUNSELOR_SOS_QUEUE_QUERY_KEY,
+    queryFn: () => counselorSosApi.getQueue(),
+    refetchInterval: 3500,
+    refetchIntervalInBackground: true,
+  })
+
+  useEffect(() => {
+    if (!query.data) return
+    useTicketQueueStore.getState().hydrate(query.data.items)
+    processIncomingSosAlerts(query.data.items, soundEnabled)
+
+    const pendingCount = query.data.items.filter(
+      (i) => i.assignedTo === null && (i.status === "PENDING" || i.status === "OVERDUE"),
+    ).length
+    if (typeof document !== "undefined") {
+      if (baseTitleRef.current === null) {
+        baseTitleRef.current = document.title.replace(/^\(\d+\)\s+Cần tiếp nhận SOS\s+\|\s+/, "")
+      }
+      document.title =
+        pendingCount > 0 ? `(${pendingCount}) Cần tiếp nhận SOS | ${baseTitleRef.current}` : baseTitleRef.current
+    }
+  }, [query.data, soundEnabled])
+
+  return null
 }
 
 /**
