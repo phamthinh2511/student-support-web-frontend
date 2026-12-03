@@ -1,16 +1,20 @@
 "use client"
 
 import Link from "next/link"
-import { Bell, CalendarClock, HeartHandshake, Search } from "lucide-react"
+import { Bell, BellRing, CalendarClock, HeartHandshake, Search, Volume2, VolumeX } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { USE_BACKEND } from "@/lib/api/http"
+import { useSosAlertPrefs } from "@/lib/sos-alert-effects"
 import {
   isHandoverDue,
+  selectCounselorId,
   selectIsOnDuty,
   selectUnreadCount,
   selectUser,
   useAuthStore,
   useDutyShiftStore,
   useNotificationStore,
+  useQueueCounters,
   useSlaClockStore,
 } from "@/stores"
 import type { ShiftRole, UserRole } from "@/types"
@@ -36,10 +40,18 @@ function initials(name: string) {
 
 export function AppHeader() {
   const user = useAuthStore(selectUser)
+  const counselorId = useAuthStore(selectCounselorId)
   const shift = useDutyShiftStore((s) => s.current)
   const onDuty = useDutyShiftStore(selectIsOnDuty)
-  const unread = useNotificationStore(selectUnreadCount)
+  const unreadMock = useNotificationStore(selectUnreadCount)
+  const counters = useQueueCounters(counselorId)
+  const unread = USE_BACKEND ? counters.sosPending + counters.overdue : unreadMock
   const handoverDue = useSlaClockStore((s) => isHandoverDue(shift, s.now))
+  const soundEnabled = useSosAlertPrefs((s) => s.soundEnabled)
+  const enableSound = useSosAlertPrefs((s) => s.enableSound)
+  const disableSound = useSosAlertPrefs((s) => s.disableSound)
+  const notifPerm = useSosAlertPrefs((s) => s.notificationPermission)
+  const requestNotif = useSosAlertPrefs((s) => s.requestNotificationPermission)
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-card/90 backdrop-blur-md print:hidden">
@@ -99,8 +111,37 @@ export function AppHeader() {
             </p>
           )}
 
+          {USE_BACKEND && (
+            <div className="hidden items-center gap-1.5 sm:flex">
+              <button
+                type="button"
+                onClick={() => (soundEnabled ? disableSound() : void enableSound())}
+                aria-pressed={soundEnabled}
+                className={cn(
+                  "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+                  soundEnabled
+                    ? "border-primary/30 bg-primary-soft text-accent-foreground"
+                    : "border-line bg-surface-low text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {soundEnabled ? <Volume2 aria-hidden className="size-3.5" /> : <VolumeX aria-hidden className="size-3.5" />}
+                {soundEnabled ? "Đã bật âm thanh SOS" : "Bật âm thanh cảnh báo"}
+              </button>
+              {notifPerm === "default" && (
+                <button
+                  type="button"
+                  onClick={() => void requestNotif()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface-low px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <BellRing aria-hidden className="size-3.5" />
+                  Bật thông báo trình duyệt
+                </button>
+              )}
+            </div>
+          )}
+
           <Link
-            href="/#notifications"
+            href={USE_BACKEND ? "/tickets" : "/#notifications"}
             aria-label={unread > 0 ? `Thông báo, ${unread} chưa đọc` : "Thông báo"}
             className="relative grid size-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-surface-low hover:text-foreground"
           >

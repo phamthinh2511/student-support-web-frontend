@@ -7,6 +7,7 @@ import { Info } from "lucide-react"
 import { useState } from "react"
 import { REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
 import { cn } from "@/lib/utils"
+import { COUNSELOR_SOS_QUEUE_QUERY_KEY, counselorSosApi, counselorSosDetailQueryKey, USE_BACKEND } from "@/lib/api/counselor-sos"
 import { mockCounselorApi, type AlertContext, type SendAlertRequest } from "@/mocks"
 import { useTicketQueueStore } from "@/stores"
 import type { ApiError, ContactView, ID, RequestListItem } from "@/types"
@@ -25,7 +26,7 @@ export function NewAlertView() {
   const ctx = useQuery({
     enabled: ready && studentId !== null,
     queryKey: ["alert-context", studentId, requestId],
-    queryFn: () => mockCounselorApi.getAlertContext(studentId!, requestId),
+    queryFn: () => (USE_BACKEND ? counselorSosApi.getAlertContext(studentId!, requestId) : mockCounselorApi.getAlertContext(studentId!, requestId)),
   })
 
   return (
@@ -71,11 +72,16 @@ function AlertForm({ ctx, profileId }: { ctx: AlertContext; profileId: ID | null
 
   const needsAlternate = includeSchool || (primary !== undefined && !contactIds.includes(primary.contactId))
 
-  const send = useMutation<RequestListItem, ApiError, SendAlertRequest>({
-    mutationFn: mockCounselorApi.sendAlert,
+  const send = useMutation<RequestListItem | { requestId: ID }, ApiError, SendAlertRequest>({
+    mutationFn: (payload) => (USE_BACKEND ? counselorSosApi.sendAlert(payload) : mockCounselorApi.sendAlert(payload)),
     onSuccess: (item) => {
-      useTicketQueueStore.getState().upsert(item)
-      void qc.invalidateQueries({ queryKey: ["request", item.requestId] })
+      if ("requestCode" in item) {
+        useTicketQueueStore.getState().upsert(item)
+        void qc.invalidateQueries({ queryKey: ["request", item.requestId] })
+      } else {
+        void qc.invalidateQueries({ queryKey: COUNSELOR_SOS_QUEUE_QUERY_KEY })
+        void qc.invalidateQueries({ queryKey: counselorSosDetailQueryKey(item.requestId) })
+      }
       void qc.invalidateQueries({ queryKey: ["profile"] })
       router.push(`/tickets?id=${item.requestId}`)
     },
