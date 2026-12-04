@@ -1,0 +1,66 @@
+"use client"
+
+import Link from "next/link"
+import { useMemo } from "react"
+import { Siren } from "lucide-react"
+import { clock } from "@/lib/format"
+import { useSlaClockStore, useTicketQueueStore } from "@/stores"
+import { buttonClass } from "@/components/common/ui"
+
+export function UrgentSosBanner() {
+  const byId = useTicketQueueStore((s) => s.byId)
+  const ids = useTicketQueueStore((s) => s.ids)
+  const now = useSlaClockStore((s) => s.now)
+
+  const pendingSos = useMemo(() => {
+    return ids
+      .map((id) => byId[id])
+      .filter(
+        (item) =>
+          item &&
+          item.source === "STUDENT_SOS" &&
+          item.assignedTo === null &&
+          (item.status === "PENDING" || item.status === "OVERDUE"),
+      )
+      .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+  }, [byId, ids])
+
+  if (pendingSos.length === 0) return null
+
+  const top = pendingSos[0]
+  const escalated = Boolean(top.escalatedToSupervisorAt || top.backupNotifiedAt)
+
+  return (
+    <div
+      role="alert"
+      aria-live="assertive"
+      className="sticky top-16 z-30 border-b border-sos/40 bg-sos px-4 py-2.5 text-white shadow-md print:hidden md:px-8"
+    >
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/20">
+            <Siren aria-hidden className="size-4 animate-pulse" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">
+              {pendingSos.length === 1
+                ? "Cảnh báo SOS khẩn cấp chưa có người tiếp nhận"
+                : `${pendingSos.length} sự kiện SOS khẩn cấp chưa có người tiếp nhận`}
+            </p>
+            <p className="truncate text-xs text-white/90">
+              {top.student.fullName} ({top.student.studentCode}) · Kích hoạt {clock(Math.max(0, now - Date.parse(top.createdAt)))} trước
+              {escalated ? " · Đã leo thang" : ""}
+              {top.isOutOfHours ? " · Ngoài giờ" : ""}
+            </p>
+          </div>
+        </div>
+        <Link
+          href={`/tickets?id=${top.requestId}`}
+          className={`${buttonClass.quiet} shrink-0 border-white/30 bg-white text-sos hover:bg-white/90`}
+        >
+          Xem &amp; Tiếp nhận
+        </Link>
+      </div>
+    </div>
+  )
+}
