@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { createContext, useContext, useEffect, useState } from "react"
 import { homeFor } from "@/lib/auth"
 import { rehydratePersistedStores, useAuthStore } from "@/stores"
+import { enableWebPush } from "@/lib/push/web-push"
 
 const AdminReadyContext = createContext(false)
 
@@ -29,6 +30,9 @@ export function AdminProviders({ children }: { children: React.ReactNode }) {
       router.replace(`/login?next=${encodeURIComponent(next)}`)
     } else if (user.role !== "ADMIN") {
       router.replace(homeFor(user.role))
+    } else {
+      // Quản trị viên nhận push khi SOS quá hạn mà ca trực chưa có đầu mối giám sát.
+      void enableWebPush()
     }
   }, [router])
 

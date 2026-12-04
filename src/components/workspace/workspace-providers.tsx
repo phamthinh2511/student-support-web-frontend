@@ -9,7 +9,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { homeFor } from "@/lib/auth"
-import { mockCurrentShift, mockNotifications, mockRequestList, mockRuntimeConfig } from "@/mocks"
+import { USE_BACKEND } from "@/lib/api/http"
+import { SOS_POLL_MS, sosApi } from "@/lib/api/sos"
+import { enableWebPush } from "@/lib/push/web-push"
+import { mockCurrentShift, mockNotifications, mockRuntimeConfig } from "@/mocks"
 import {
   rehydratePersistedStores,
   useAuthStore,
@@ -41,8 +44,24 @@ export function WorkspaceProviders({ children }: { children: React.ReactNode }) 
     useSlaClockStore.getState().setConfig({ backupEscalationMinutes, overdueMinutes, contactResponseDeadlineMinutes })
     useDutyShiftStore.getState().setCurrent(mockCurrentShift)
     useNotificationStore.getState().hydrate(mockNotifications)
-    useTicketQueueStore.getState().hydrate(mockRequestList)
-    return useSlaClockStore.getState().start()
+    // Hàng đợi SOS: BE chưa có realtime nên tải lại định kỳ để thấy sự kiện mới, khóa tiếp nhận và leo thang.
+    const queue = useTicketQueueStore.getState()
+    const load = () =>
+      sosApi
+        .list()
+        .then(queue.hydrate)
+        .catch(() => {
+          // Lần đầu lỗi vẫn thoát skeleton; các lần sau giữ danh sách cũ.
+          if (useTicketQueueStore.getState().lastSyncedAt === null) queue.hydrate([])
+        })
+    void load()
+    const poll = USE_BACKEND ? window.setInterval(load, SOS_POLL_MS) : undefined
+    void enableWebPush()
+    const stopClock = useSlaClockStore.getState().start()
+    return () => {
+      stopClock()
+      window.clearInterval(poll)
+    }
   }, [router])
 
   // Phiên bị xóa giữa chừng (refresh token hết hạn, bị khóa tài khoản…): quay về đăng nhập.

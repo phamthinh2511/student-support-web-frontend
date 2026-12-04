@@ -1,6 +1,7 @@
 // Đăng nhập / đăng xuất cổng nhân sự. Nối BE khi có NEXT_PUBLIC_API_BASE_URL,
 // ngược lại dùng tài khoản mock (cv101, admin…).
 
+import { disableWebPush } from "@/lib/push/web-push"
 import { mockApi } from "@/mocks"
 import { resetSessionStores, useAuthStore } from "@/stores"
 import type { AuthUser, ID, LoginRequest, UserRole } from "@/types"
@@ -44,6 +45,8 @@ export async function signIn(credentials: LoginRequest): Promise<AuthUser> {
 /** Thu hồi refresh token ở BE và xóa sạch toàn bộ phiên, dọn dẹp storage. */
 export async function signOut(): Promise<void> {
   const refreshToken = useAuthStore.getState().tokens?.refreshToken
+  // Gỡ token push trước khi thu hồi phiên (cần access token còn hiệu lực).
+  await disableWebPush()
   if (USE_BACKEND && refreshToken) {
     try {
       await request("/auth/logout", { method: "POST", body: { refreshToken }, anonymous: true })
