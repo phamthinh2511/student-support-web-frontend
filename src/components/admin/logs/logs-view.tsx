@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { FCM_ERROR_LABEL, LOG_ACTION_LABEL, LOG_ENTITY_LABEL } from "@/lib/domain/labels"
 import { cn } from "@/lib/utils"
+import { systemLogsApi } from "@/lib/api/system-logs"
 import { mockAdminApi } from "@/mocks"
 import { useAdminReady } from "../admin-providers"
 import type { FailedAlertView } from "@/types"
@@ -41,10 +42,15 @@ function AuditLogCard() {
   const logs = useQuery({
     enabled: ready,
     queryKey: ["admin", "logs", { username, action, from }],
-    queryFn: () => mockAdminApi.listLogs({ username: username || undefined, action: action || undefined, from: from || undefined }),
+    queryFn: () => systemLogsApi.list({ username: username || undefined, action: action || undefined, from: from || undefined }),
     placeholderData: (prev) => prev,
   })
   const rows = logs.data ?? []
+  // Bộ lọc thao tác: nhãn có sẵn + mã thực tế BE đã ghi (mã chưa có nhãn hiện nguyên văn).
+  const backendActions = useQuery({ enabled: ready, queryKey: ["admin", "log-actions"], queryFn: systemLogsApi.actions, staleTime: 60_000 })
+  const actionOptions = [...new Set([...Object.keys(LOG_ACTION_LABEL), ...(backendActions.data ?? [])])]
+    .map((value) => ({ value, label: LOG_ACTION_LABEL[value] ?? value }))
+    .sort((a, b) => a.label.localeCompare(b.label, "vi"))
   const filtered = !!(username || action || from)
 
   return (
@@ -80,7 +86,7 @@ function AuditLogCard() {
         <Field id="log-action" label="Thao tác">
           <select id="log-action" name="action" defaultValue={action} className={selectClass}>
             <option value="">Tất cả</option>
-            {Object.entries(LOG_ACTION_LABEL).map(([value, label]) => (
+            {actionOptions.map(({ value, label }) => (
               <option key={value} value={value}>
                 {label}
               </option>
