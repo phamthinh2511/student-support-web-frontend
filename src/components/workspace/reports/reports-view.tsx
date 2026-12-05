@@ -116,6 +116,14 @@ export function ReportsView({
   const [validationError, setValidationError] = useState<string | null>(null)
   const [lastExport, setLastExport] = useState<ReportExportResult | null>(null)
 
+  const counselorsQuery = useQuery({
+    enabled: ready && draftType === "APPOINTMENTS",
+    queryKey: ["report", "counselors"],
+    queryFn: () => reportsApi.listCounselors(),
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+
   const report = useQuery({
     enabled: ready,
     queryKey: ["report", audience, query],
@@ -135,11 +143,17 @@ export function ReportsView({
   })
 
   const counselorOptions = useMemo(() => {
-    if (report.data?.reportType === "APPOINTMENTS") {
-      return report.data.data.availableCounselors ?? []
+    const map = new Map<number, { counselorId: number; fullName: string }>()
+    for (const c of counselorsQuery.data ?? []) {
+      map.set(c.counselorId, c)
     }
-    return []
-  }, [report.data])
+    if (report.data?.reportType === "APPOINTMENTS") {
+      for (const c of report.data.data.availableCounselors ?? []) {
+        map.set(c.counselorId, c)
+      }
+    }
+    return [...map.values()].sort((a, b) => a.fullName.localeCompare(b.fullName, "vi"))
+  }, [counselorsQuery.data, report.data])
 
   const meta = getReportMeta(report.data)
   const threshold = meta?.minAggregationThreshold ?? 5
@@ -149,10 +163,34 @@ export function ReportsView({
     query.periodFrom && query.periodTo
       ? `${dateFmt.format(fromISODate(query.periodFrom))} – ${dateFmt.format(fromISODate(query.periodTo))}`
       : "—"
+  const selectedCounselorName = useMemo(() => {
+    if (query.reportType !== "APPOINTMENTS") return null
+    if (query.counselorId === undefined) return "Tất cả chuyên viên"
+    const fromOptions = counselorOptions.find((c) => c.counselorId === query.counselorId)?.fullName
+    if (fromOptions) return fromOptions
+    if (report.data?.reportType === "APPOINTMENTS") {
+      return report.data.data.byCounselor.find((c) => c.counselorId === query.counselorId)?.fullName ?? `Chuyên viên #${query.counselorId}`
+    }
+    return `Chuyên viên #${query.counselorId}`
+  }, [counselorOptions, query.counselorId, query.reportType, report.data])
+
+  const draftEffectiveCounselorId =
+    draftType === "APPOINTMENTS" && draftCounselorId ? Number(draftCounselorId) : undefined
+  const isDirty =
+    draftType !== query.reportType ||
+    draftFrom !== query.periodFrom ||
+    draftTo !== query.periodTo ||
+    draftEffectiveCounselorId !== query.counselorId
 
   const applyRangeAndFetch = (nextType: ReportType, nextFrom: string, nextTo: string, nextCounselorId?: string) => {
     if (!nextFrom || !nextTo || nextTo < nextFrom) {
       setValidationError("Chọn khoảng thời gian hợp lệ: “Đến ngày” không trước “Từ ngày”.")
+      return
+    }
+    const [fy, fm] = nextFrom.split("-").map(Number)
+    const [ty, tm] = nextTo.split("-").map(Number)
+    if ((ty - fy) * 12 + (tm - fm) > 35) {
+      setValidationError("Khoảng thời gian báo cáo tối đa là 36 tháng.")
       return
     }
     setValidationError(null)
@@ -176,6 +214,7 @@ export function ReportsView({
 
   const isDemoFallback =
     USE_BACKEND && (query.reportType === "EMERGENCY_ALERTS" || query.reportType === "ACTIVE_PROFILES")
+  const canExportPdf = Boolean(report.data) && !report.isError && !report.isFetching && !validationError && !exportPdf.isPending
 
   return (
     <>
@@ -185,7 +224,7 @@ export function ReportsView({
           <button
             type="button"
             className={cn(buttonClass.quiet, "print:hidden")}
-            disabled={!report.data || exportPdf.isPending}
+            disabled={!canExportPdf}
             onClick={() => exportPdf.mutate()}
           >
             {exportPdf.isPending ? "Đang chuẩn bị…" : "Xuất PDF"}
@@ -282,17 +321,24 @@ export function ReportsView({
             </button>
           </form>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-            <span className="text-xs text-muted-foreground">Kỳ nhanh:</span>
-            <button type="button" onClick={() => applyPreset("thisMonth")} className={buttonClass.rowQuiet}>
-              Tháng này
-            </button>
-            <button type="button" onClick={() => applyPreset("last3Months")} className={buttonClass.rowQuiet}>
-              3 tháng gần nhất
-            </button>
-            <button type="button" onClick={() => applyPreset("thisYear")} className={buttonClass.rowQuiet}>
-              Năm nay
-            </button>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-muted-foreground">Kỳ nhanh:</span>
+              <button type="button" onClick={() => applyPreset("thisMonth")} className={buttonClass.rowQuiet}>
+                Tháng này
+              </button>
+              <button type="button" onClick={() => applyPreset("last3Months")} className={buttonClass.rowQuiet}>
+                3 tháng gần nhất
+              </button>
+              <button type="button" onClick={() => applyPreset("thisYear")} className={buttonClass.rowQuiet}>
+                Năm nay
+              </button>
+            </div>
+            {isDirty && (
+              <p className="text-xs font-medium text-secondary-ink">
+                Bộ lọc đã thay đổi — bấm “Xem báo cáo” để cập nhật số liệu.
+              </p>
+            )}
           </div>
         </Card>
 
@@ -323,33 +369,45 @@ export function ReportsView({
         )}
 
         {/* Khối thông tin đầu trang khi xem & in PDF (FR-51: kỳ dữ liệu, ngày tạo, người xuất) */}
-        <section
-          aria-label="Thông tin báo cáo"
-          className="report-print-header rounded-xl border border-line bg-surface-low/60 px-4 py-3 text-xs"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <div>
-              <span className="text-muted-foreground">Báo cáo: </span>
-              <span className="font-semibold text-foreground">{REPORT_TYPE_LABEL[query.reportType]}</span>
-            </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-1">
-              <span>
-                <span className="text-muted-foreground">Kỳ dữ liệu: </span>
-                <span className="font-semibold text-foreground tabular-nums">{periodLabel}</span>
-              </span>
-              <span>
-                <span className="text-muted-foreground">Ngày tạo: </span>
-                <span className="font-semibold text-foreground tabular-nums">{exportedAtLabel}</span>
-              </span>
-              <span>
-                <span className="text-muted-foreground">Người xuất: </span>
-                <span className="font-semibold text-foreground" translate="no">
-                  {exportedByLabel}
+        {report.data && !report.isError && (
+          <section
+            aria-label="Thông tin báo cáo"
+            className="report-print-header rounded-xl border border-line bg-surface-low/60 px-4 py-3 text-xs"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                <span>
+                  <span className="text-muted-foreground">Báo cáo: </span>
+                  <span className="font-semibold text-foreground">{REPORT_TYPE_LABEL[query.reportType]}</span>
                 </span>
-              </span>
+                {selectedCounselorName && (
+                  <span>
+                    <span className="text-muted-foreground">Phạm vi: </span>
+                    <span className="font-semibold text-foreground" translate="no">
+                      {selectedCounselorName}
+                    </span>
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-x-6 gap-y-1">
+                <span>
+                  <span className="text-muted-foreground">Kỳ dữ liệu: </span>
+                  <span className="font-semibold text-foreground tabular-nums">{periodLabel}</span>
+                </span>
+                <span>
+                  <span className="text-muted-foreground">Ngày tạo: </span>
+                  <span className="font-semibold text-foreground tabular-nums">{exportedAtLabel}</span>
+                </span>
+                <span>
+                  <span className="text-muted-foreground">Người xuất: </span>
+                  <span className="font-semibold text-foreground" translate="no">
+                    {exportedByLabel}
+                  </span>
+                </span>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         <div aria-live="polite">
           {report.isError ? (
@@ -366,7 +424,11 @@ export function ReportsView({
             {REPORT_TYPE_LABEL[query.reportType]} · Kỳ dữ liệu:{" "}
             <span className="font-medium text-foreground tabular-nums">{periodLabel}</span>
           </span>
-          <span>Nhóm dưới {threshold} sinh viên duy nhất được gộp lên mức tổng hợp rộng hơn (FR-52)</span>
+          {query.reportType === "SUPPORT_DEMAND" ? (
+            <span>Nhóm dưới {threshold} sinh viên duy nhất được gộp lên mức tổng hợp rộng hơn (FR-52)</span>
+          ) : query.reportType === "APPOINTMENTS" ? (
+            <span>Tổng theo trạng thái, theo tháng và theo chuyên viên luôn đối chiếu khớp nhau (FR-48)</span>
+          ) : null}
           <span>Mỗi lần xuất PDF được ghi nhật ký hệ thống (FR-51)</span>
         </footer>
       </div>

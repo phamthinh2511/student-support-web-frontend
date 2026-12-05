@@ -6,6 +6,7 @@ import { mockCounselorApi } from "@/mocks"
 import { useAuthStore } from "@/stores"
 import type {
   AppointmentsReport,
+  ID,
   ReportExportResult,
   ReportQuery,
   ReportResponse,
@@ -14,6 +15,14 @@ import type {
 import { request, USE_BACKEND } from "./http"
 
 export const reportsApi = {
+  async listCounselors(): Promise<{ counselorId: ID; fullName: string }[]> {
+    if (USE_BACKEND) {
+      return request<{ counselorId: ID; fullName: string }[]>("/reports/counselors")
+    }
+    const items = await mockCounselorApi.listCounselors()
+    return items.map((c) => ({ counselorId: c.counselorId, fullName: c.fullName }))
+  },
+
   async getReport(query: ReportQuery): Promise<ReportResponse> {
     if (USE_BACKEND && query.reportType === "SUPPORT_DEMAND") {
       const data = await request<SupportDemandReport>("/reports/support-demand", {

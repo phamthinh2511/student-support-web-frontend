@@ -73,11 +73,12 @@ function StatusTooltip({
 function MonthlyTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload?.length) return null
   const rowTotal = Number(payload[0]?.payload?.total ?? 0)
+  const fullLabel = String(payload[0]?.payload?.label ?? label ?? "")
   const nonZero = payload.filter((item) => Number(item.value ?? 0) > 0)
   return (
     <div className="min-w-[180px] rounded-lg border border-line bg-card px-3 py-2 text-xs shadow-float">
       <p className="font-semibold text-foreground">
-        {label} · Tổng: <span className="tabular-nums">{rowTotal}</span>
+        {fullLabel} · Tổng: <span className="tabular-nums">{rowTotal}</span>
       </p>
       {nonZero.length === 0 ? (
         <p className="mt-1 text-muted-foreground">Không có lịch hẹn trong tháng</p>
@@ -113,12 +114,18 @@ export function AppointmentsCharts({ data }: { data: AppointmentsReport }) {
     count: data.byStatus[status] ?? 0,
   }))
 
-  const monthlyData = (data.byMonth ?? []).map((bucket) => ({
-    month: bucket.month,
-    label: bucket.label,
-    total: bucket.total,
-    ...bucket.byStatus,
-  }))
+  const monthlyData = (data.byMonth ?? []).map((bucket) => {
+    const [yearStr = "", monthStr = ""] = bucket.month.split("-")
+    const shortLabel = yearStr.length === 4 && monthStr ? `${monthStr}/${yearStr.slice(2)}` : bucket.label
+    return {
+      month: bucket.month,
+      label: bucket.label,
+      shortLabel,
+      total: bucket.total,
+      ...bucket.byStatus,
+    }
+  })
+  const useCompactAxis = monthlyData.length > 6
 
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
@@ -153,9 +160,16 @@ export function AppointmentsCharts({ data }: { data: AppointmentsReport }) {
         ) : (
           <div className="h-[310px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyData} margin={{ top: 10, right: 16, left: 0, bottom: 8 }}>
+              <BarChart data={monthlyData} margin={{ top: 10, right: 16, left: 0, bottom: useCompactAxis ? 16 : 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#3e4948" }} />
+                <XAxis
+                  dataKey={useCompactAxis ? "shortLabel" : "label"}
+                  interval={monthlyData.length > 18 ? 1 : 0}
+                  angle={useCompactAxis ? -30 : 0}
+                  textAnchor={useCompactAxis ? "end" : "middle"}
+                  height={useCompactAxis ? 46 : 30}
+                  tick={{ fontSize: 11, fill: "#3e4948" }}
+                />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#3e4948" }} width={36} />
                 <Tooltip content={<MonthlyTooltip />} cursor={{ fill: "rgb(0 103 102 / 0.06)" }} />
                 <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
