@@ -66,6 +66,9 @@ const BACKEND_CODE: Record<number, ApiErrorCode> = {
   6008: "VALIDATION_ERROR",
   6009: "VALIDATION_ERROR",
   6010: "NOT_FOUND",
+  7001: "VALIDATION_ERROR",
+  7002: "VALIDATION_ERROR",
+  7003: "VALIDATION_ERROR",
 }
 
 function byHttpStatus(status: number): ApiErrorCode {
