@@ -6,7 +6,7 @@ import { useMemo, useState } from "react"
 import { USE_BACKEND } from "@/lib/api/http"
 import { reportsApi } from "@/lib/api/reports"
 import { APPOINTMENT_STATUS_LABEL, REPORT_TYPE_LABEL, REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
-import { dateFmt, dateTimeFmt, fromISODate, toISODate } from "@/lib/format"
+import { dateFmt, fromISODate, timeFmt, toISODate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { selectUser, useAuthStore } from "@/stores"
 import type {
@@ -77,7 +77,7 @@ function defaultQuery(): ReportQuery {
 function formatDateTimeSafe(iso: string | undefined): string {
   if (!iso) return "—"
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? "—" : `${dateTimeFmt.format(d)}/${d.getFullYear()}`
+  return Number.isNaN(d.getTime()) ? "—" : `${dateFmt.format(d)} ${timeFmt.format(d)}`
 }
 
 function getReportMeta(report: ReportResponse | undefined): ReportMeta | undefined {
