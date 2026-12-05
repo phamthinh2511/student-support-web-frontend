@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Suspense } from "react"
-import { CalendarClock, ClipboardList, HeartHandshake, LogOut, ScrollText, SlidersHorizontal, UsersRound, type LucideIcon } from "lucide-react"
+import { CalendarClock, ChartColumn, ClipboardList, HeartHandshake, LogOut, ScrollText, SlidersHorizontal, UsersRound, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { signOut } from "@/lib/api/auth"
 import { selectUser, useAuthStore } from "@/stores"
@@ -12,6 +12,7 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/accounts", label: "Tài khoản", icon: UsersRound },
   { href: "/admin/shifts", label: "Lịch trực", icon: CalendarClock },
   { href: "/admin/surveys", label: "Bộ khảo sát", icon: ClipboardList },
+  { href: "/admin/reports", label: "Báo cáo thống kê", icon: ChartColumn },
   { href: "/admin/settings", label: "Cấu hình vận hành", icon: SlidersHorizontal },
   { href: "/admin/logs", label: "Nhật ký & lỗi gửi", icon: ScrollText },
 ]
@@ -19,7 +20,7 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
 export function AdminHeader() {
   const user = useAuthStore(selectUser)
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-card/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-line bg-card/90 backdrop-blur-md print:hidden">
       <div className="flex h-16 items-center justify-between gap-4 px-4 md:px-6">
         <Link href="/admin/accounts" className="flex min-w-0 items-center gap-2.5 rounded-md">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
@@ -45,7 +46,7 @@ export function AdminHeader() {
 
 export function AdminSidebar() {
   return (
-    <aside className="flex border-b border-line bg-surface-low md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:w-60 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-b-0">
+    <aside className="flex border-b border-line bg-surface-low print:hidden md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:w-60 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-b-0">
       <nav aria-label="Điều hướng quản trị" className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain p-2 md:flex-none md:overflow-visible md:p-4">
         {/* usePathname chỉ có lúc chạy: prerender dùng danh sách chưa đánh dấu mục hiện tại. */}
         <Suspense fallback={<NavList pathname={null} />}>
