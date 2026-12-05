@@ -333,23 +333,58 @@ export interface ReportQuery {
   counselorId?: ID
 }
 
+export interface ReportMeta {
+  reportType: ReportType
+  periodFrom: ISODate
+  periodTo: ISODate
+  generatedAt: ISODateTime
+  generatedBy: string
+  minAggregationThreshold?: number | null
+}
+
 /** Ô số liệu bị gộp khi nhỏ hơn MinAggregationThreshold (FR-52, US39). */
 export interface AggregatedCell {
+  code?: string
   label: string
   value: number | null
+  uniqueStudents?: number | null
   suppressed: boolean
 }
 
 export interface SupportDemandReport {
+  meta?: ReportMeta
   uniqueStudents: number
   totalRequests: number
   completedSurveys: number
   byIssueGroup: AggregatedCell[]
+  suppressedGroupCount?: number
+  suppressedTotalRequests?: number | null
+}
+
+export interface MonthlyAppointmentsBucket {
+  month: string
+  label: string
+  total: number
+  byStatus: Record<AppointmentStatus, number>
 }
 
 export interface AppointmentsReport {
+  meta?: ReportMeta
+  totalAppointments: number
   byStatus: Record<AppointmentStatus, number>
-  byCounselor: { counselorId: ID; fullName: string; byStatus: Record<AppointmentStatus, number> }[]
+  byMonth: MonthlyAppointmentsBucket[]
+  byCounselor: { counselorId: ID; fullName: string; total?: number; byStatus: Record<AppointmentStatus, number> }[]
+  availableCounselors?: { counselorId: ID; fullName: string }[]
+}
+
+export interface ReportExportResult {
+  exportId?: ID
+  reportType: ReportType
+  periodFrom: ISODate
+  periodTo: ISODate
+  format: "VIEW" | "PDF"
+  exportedAt: ISODateTime
+  exportedBy: string
 }
 
 export interface EmergencyAlertsReport {

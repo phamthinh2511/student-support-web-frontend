@@ -694,15 +694,33 @@ export const mockCounselorApi = {
       case "SUPPORT_DEMAND": {
         const groups = ["ACADEMIC", "RELATIONSHIP", "FINANCIAL", "OTHER"] as const
         const labels = { ACADEMIC: "Học tập", RELATIONSHIP: "Quan hệ", FINANCIAL: "Tài chính", OTHER: "Khó khăn khác" }
+        const cells = groups.map((g) => {
+          const matching = requests.filter((r) => r.issueGroup === g)
+          const uniqueCount = new Set(matching.map((r) => r.studentId)).size
+          const suppressed = matching.length > 0 && uniqueCount < threshold
+          return {
+            code: g,
+            label: labels[g],
+            value: suppressed ? null : matching.length,
+            uniqueStudents: suppressed ? null : uniqueCount,
+            suppressed,
+          }
+        })
         const data: SupportDemandReport = {
+          meta: {
+            reportType: "SUPPORT_DEMAND",
+            periodFrom: q.periodFrom,
+            periodTo: q.periodTo,
+            generatedAt: nowISO(),
+            generatedBy: counselorSummary(ME).fullName,
+            minAggregationThreshold: threshold,
+          },
           uniqueStudents: new Set(requests.map((r) => r.studentId)).size,
           totalRequests: requests.length,
           completedSurveys: db.surveyResults.filter((s) => s.status === "COMPLETE" && inPeriod(s.createdAt)).length,
-          byIssueGroup: groups.map((g) => {
-            const value = requests.filter((r) => r.issueGroup === g).length
-            const suppressed = value > 0 && value < threshold
-            return { label: labels[g], value: suppressed ? null : value, suppressed }
-          }),
+          byIssueGroup: cells,
+          suppressedGroupCount: cells.filter((c) => c.suppressed).length,
+          suppressedTotalRequests: null,
         }
         return delay({ reportType: "SUPPORT_DEMAND", data })
       }
@@ -710,17 +728,57 @@ export const mockCounselorApi = {
         const statuses: AppointmentStatus[] = ["PENDING", "CONFIRMED", "RESCHEDULE_REQUESTED", "CANCELLED", "COMPLETED", "NO_SHOW", "EXPIRED"]
         const appts = db.appointments.filter((a) => {
           const slot = db.availability.find((s) => s.availabilityId === a.availabilityId)
-          return !a.deletedAt && slot && inPeriod(slot.startTime)
+          const effectiveCounselorId = a.substituteCounselorId ?? a.counselorId
+          const matchCounselor = q.counselorId === undefined || effectiveCounselorId === q.counselorId
+          return !a.deletedAt && slot && inPeriod(slot.startTime) && matchCounselor
         })
-        const data: AppointmentsReport = {
-          byStatus: countBy(appts.map((a) => a.status), statuses),
-          byCounselor: db.counselors
-            .map((c) => ({
+        const byMonth: AppointmentsReport["byMonth"] = []
+        const [sy, sm] = q.periodFrom.slice(0, 7).split("-").map(Number)
+        const [ey, em] = q.periodTo.slice(0, 7).split("-").map(Number)
+        let y = sy
+        let m = sm
+        while (y < ey || (y === ey && m <= em)) {
+          const ymKey = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}`
+          const monthAppts = appts.filter((a) => {
+            const slot = db.availability.find((s) => s.availabilityId === a.availabilityId)
+            return slot ? dateOnly(slot.startTime).startsWith(ymKey) : false
+          })
+          byMonth.push({
+            month: ymKey,
+            label: `Thg ${String(m).padStart(2, "0")}/${String(y).padStart(4, "0")}`,
+            total: monthAppts.length,
+            byStatus: countBy(monthAppts.map((a) => a.status), statuses),
+          })
+          m += 1
+          if (m > 12) {
+            m = 1
+            y += 1
+          }
+        }
+        const byCounselor = db.counselors
+          .map((c) => {
+            const cAppts = appts.filter((a) => (a.substituteCounselorId ?? a.counselorId) === c.counselorId)
+            return {
               counselorId: c.counselorId,
               fullName: c.fullName,
-              byStatus: countBy(appts.filter((a) => (a.substituteCounselorId ?? a.counselorId) === c.counselorId).map((a) => a.status), statuses),
-            }))
-            .filter((row) => Object.values(row.byStatus).some((n) => n > 0)),
+              total: cAppts.length,
+              byStatus: countBy(cAppts.map((a) => a.status), statuses),
+            }
+          })
+          .filter((row) => row.total > 0)
+        const data: AppointmentsReport = {
+          meta: {
+            reportType: "APPOINTMENTS",
+            periodFrom: q.periodFrom,
+            periodTo: q.periodTo,
+            generatedAt: nowISO(),
+            generatedBy: counselorSummary(ME).fullName,
+          },
+          totalAppointments: appts.length,
+          byStatus: countBy(appts.map((a) => a.status), statuses),
+          byMonth,
+          byCounselor,
+          availableCounselors: db.counselors.map((c) => ({ counselorId: c.counselorId, fullName: c.fullName })),
         }
         return delay({ reportType: "APPOINTMENTS", data })
       }

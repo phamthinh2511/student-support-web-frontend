@@ -1,8 +1,13 @@
 import type { Metadata } from "next"
-import { ReportsView } from "@/components/workspace/reports/reports-view"
+import { Suspense } from "react"
+import { CounselorReportsView } from "@/components/workspace/reports/reports-view"
 
 export const metadata: Metadata = { title: "Báo cáo" }
 
 export default function ReportsPage() {
-  return <ReportsView />
+  return (
+    <Suspense>
+      <CounselorReportsView />
+    </Suspense>
+  )
 }
