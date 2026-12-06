@@ -294,6 +294,9 @@ export function ReportsView({
                   if (next !== "APPOINTMENTS") {
                     setDraftCounselorId("")
                   }
+                  if (next === "ACTIVE_PROFILES") {
+                    setValidationError(null)
+                  }
                 }}
                 className={selectClass}
               >
@@ -508,7 +511,7 @@ function ReportBody({ report, threshold }: { report: ReportResponse; threshold: 
       const d = report.data
       const sosCount = d.bySource.STUDENT_SOS ?? 0
       const counselorCount = d.bySource.COUNSELOR_INITIATED ?? 0
-      const falseNote = d.falseSosCount > 0 ? ` · Bấm nhầm ${d.falseSosCount}` : ""
+      const falseNote = d.falseSosCount > 0 ? ` (trong đó ${d.falseSosCount} bấm nhầm)` : ""
       return (
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
