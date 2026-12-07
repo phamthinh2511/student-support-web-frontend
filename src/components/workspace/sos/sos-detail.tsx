@@ -32,6 +32,7 @@ const ACTION_LABEL: Record<string, string> = {
   PARALLEL_UNIT_CONTACTED: "Báo đơn vị phối hợp",
   TRANSFERRED: "Chuyển chuyên viên",
   HANDOVER: "Bàn giao ca",
+  AUTO_RELEASED: "Tự động trả về hàng đợi",
   FALSE_SOS_MARKED: "Đánh dấu bấm nhầm",
   CORRECTION_SENT: "Gửi đính chính",
   CLOSED: "Kết thúc sự kiện",

@@ -86,9 +86,19 @@ export function getQueuePriority(req: RequestListItem, now: number, cfg: SlaConf
   return 9
 }
 
+function triageRiskRank(item: RequestListItem): number {
+  const s = item.alertSummary
+  const canHelp = s.canHelp ?? 0
+  const cannotHelp = s.cannotHelp ?? 0
+  if (canHelp === 0 && (s.failed > 0 || cannotHelp > 0)) return 0
+  if (canHelp === 0) return 1
+  return 2
+}
+
 export function compareQueueItems(now: number, cfg: SlaConfig) {
   return (a: RequestListItem, b: RequestListItem) =>
     getQueuePriority(a, now, cfg) - getQueuePriority(b, now, cfg) ||
+    triageRiskRank(a) - triageRiskRank(b) ||
     Date.parse(a.createdAt) - Date.parse(b.createdAt)
 }
 

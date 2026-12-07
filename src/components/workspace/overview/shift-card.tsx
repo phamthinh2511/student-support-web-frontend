@@ -16,7 +16,13 @@ export function ShiftCard() {
       {!ready ? (
         <SkeletonRows rows={1} className="h-24" />
       ) : !view?.shift ? (
-        <EmptyState title="Đang ngoài giờ phục vụ. SOS mới được ghi nhận, không cam kết phản hồi tức thời." />
+        <EmptyState
+          title={
+            view?.isWithinServiceHours
+              ? "Đang trong giờ phục vụ · Chưa có ca trực cố định, hàng đợi SOS mở cho mọi chuyên viên đang hoạt động."
+              : "Đang ngoài giờ phục vụ. SOS mới vẫn được ghi nhận, không cam kết phản hồi tức thời."
+          }
+        />
       ) : (
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-sm">
           <dt className="text-[13px] text-muted-foreground">Thời gian</dt>

@@ -52,6 +52,8 @@ export interface SetUserStatusRequest {
 export interface DutyShiftView extends DutyShift {
   primary: CounselorSummary
   backup: CounselorSummary
+  primaryInactive?: boolean
+  backupInactive?: boolean
 }
 
 /** PUT /admin/shifts (shiftId có = sửa, không có = tạo). Lỗi nghiệp vụ -> SHIFT_INVALID (US30). */

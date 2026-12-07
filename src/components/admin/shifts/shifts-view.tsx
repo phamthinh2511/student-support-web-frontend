@@ -1,14 +1,19 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ChevronLeft, ChevronRight, Pencil, TriangleAlert } from "lucide-react"
+import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
-import { mockAdminApi } from "@/mocks"
+import {
+  ADMIN_SHIFT_COUNSELORS_QUERY_KEY,
+  ADMIN_SHIFTS_QUERY_KEY,
+  adminShiftsApi,
+} from "@/lib/api/admin-shifts"
+import { ADMIN_CONFIG_QUERY_KEY, adminConfigApi } from "@/lib/api/admin-config"
 import { useAdminReady } from "../admin-providers"
 import type { ApiError, DutyShiftView, ServiceHour } from "@/types"
 import { Chip } from "../../workspace/panel"
-import { buttonClass, Card, controlClass, describedBy, Field, Notice, PageHeader, selectClass, useSearchParamState } from "@/components/common/ui"
+import { buttonClass, Card, ConfirmDialog, controlClass, describedBy, Field, Notice, PageHeader, selectClass, useSearchParamState } from "@/components/common/ui"
 
 // ----------------------------- Ngày giờ địa phương --------------------
 
@@ -47,14 +52,19 @@ export function ShiftsView() {
   const qc = useQueryClient()
   const shifts = useQuery({
     enabled: ready,
-    queryKey: ["admin", "shifts", from],
-    queryFn: () => mockAdminApi.listShifts(from, to),
+    queryKey: [...ADMIN_SHIFTS_QUERY_KEY, from],
+    queryFn: () => adminShiftsApi.listShifts(from, to),
     placeholderData: (prev) => prev,
   })
-  const config = useQuery({ enabled: ready, queryKey: ["admin", "config"], queryFn: mockAdminApi.getConfig })
-  const counselors = useQuery({ enabled: ready, queryKey: ["admin", "counselors"], queryFn: mockAdminApi.listCounselors })
+  const config = useQuery({ enabled: ready, queryKey: ADMIN_CONFIG_QUERY_KEY, queryFn: () => adminConfigApi.getConfig() })
+  const counselors = useQuery({
+    enabled: ready,
+    queryKey: ADMIN_SHIFT_COUNSELORS_QUERY_KEY,
+    queryFn: () => adminShiftsApi.listCounselors(),
+  })
 
   const [editing, setEditing] = useState<DutyShiftView | null>(null)
+  const [removing, setRemoving] = useState<DutyShiftView | null>(null)
   const [draftDate, setDraftDate] = useState<string | null>(null)
   const [errors, setErrors] = useState<Errors>({})
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null)
@@ -68,9 +78,13 @@ export function ShiftsView() {
 
   const openDays = new Map((config.data?.serviceHours ?? []).map((h) => [h.dayOfWeek, h]))
   const uncovered = config.data ? days.filter((d) => openDays.has(dayOfWeek(d)) && !byDay.get(toISODate(d))?.length && toISODate(d) >= todayISO) : []
+  const inactiveShifts = useMemo(
+    () => (shifts.data ?? []).filter((s) => s.primaryInactive || s.backupInactive),
+    [shifts.data],
+  )
 
   const save = useMutation({
-    mutationFn: mockAdminApi.upsertShift,
+    mutationFn: adminShiftsApi.upsertShift,
     onSuccess: (shift) => {
       setMessage({
         tone: "success",
@@ -79,7 +93,7 @@ export function ShiftsView() {
       setEditing(null)
       setDraftDate(null)
       setErrors({})
-      void qc.invalidateQueries({ queryKey: ["admin", "shifts"] })
+      void qc.invalidateQueries({ queryKey: ADMIN_SHIFTS_QUERY_KEY })
       void qc.invalidateQueries({ queryKey: ["admin", "logs"] })
     },
     onError: (err: ApiError) => {
@@ -88,6 +102,24 @@ export function ShiftsView() {
       setErrors(next)
       setMessage({ tone: "error", text: err.message })
       focusFirst(next)
+    },
+  })
+
+  const remove = useMutation<void, ApiError, DutyShiftView>({
+    mutationFn: (shift) => adminShiftsApi.deleteShift(shift.shiftId),
+    onSuccess: (_, shift) => {
+      setMessage({
+        tone: "success",
+        text: `Đã xóa ca trực ${rangeFmt.format(fromISODate(shift.shiftDate))} (${hhmm(shift.startTime)}–${hhmm(shift.endTime)}).`,
+      })
+      if (editing?.shiftId === shift.shiftId) setEditing(null)
+      setRemoving(null)
+      void qc.invalidateQueries({ queryKey: ADMIN_SHIFTS_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: ["admin", "logs"] })
+    },
+    onError: (err) => {
+      setMessage({ tone: "error", text: err.message })
+      setRemoving(null)
     },
   })
 
@@ -179,6 +211,14 @@ export function ShiftsView() {
             )}
           </div>
 
+          {inactiveShifts.length > 0 && (
+            <div className="mb-3">
+              <Notice tone="error">
+                Có {inactiveShifts.length} ca trực có chuyên viên đã bị khóa hoặc xóa — vui lòng sửa ca để đổi người trực.
+              </Notice>
+            </div>
+          )}
+
           {shifts.isPending || config.isPending ? (
             <div role="status" aria-label="Đang tải lịch trực…" className="h-96 rounded-lg bg-surface-low" />
           ) : shifts.isError ? (
@@ -212,27 +252,51 @@ export function ShiftsView() {
                                   <div className="min-w-0">
                                     <p className="font-semibold tabular-nums">
                                       {timeFmt.format(new Date(s.startTime))} đến {timeFmt.format(new Date(s.endTime))}
+                                      {(s.primaryInactive || s.backupInactive) && (
+                                        <Chip className="ml-2 bg-sos-soft text-sos-ink">Cần đổi người trực</Chip>
+                                      )}
                                     </p>
-                                    <p>
+                                    <p className={cn(s.primaryInactive && "text-sos-ink font-medium")}>
                                       <span className="text-muted-foreground">Chính:</span> {s.primary.fullName}
+                                      {s.primaryInactive && " (đã khóa/xóa)"}
                                     </p>
-                                    <p>
+                                    <p className={cn(s.backupInactive && "text-sos-ink font-medium")}>
                                       <span className="text-muted-foreground">Dự phòng:</span> {s.backup.fullName}
+                                      {s.backupInactive && " (đã khóa/xóa)"}
                                     </p>
                                   </div>
                                   {!past && (
-                                    <button
-                                      type="button"
-                                      onClick={() => startEdit(s)}
-                                      aria-label={`Sửa ca ${dayFmt.format(d)} ${timeFmt.format(new Date(s.startTime))}`}
-                                      className={cn(buttonClass.rowQuiet, editing?.shiftId === s.shiftId && "border-primary text-primary")}
-                                    >
-                                      <Pencil aria-hidden className="mr-1.5 size-3.5" />
-                                      Sửa
-                                    </button>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => startEdit(s)}
+                                        aria-label={`Sửa ca ${dayFmt.format(d)} ${timeFmt.format(new Date(s.startTime))}`}
+                                        className={cn(buttonClass.rowQuiet, editing?.shiftId === s.shiftId && "border-primary text-primary")}
+                                      >
+                                        <Pencil aria-hidden className="mr-1.5 size-3.5" />
+                                        Sửa
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setRemoving(s)}
+                                        aria-label={`Xóa ca ${dayFmt.format(d)} ${timeFmt.format(new Date(s.startTime))}`}
+                                        className={cn(buttonClass.rowQuiet, "text-sos-ink hover:border-sos/40 hover:bg-sos-soft/50")}
+                                      >
+                                        <Trash2 aria-hidden className="mr-1.5 size-3.5" />
+                                        Xóa
+                                      </button>
+                                    </div>
                                   )}
                                 </li>
                               ))}
+                              {!past && (
+                                <li>
+                                  <button type="button" onClick={() => startEdit(null, iso)} className={buttonClass.rowQuiet}>
+                                    <Plus aria-hidden className="mr-1.5 size-3.5" />
+                                    Thêm ca trong ngày
+                                  </button>
+                                </li>
+                              )}
                             </ul>
                           ) : hours && !past ? (
                             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -320,6 +384,20 @@ export function ShiftsView() {
           </form>
         </Card>
       </div>
+
+      <ConfirmDialog
+        open={removing !== null}
+        title="Xóa ca trực SOS?"
+        description={
+          removing &&
+          `Ca ngày ${rangeFmt.format(fromISODate(removing.shiftDate))} (${hhmm(removing.startTime)}–${hhmm(removing.endTime)}) sẽ bị xóa khỏi lịch trực.`
+        }
+        confirmLabel="Xóa ca"
+        tone="danger"
+        pending={remove.isPending}
+        onConfirm={() => removing && remove.mutate(removing)}
+        onClose={() => setRemoving(null)}
+      />
     </>
   )
 }

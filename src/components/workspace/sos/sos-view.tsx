@@ -6,8 +6,8 @@ import { clock, timeFmt } from "@/lib/format"
 import { REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
 import { selectCounselorId, useAckSla, useAuthStore, useSortedQueue } from "@/stores"
 import type { RequestListItem } from "@/types"
-import { PageHeader, useSearchParamState } from "@/components/common/ui"
-import { EmptyState, SkeletonRows } from "../panel"
+import { Notice, PageHeader, useSearchParamState } from "@/components/common/ui"
+import { Chip, EmptyState, SkeletonRows } from "../panel"
 import { listCardClass, RequestStatusChip } from "../status"
 import { useWorkspaceReady } from "../workspace-providers"
 import { SosDetail } from "./sos-detail"
@@ -39,6 +39,7 @@ export function SosView() {
   const tab = toTab(params.get("tab"))
 
   const mine = useCallback((i: RequestListItem) => isEmergency(i) && i.status !== "CLOSED" && i.assignedTo?.counselorId === me, [me])
+  const myActiveItems = useSortedQueue(mine)
   const items = useSortedQueue(tab === "mine" ? mine : FILTERS[tab])
   // Đã kết thúc: mới nhất lên đầu thay vì theo mốc SLA.
   const list = tab === "closed" ? [...items].reverse() : items
@@ -52,6 +53,14 @@ export function SosView() {
         title="Tiếp nhận SOS"
         actions={<p className="text-xs text-muted-foreground italic">Thông báo đã gửi thành công không đồng nghĩa đã có người tiếp nhận.</p>}
       />
+
+      {ready && myActiveItems.length >= 2 && (
+        <div className="mb-4">
+          <Notice tone="info">
+            Bạn đang phụ trách {myActiveItems.length} sự kiện SOS cùng lúc — cân nhắc bàn giao ca nếu vượt tải.
+          </Notice>
+        </div>
+      )}
 
       <nav aria-label="Lọc sự kiện" className="mb-4 flex gap-1 overflow-x-auto overscroll-x-contain rounded-lg bg-surface-low p-1">
         {TABS.map((t) => (
@@ -129,6 +138,13 @@ function SosCard({ item, selected, onSelect }: { item: RequestListItem; selected
   }
 
   const overdue = sla.phase === "OVERDUE" || sla.phase === "BACKUP_ESCALATED"
+  const canHelp = item.alertSummary.canHelp ?? 0
+  const cannotHelp = item.alertSummary.cannotHelp ?? 0
+  const showTriage =
+    (item.hasMisclickNote && !item.isFalseSOS) ||
+    item.alertSummary.failed > 0 ||
+    canHelp > 0 ||
+    (cannotHelp > 0 && canHelp === 0)
 
   return (
     <button
@@ -146,6 +162,22 @@ function SosCard({ item, selected, onSelect }: { item: RequestListItem; selected
       <span className="mt-1 block text-[13px] text-foreground">
         {REQUEST_SOURCE_LABEL[item.source]} · <span translate="no">{item.student.fullName}</span>
       </span>
+      {showTriage && (
+        <span className="mt-1.5 flex flex-wrap gap-1">
+          {item.hasMisclickNote && !item.isFalseSOS && (
+            <Chip className="bg-amber-100 text-amber-900">SV báo bấm nhầm</Chip>
+          )}
+          {item.alertSummary.failed > 0 && (
+            <Chip className="bg-sos-soft text-sos-ink">Cảnh báo lỗi ({item.alertSummary.failed})</Chip>
+          )}
+          {canHelp > 0 && (
+            <Chip className="bg-emerald-50 text-emerald-800">Có người thân hỗ trợ</Chip>
+          )}
+          {cannotHelp > 0 && canHelp === 0 && (
+            <Chip className="bg-amber-50 text-amber-900">Người thân chưa hỗ trợ được</Chip>
+          )}
+        </span>
+      )}
       <span className="mt-1.5 flex items-center justify-between gap-2 text-xs font-medium">
         {line}
         <span className="shrink-0 text-muted-foreground tabular-nums">{timeFmt.format(new Date(item.createdAt))}</span>

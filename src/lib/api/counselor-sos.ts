@@ -59,6 +59,17 @@ interface BackendSosUpdateItem {
   createdAt: ISODateTime
 }
 
+interface BackendAlertSummary {
+  total: number
+  delivered: number
+  failed: number
+  blocked: number
+  acknowledged: number
+  canHelp: number
+  cannotHelp: number
+  usedSchoolFallback: boolean
+}
+
 interface BackendCounselorSosResponse {
   requestId: number
   requestCode: string
@@ -84,6 +95,10 @@ interface BackendCounselorSosResponse {
   falseSosReason: string | null
   resolutionNote: string | null
   closedAt: ISODateTime | null
+  shiftId?: number | null
+  hasMisclickNote?: boolean
+  myActiveSosCount?: number
+  alertSummary?: BackendAlertSummary | null
   hasStudentCallLog: boolean
   callLogs: BackendSosCallLogItem[] | null
   actions: BackendSosActionItem[] | null
@@ -149,15 +164,18 @@ function toListItem(r: BackendCounselorSosResponse): RequestListItem {
     closedAt: r.closedAt,
     updatedAt: r.closedAt ?? r.acknowledgedAt ?? r.backupNotifiedAt ?? r.createdAt,
     alertSummary: {
-      total: 0,
-      delivered: 0,
-      failed: 0,
-      blocked: 0,
-      acknowledged: 0,
-      usedSchoolFallback: false,
+      total: r.alertSummary?.total ?? 0,
+      delivered: r.alertSummary?.delivered ?? 0,
+      failed: r.alertSummary?.failed ?? 0,
+      blocked: r.alertSummary?.blocked ?? 0,
+      acknowledged: r.alertSummary?.acknowledged ?? 0,
+      canHelp: r.alertSummary?.canHelp ?? 0,
+      cannotHelp: r.alertSummary?.cannotHelp ?? 0,
+      usedSchoolFallback: Boolean(r.alertSummary?.usedSchoolFallback),
     },
     hasStudentCallLog: r.hasStudentCallLog,
     lastCallResult: r.callLogs?.[0]?.result ?? null,
+    hasMisclickNote: Boolean(r.hasMisclickNote),
     unreadStudentUpdates: 0,
     internalNoteCount: 0,
   }
@@ -178,7 +196,7 @@ function toDetail(r: BackendCounselorSosResponse): RequestDetail {
     source: "STUDENT_SOS",
     createdBy: r.studentId,
     assignedTo: r.assignedToId,
-    shiftId: null,
+    shiftId: r.shiftId ?? null,
     issueGroup: null,
     description: null,
     contactPhone: r.contactPhone,
