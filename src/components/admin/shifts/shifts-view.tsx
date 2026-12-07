@@ -78,6 +78,10 @@ export function ShiftsView() {
 
   const openDays = new Map((config.data?.serviceHours ?? []).map((h) => [h.dayOfWeek, h]))
   const uncovered = config.data ? days.filter((d) => openDays.has(dayOfWeek(d)) && !byDay.get(toISODate(d))?.length && toISODate(d) >= todayISO) : []
+  const inactiveShifts = useMemo(
+    () => (shifts.data ?? []).filter((s) => s.primaryInactive || s.backupInactive),
+    [shifts.data],
+  )
 
   const save = useMutation({
     mutationFn: adminShiftsApi.upsertShift,
@@ -207,6 +211,14 @@ export function ShiftsView() {
             )}
           </div>
 
+          {inactiveShifts.length > 0 && (
+            <div className="mb-3">
+              <Notice tone="error">
+                Có {inactiveShifts.length} ca trực có chuyên viên đã bị khóa hoặc xóa — vui lòng sửa ca để đổi người trực.
+              </Notice>
+            </div>
+          )}
+
           {shifts.isPending || config.isPending ? (
             <div role="status" aria-label="Đang tải lịch trực…" className="h-96 rounded-lg bg-surface-low" />
           ) : shifts.isError ? (
@@ -240,12 +252,17 @@ export function ShiftsView() {
                                   <div className="min-w-0">
                                     <p className="font-semibold tabular-nums">
                                       {timeFmt.format(new Date(s.startTime))} đến {timeFmt.format(new Date(s.endTime))}
+                                      {(s.primaryInactive || s.backupInactive) && (
+                                        <Chip className="ml-2 bg-sos-soft text-sos-ink">Cần đổi người trực</Chip>
+                                      )}
                                     </p>
-                                    <p>
+                                    <p className={cn(s.primaryInactive && "text-sos-ink font-medium")}>
                                       <span className="text-muted-foreground">Chính:</span> {s.primary.fullName}
+                                      {s.primaryInactive && " (đã khóa/xóa)"}
                                     </p>
-                                    <p>
+                                    <p className={cn(s.backupInactive && "text-sos-ink font-medium")}>
                                       <span className="text-muted-foreground">Dự phòng:</span> {s.backup.fullName}
+                                      {s.backupInactive && " (đã khóa/xóa)"}
                                     </p>
                                   </div>
                                   {!past && (

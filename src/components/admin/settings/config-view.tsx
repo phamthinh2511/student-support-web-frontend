@@ -19,8 +19,16 @@ const DAYS: { dayOfWeek: ServiceHour["dayOfWeek"]; label: string }[] = [
 ]
 
 const NOTIFY_OPTIONS: { value: NotifyMethod; label: string; hint: string }[] = [
-  { value: "PUSH", label: "Thông báo đẩy (FCM)", hint: "Gửi tới ứng dụng của chuyên viên và người liên hệ." },
-  { value: "EMAIL", label: "Email", hint: "Dùng khi chưa cấu hình FCM. Chậm hơn, không phù hợp SOS." },
+  {
+    value: "PUSH",
+    label: "Thông báo đẩy (FCM)",
+    hint: "Ưu tiên gửi tức thời qua ứng dụng di động; nếu sinh viên chưa có token vẫn có dự phòng phù hợp.",
+  },
+  {
+    value: "EMAIL",
+    label: "Email dự phòng + FCM",
+    hint: "Người liên hệ vẫn nhận FCM tức thời; đồng thời gửi thêm email SMTP tới sinh viên và nhân sự có địa chỉ email.",
+  },
 ]
 
 const updatedFmt = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" })
