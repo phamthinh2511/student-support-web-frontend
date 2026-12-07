@@ -7,6 +7,8 @@ import { useState } from "react"
 import { getAckSla, type AckSlaPhase } from "@/lib/domain/sla"
 import { ISSUE_GROUP_LABEL, REQUEST_SOURCE_LABEL, REQUEST_STATUS_LABEL, SEVERITY_LABEL } from "@/lib/domain/labels"
 import { cn } from "@/lib/utils"
+import { USE_BACKEND } from "@/lib/api/http"
+import { counselorSosApi, counselorSosDetailQueryKey, COUNSELOR_SOS_QUEUE_QUERY_KEY } from "@/lib/api/counselor-sos"
 import { mockApi } from "@/mocks"
 import { selectUser, useAckSla, useAuthStore, useSlaClockStore, useSortedQueue, useTicketQueueStore } from "@/stores"
 import type { ApiError, RequestListItem } from "@/types"
@@ -136,6 +138,10 @@ function QueueCard({ item }: { item: RequestListItem }) {
   const meta = [
     item.issueGroup && ISSUE_GROUP_LABEL[item.issueGroup],
     item.assignedTo ? `Phụ trách: ${item.assignedTo.fullName}` : "Chưa có người nhận",
+    item.hasMisclickNote && !item.isFalseSOS && "SV báo bấm nhầm",
+    (item.alertSummary.canHelp ?? 0) > 0
+      ? "Có người thân hỗ trợ"
+      : (item.alertSummary.cannotHelp ?? 0) > 0 && "Người thân chưa hỗ trợ được",
     item.unreadStudentUpdates > 0 && `${item.unreadStudentUpdates} cập nhật mới từ SV`,
     item.alertSummary.failed > 0 && `${item.alertSummary.failed} cảnh báo gửi lỗi`,
   ].filter(Boolean) as string[]
@@ -186,22 +192,38 @@ function CardActions({ item }: { item: RequestListItem }) {
   const canAck = item.source === "STUDENT_SOS" && !item.acknowledgedAt && item.status !== "CLOSED" && !!user?.counselorId
 
   // US31: optimistic "Đã tiếp nhận", hoàn tác khi BE trả 409.
-  const ack = useMutation({
-    mutationFn: (id: number) => mockApi.acknowledge(id),
+  const ack = useMutation<Pick<RequestListItem, "status" | "acknowledgedAt" | "updatedAt">, ApiError, number, () => void>({
+    mutationFn: async (id: number) => {
+      if (USE_BACKEND) {
+        const res = await counselorSosApi.acknowledge(id)
+        return res.listItem
+      }
+      const res = await mockApi.acknowledge(id)
+      return res.request
+    },
     onMutate: (id) => {
       setError(null)
       const queue = useTicketQueueStore.getState()
-      return { rollback: queue.beginAcknowledge(id, { counselorId: user!.counselorId!, fullName: user!.displayName }) }
+      return queue.beginAcknowledge(id, { counselorId: user!.counselorId!, fullName: user!.displayName })
     },
-    onError: (err: ApiError, _id, ctx) => {
-      ctx?.rollback()
+    onError: (err, id, rollback) => {
+      rollback?.()
       setError(`${err.message} Tải lại hàng đợi để xem người phụ trách.`)
+      if (err.code === "ALREADY_ACKNOWLEDGED") {
+        void qc.invalidateQueries({ queryKey: COUNSELOR_SOS_QUEUE_QUERY_KEY })
+        void qc.invalidateQueries({ queryKey: counselorSosDetailQueryKey(id) })
+      }
     },
-    onSuccess: (res, id) => {
+    onSuccess: (updated, id) => {
       // Giữ assignedTo dạng CounselorSummary đã đặt lúc optimistic; BE chỉ trả ID.
-      const { status, acknowledgedAt, updatedAt } = res.request
-      useTicketQueueStore.getState().finishAcknowledge(id, { status, acknowledgedAt, updatedAt })
+      useTicketQueueStore.getState().finishAcknowledge(id, {
+        status: updated.status,
+        acknowledgedAt: updated.acknowledgedAt,
+        updatedAt: updated.updatedAt,
+      })
       void qc.invalidateQueries({ queryKey: ["request", id] })
+      void qc.invalidateQueries({ queryKey: COUNSELOR_SOS_QUEUE_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: counselorSosDetailQueryKey(id) })
     },
   })
 

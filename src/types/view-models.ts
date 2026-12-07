@@ -66,6 +66,8 @@ export interface AlertSummary {
   blocked: number
   /** Số người nhận đã xác nhận trên cổng phản hồi. */
   acknowledged: number
+  canHelp?: number
+  cannotHelp?: number
   usedSchoolFallback: boolean
 }
 
@@ -94,6 +96,7 @@ export interface RequestListItem {
   /** Đã có ít nhất 1 cuộc gọi tới sinh viên (FR-54). */
   hasStudentCallLog: boolean
   lastCallResult: CallResult | null
+  hasMisclickNote?: boolean
   /** Có thông tin bổ sung từ sinh viên mà chuyên viên chưa xem. */
   unreadStudentUpdates: number
   internalNoteCount: number
