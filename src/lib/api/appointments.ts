@@ -9,6 +9,7 @@ import type {
   CounselingSessionDetail,
   ID,
 } from "@/types"
+import { counselorShiftsApi } from "./admin-shifts"
 import { request, USE_BACKEND } from "./http"
 
 export type CounselorAppointmentRow = AppointmentListItem & { recontacted: boolean }
@@ -170,11 +171,12 @@ export const counselorAppointmentsApi = {
     if (USE_BACKEND) {
       const fromParam = `${fromDate}T00:00:00`
       const toParam = `${toISODate(addDays(fromISODate(toDate), 1))}T00:00:00`
-      const [availSlots, appointments] = await Promise.all([
+      const [availSlots, appointments, shifts] = await Promise.all([
         request<AvailabilitySlotDto[]>("/counselor/availability", {
           query: { from: fromParam, to: toParam },
         }),
         request<AppointmentListItem[]>("/counselor/appointments"),
+        counselorShiftsApi.listMyShifts(fromDate, toDate).catch(() => [] as MyDutyShiftView[]),
       ])
 
       const activeStatuses = new Set<AppointmentStatus>(["PENDING", "CONFIRMED", "RESCHEDULE_REQUESTED"])
@@ -203,9 +205,10 @@ export const counselorAppointmentsApi = {
             : null,
         }
       })
-      return { slots, shifts: [] }
+      return { slots, shifts }
     }
-    return mockCounselorApi.listWeek(fromDate, toDate)
+    const mockWeek = await mockCounselorApi.listWeek(fromDate, toDate)
+    return { slots: mockWeek.slots, shifts: mockWeek.shifts }
   },
 
   async getScheduleConfig(): Promise<ScheduleConfigDto> {

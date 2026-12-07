@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
-import { mockAdminApi } from "@/mocks"
+import { ADMIN_CONFIG_QUERY_KEY, adminConfigApi } from "@/lib/api/admin-config"
 import { useAdminReady } from "../admin-providers"
 import type { AdminConfigView, ApiError, NotifyMethod, ServiceHour, UpdateConfigRequest } from "@/types"
 import { buttonClass, Card, controlClass, describedBy, Field, Notice, PageHeader } from "@/components/common/ui"
@@ -30,7 +30,7 @@ type Errors = Record<string, string>
 export function ConfigView() {
   const ready = useAdminReady()
   const qc = useQueryClient()
-  const config = useQuery({ enabled: ready, queryKey: ["admin", "config"], queryFn: mockAdminApi.getConfig })
+  const config = useQuery({ enabled: ready, queryKey: ADMIN_CONFIG_QUERY_KEY, queryFn: () => adminConfigApi.getConfig() })
   // Form dựng lại sau khi lưu nên thông báo thành công giữ ở cấp trang.
   const [saved, setSaved] = useState(false)
 
@@ -55,7 +55,7 @@ export function ConfigView() {
           onEdit={() => setSaved(false)}
           onSaved={(next) => {
             setSaved(true)
-            qc.setQueryData(["admin", "config"], next)
+            qc.setQueryData(ADMIN_CONFIG_QUERY_KEY, next)
             void qc.invalidateQueries({ queryKey: ["admin", "logs"] })
           }}
         />
@@ -90,7 +90,7 @@ function ConfigForm({
   }, [dirty])
 
   const save = useMutation({
-    mutationFn: mockAdminApi.updateConfig,
+    mutationFn: (payload: UpdateConfigRequest) => adminConfigApi.updateConfig(payload),
     onSuccess: (next) => {
       setDirty(false)
       onSaved(next)
@@ -130,6 +130,32 @@ function ConfigForm({
     }
     setErrors({})
     setMessage(null)
+    const next: Errors = {}
+    const checkInt = (key: keyof UpdateConfigRequest, min: number, max: number, label: string) => {
+      const v = req[key] as number
+      if (!Number.isInteger(v) || v < min || v > max) next[key] = `${label} phải là số nguyên từ ${min} đến ${max}.`
+    }
+    checkInt("sessionDurationMinutes", 15, 240, "Thời lượng buổi")
+    checkInt("backupEscalationMinutes", 1, 30, "Mốc chuyển dự phòng")
+    checkInt("overdueMinutes", 2, 60, "Mốc quá hạn")
+    checkInt("contactResponseDeadlineMinutes", 5, 240, "Thời hạn phản hồi")
+    checkInt("minAggregationThreshold", 2, 50, "Ngưỡng gộp nhóm")
+    if (!next.overdueMinutes && !next.backupEscalationMinutes && req.overdueMinutes <= req.backupEscalationMinutes) {
+      next.overdueMinutes = "Mốc quá hạn phải lớn hơn mốc chuyển dự phòng."
+    }
+    if (req.emergencyPhone && !/^\+?[0-9]{3,15}$/.test(req.emergencyPhone)) {
+      next.emergencyPhone = "Số điện thoại gồm 3 đến 15 chữ số."
+    }
+    for (const h of req.serviceHours) {
+      if (h.closeTime <= h.openTime) {
+        next[`serviceHours.${h.dayOfWeek}`] = "Giờ đóng cửa phải sau giờ mở cửa."
+      }
+    }
+    if (Object.keys(next).length > 0) {
+      setErrors(next)
+      focusFirst(next)
+      return
+    }
     save.mutate(req)
   }
 
@@ -323,7 +349,7 @@ function ConfigForm({
                 name="minAggregationThreshold"
                 type="number"
                 inputMode="numeric"
-                min={1}
+                min={2}
                 max={50}
                 defaultValue={config.minAggregationThreshold}
                 className={cn(controlClass, "tabular-nums")}

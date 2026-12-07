@@ -9,6 +9,11 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { homeFor } from "@/lib/auth"
+import {
+  COUNSELOR_CURRENT_SHIFT_QUERY_KEY,
+  COUNSELOR_RUNTIME_CONFIG_QUERY_KEY,
+  counselorShiftsApi,
+} from "@/lib/api/admin-shifts"
 import { COUNSELOR_SOS_QUEUE_QUERY_KEY, counselorSosApi, USE_BACKEND } from "@/lib/api/counselor-sos"
 import { processIncomingSosAlerts, useSosAlertPrefs } from "@/lib/sos-alert-effects"
 import { enableWebPush } from "@/lib/push/web-push"
@@ -42,9 +47,9 @@ export function WorkspaceProviders({ children }: { children: React.ReactNode }) 
     }
     const { backupEscalationMinutes, overdueMinutes, contactResponseDeadlineMinutes } = mockRuntimeConfig.config
     useSlaClockStore.getState().setConfig({ backupEscalationMinutes, overdueMinutes, contactResponseDeadlineMinutes })
-    useDutyShiftStore.getState().setCurrent(mockCurrentShift)
-    useNotificationStore.getState().hydrate(mockNotifications)
     if (!USE_BACKEND) {
+      useDutyShiftStore.getState().setCurrent(mockCurrentShift)
+      useNotificationStore.getState().hydrate(mockNotifications)
       useTicketQueueStore.getState().hydrate(mockRequestList)
     }
     void enableWebPush()
@@ -76,6 +81,36 @@ function SosPollingBridge() {
   useEffect(() => {
     syncNotificationPermission()
   }, [syncNotificationPermission])
+
+  const runtimeConfigQuery = useQuery({
+    enabled: ready,
+    queryKey: COUNSELOR_RUNTIME_CONFIG_QUERY_KEY,
+    queryFn: () => counselorShiftsApi.getRuntimeConfig(),
+    staleTime: 60_000,
+  })
+
+  useEffect(() => {
+    const cfg = runtimeConfigQuery.data?.config
+    if (!cfg) return
+    useSlaClockStore.getState().setConfig({
+      backupEscalationMinutes: cfg.backupEscalationMinutes,
+      overdueMinutes: cfg.overdueMinutes,
+      contactResponseDeadlineMinutes: cfg.contactResponseDeadlineMinutes,
+    })
+  }, [runtimeConfigQuery.data])
+
+  const currentShiftQuery = useQuery({
+    enabled: ready,
+    queryKey: COUNSELOR_CURRENT_SHIFT_QUERY_KEY,
+    queryFn: () => counselorShiftsApi.getCurrentShift(),
+    refetchInterval: 60_000,
+  })
+
+  useEffect(() => {
+    if (currentShiftQuery.data) {
+      useDutyShiftStore.getState().setCurrent(currentShiftQuery.data)
+    }
+  }, [currentShiftQuery.data])
 
   const query = useQuery({
     enabled: ready,
