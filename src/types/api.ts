@@ -335,7 +335,7 @@ export interface ReportQuery {
 
 export interface ReportMeta {
   reportType: ReportType
-  periodFrom: ISODate
+  periodFrom?: ISODate | null
   periodTo: ISODate
   generatedAt: ISODateTime
   generatedBy: string
@@ -387,25 +387,56 @@ export interface ReportExportResult {
   exportedBy: string
 }
 
+export interface AlertDeliverySummary {
+  totalAlerts: number
+  delivered: number
+  failed: number
+  pending: number
+  cancelled: number
+  blocked: number
+  recipientAcknowledged: number
+  canHelp: number
+  cannotHelp: number
+}
+
+export interface OpenEmergencyEvent {
+  requestId: ID
+  requestCode: string
+  source: RequestSource
+  status: RequestStatus
+  createdAt: ISODateTime
+  assignedCounselor: string | null
+  failedAlerts: number
+}
+
 export interface EmergencyAlertsReport {
-  bySource: Record<RequestSource, number>
-  byStatus: Record<RequestStatus, number>
-  alertsDelivered: number
-  alertsFailed: number
-  recipientsAcknowledged: number
-  /** FR-49: không bỏ sót sự kiện chưa hoàn tất. */
-  unacknowledgedOrRecontact: RequestListItem[]
+  meta?: ReportMeta
+  totalEvents: number
+  bySource: Partial<Record<RequestSource, number>>
+  byStatus: Partial<Record<RequestStatus, number>>
+  falseSosCount: number
+  alerts: AlertDeliverySummary
+  openEvents: OpenEmergencyEvent[]
+}
+
+export interface ActiveProfileReportRow {
+  profileId: ID
+  studentCode: string
+  studentName: string
+  receivedDate: ISODate
+  assignedCounselor: string
+  lastSupportAt: ISODateTime | null
+  nextFollowUpDate: ISODate | null
+  followUpOverdue: boolean
 }
 
 export interface ActiveProfilesReport {
-  rows: {
-    profileId: ID
-    studentCode: string
-    studentName: string
-    counselorName: string
-    lastSupportAt: ISODateTime | null
-    nextFollowUpDate: ISODate | null
-  }[]
+  meta?: ReportMeta
+  totalActive: number
+  withoutSession: number
+  overdueFollowUps: number
+  dueWithin7Days: number
+  profiles: ActiveProfileReportRow[]
 }
 
 export type ReportResponse =

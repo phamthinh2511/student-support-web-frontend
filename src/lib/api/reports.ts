@@ -1,11 +1,13 @@
-// API Báo cáo & Thống kê (SE1-45, SE1-46, SE1-75, FR-51).
-// Kết nối trực tiếp với SE100-Backend khi USE_BACKEND = true cho SUPPORT_DEMAND & APPOINTMENTS;
-// các loại báo cáo chưa có API hoặc chế độ offline sử dụng mockCounselorApi.
+// API Báo cáo & Thống kê (SE1-45, SE1-46, SE1-47, SE1-48, SE1-75, FR-51).
+// Kết nối trực tiếp với SE100-Backend khi USE_BACKEND = true cho cả 4 loại báo cáo;
+// chế độ offline (USE_BACKEND = false) sử dụng mockCounselorApi.
 
 import { mockCounselorApi } from "@/mocks"
 import { useAuthStore } from "@/stores"
 import type {
+  ActiveProfilesReport,
   AppointmentsReport,
+  EmergencyAlertsReport,
   ID,
   ReportExportResult,
   ReportQuery,
@@ -43,6 +45,21 @@ export const reportsApi = {
         },
       })
       return { reportType: "APPOINTMENTS", data }
+    }
+
+    if (USE_BACKEND && query.reportType === "EMERGENCY_ALERTS") {
+      const data = await request<EmergencyAlertsReport>("/reports/emergency-alerts", {
+        query: {
+          periodFrom: query.periodFrom,
+          periodTo: query.periodTo,
+        },
+      })
+      return { reportType: "EMERGENCY_ALERTS", data }
+    }
+
+    if (USE_BACKEND && query.reportType === "ACTIVE_PROFILES") {
+      const data = await request<ActiveProfilesReport>("/reports/active-profiles")
+      return { reportType: "ACTIVE_PROFILES", data }
     }
 
     return mockCounselorApi.report(query)

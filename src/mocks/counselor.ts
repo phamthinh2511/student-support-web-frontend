@@ -6,6 +6,7 @@
 
 import { getCloseBlockers } from "@/lib/domain/sla"
 import type {
+  ActiveProfileReportRow,
   ActiveProfilesReport,
   AppointmentListItem,
   AppointmentStatus,
@@ -17,6 +18,7 @@ import type {
   EmergencyAlertsReport,
   ID,
   ISODate,
+  OpenEmergencyEvent,
   ProfileDetail,
   ProfileListItem,
   ReportQuery,
@@ -675,19 +677,63 @@ export const mockCounselorApi = {
 
     switch (q.reportType) {
       case "EMERGENCY_ALERTS": {
-        const emergency = requests.filter((r) => r.source !== "NORMAL")
+        const emergency = requests.filter((r) => r.source === "STUDENT_SOS" || r.source === "COUNSELOR_INITIATED")
         const ids = new Set(emergency.map((r) => r.requestId))
-        const alerts = db.emergencyAlerts.filter((a) => ids.has(a.requestId))
+        const alerts = db.emergencyAlerts.filter((a) => !a.deletedAt && ids.has(a.requestId))
+        const openStatuses: RequestStatus[] = ["PENDING", "OVERDUE", "NEED_RECONTACT"]
+        const openEvents: OpenEmergencyEvent[] = db.supportRequests
+          .filter(
+            (r) =>
+              !r.deletedAt &&
+              (r.source === "STUDENT_SOS" || r.source === "COUNSELOR_INITIATED") &&
+              !r.isFalseSOS &&
+              openStatuses.includes(r.status) &&
+              dateOnly(r.createdAt) <= q.periodTo,
+          )
+          .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+          .map((r) => ({
+            requestId: r.requestId,
+            requestCode: r.requestCode,
+            source: r.source,
+            status: r.status,
+            createdAt: r.createdAt,
+            assignedCounselor: r.assignedTo ? counselorSummary(r.assignedTo).fullName : null,
+            failedAlerts: db.emergencyAlerts.filter(
+              (a) => !a.deletedAt && a.requestId === r.requestId && a.deliveryStatus === "FAILED",
+            ).length,
+          }))
+
         const data: EmergencyAlertsReport = {
-          bySource: countBy<RequestSource>(emergency.map((r) => r.source), ["STUDENT_SOS", "COUNSELOR_INITIATED", "NORMAL"]),
-          byStatus: countBy<RequestStatus>(emergency.map((r) => r.status), ["PENDING", "ACKNOWLEDGED", "IN_PROGRESS", "NEED_RECONTACT", "OVERDUE", "CLOSED"]),
-          alertsDelivered: alerts.filter((a) => a.deliveryStatus === "DELIVERED").length,
-          alertsFailed: alerts.filter((a) => a.deliveryStatus === "FAILED").length,
-          recipientsAcknowledged: alerts.filter((a) => a.recipientAck).length,
-          unacknowledgedOrRecontact: emergency
-            .filter((r) => r.status !== "CLOSED")
-            .map((r) => buildRequestListItem(r.requestId))
-            .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+          meta: {
+            reportType: "EMERGENCY_ALERTS",
+            periodFrom: q.periodFrom,
+            periodTo: q.periodTo,
+            generatedAt: nowISO(),
+            generatedBy: counselorSummary(ME).fullName,
+          },
+          totalEvents: emergency.length,
+          bySource: countBy<RequestSource>(emergency.map((r) => r.source), ["STUDENT_SOS", "COUNSELOR_INITIATED"]),
+          byStatus: countBy<RequestStatus>(emergency.map((r) => r.status), [
+            "PENDING",
+            "ACKNOWLEDGED",
+            "IN_PROGRESS",
+            "NEED_RECONTACT",
+            "OVERDUE",
+            "CLOSED",
+          ]),
+          falseSosCount: emergency.filter((r) => r.isFalseSOS).length,
+          alerts: {
+            totalAlerts: alerts.length,
+            delivered: alerts.filter((a) => a.deliveryStatus === "DELIVERED").length,
+            failed: alerts.filter((a) => a.deliveryStatus === "FAILED").length,
+            pending: alerts.filter((a) => a.deliveryStatus === "PENDING").length,
+            cancelled: alerts.filter((a) => a.deliveryStatus === "CANCELLED").length,
+            blocked: alerts.filter((a) => a.deliveryStatus === "BLOCKED").length,
+            recipientAcknowledged: alerts.filter((a) => Boolean(a.recipientAck)).length,
+            canHelp: alerts.filter((a) => a.canHelp === true).length,
+            cannotHelp: alerts.filter((a) => a.canHelp === false).length,
+          },
+          openEvents,
         }
         return delay({ reportType: "EMERGENCY_ALERTS", data })
       }
@@ -783,20 +829,49 @@ export const mockCounselorApi = {
         return delay({ reportType: "APPOINTMENTS", data })
       }
       case "ACTIVE_PROFILES": {
+        const today = dateOnly(nowISO())
+        const limitDate = new Date()
+        limitDate.setDate(limitDate.getDate() + 6)
+        const dueLimit = dateOnly(limitDate.toISOString())
+
+        const profiles: ActiveProfileReportRow[] = db.supportProfiles
+          .filter((p) => p.status === "IN_PROGRESS" && p.assignedCounselorId === ME)
+          .map((p) => {
+            const item = buildProfileListItem(p.profileId)
+            const followUp = item.nextFollowUpDate
+            return {
+              profileId: p.profileId,
+              studentCode: item.student.studentCode,
+              studentName: item.student.fullName,
+              receivedDate: p.receivedDate,
+              assignedCounselor: item.assignedCounselor.fullName,
+              lastSupportAt: item.lastSupportAt,
+              nextFollowUpDate: followUp,
+              followUpOverdue: Boolean(followUp && followUp < today),
+            }
+          })
+          .sort(
+            (a, b) =>
+              Number(b.followUpOverdue) - Number(a.followUpOverdue) ||
+              (a.nextFollowUpDate ?? "\uffff").localeCompare(b.nextFollowUpDate ?? "\uffff") ||
+              (a.receivedDate ?? "\uffff").localeCompare(b.receivedDate ?? "\uffff"),
+          )
+
         const data: ActiveProfilesReport = {
-          rows: db.supportProfiles
-            .filter((p) => p.status === "IN_PROGRESS" && p.assignedCounselorId === ME)
-            .map((p) => {
-              const item = buildProfileListItem(p.profileId)
-              return {
-                profileId: p.profileId,
-                studentCode: item.student.studentCode,
-                studentName: item.student.fullName,
-                counselorName: item.assignedCounselor.fullName,
-                lastSupportAt: item.lastSupportAt,
-                nextFollowUpDate: item.nextFollowUpDate,
-              }
-            }),
+          meta: {
+            reportType: "ACTIVE_PROFILES",
+            periodFrom: null,
+            periodTo: today,
+            generatedAt: nowISO(),
+            generatedBy: counselorSummary(ME).fullName,
+          },
+          totalActive: profiles.length,
+          withoutSession: profiles.filter((r) => r.lastSupportAt === null).length,
+          overdueFollowUps: profiles.filter((r) => r.followUpOverdue).length,
+          dueWithin7Days: profiles.filter(
+            (r) => r.nextFollowUpDate !== null && r.nextFollowUpDate >= today && r.nextFollowUpDate <= dueLimit,
+          ).length,
+          profiles,
         }
         return delay({ reportType: "ACTIVE_PROFILES", data })
       }

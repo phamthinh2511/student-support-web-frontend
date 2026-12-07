@@ -3,7 +3,6 @@
 import Link from "next/link"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
-import { USE_BACKEND } from "@/lib/api/http"
 import { reportsApi } from "@/lib/api/reports"
 import { APPOINTMENT_STATUS_LABEL, REPORT_TYPE_LABEL, REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
 import { dateFmt, fromISODate, timeFmt, toISODate } from "@/lib/format"
@@ -20,10 +19,11 @@ import type {
 } from "@/types"
 import { buttonClass, Card, controlClass, Field, Notice, PageHeader, selectClass } from "@/components/common/ui"
 import { useAdminReady } from "@/components/admin/admin-providers"
-import { EmptyState, SkeletonRows } from "../panel"
+import { Chip, EmptyState, SkeletonRows } from "../panel"
 import { RequestStatusChip } from "../status"
 import { useCounselorReady } from "../workspace-providers"
 import { AppointmentsCharts } from "./appointments-charts"
+import { EmergencyAlertsChart } from "./emergency-alerts-chart"
 import { SupportDemandChart } from "./support-demand-chart"
 
 const COUNSELOR_REPORT_TYPES: ReportType[] = [
@@ -81,11 +81,7 @@ function formatDateTimeSafe(iso: string | undefined): string {
 }
 
 function getReportMeta(report: ReportResponse | undefined): ReportMeta | undefined {
-  if (!report) return undefined
-  if (report.reportType === "SUPPORT_DEMAND" || report.reportType === "APPOINTMENTS") {
-    return report.data.meta
-  }
-  return undefined
+  return report?.data.meta
 }
 
 export function CounselorReportsView() {
@@ -132,7 +128,19 @@ export function ReportsView({
   })
 
   const exportPdf = useMutation({
-    mutationFn: () => reportsApi.logExport(query),
+    mutationFn: () => {
+      if (query.reportType === "ACTIVE_PROFILES") {
+        const snapshotDate = report.data?.reportType === "ACTIVE_PROFILES" && report.data.data.meta?.periodTo
+          ? report.data.data.meta.periodTo
+          : toISODate(new Date())
+        return reportsApi.logExport({
+          reportType: "ACTIVE_PROFILES",
+          periodFrom: snapshotDate,
+          periodTo: snapshotDate,
+        })
+      }
+      return reportsApi.logExport(query)
+    },
     // Phương án A: ghi nhật ký server (Report_Exports + System_Logs) rồi mở hộp thoại in lưu PDF, không tạo URL công khai (FR-51).
     onSuccess: (result) => {
       setLastExport(result)
@@ -159,8 +167,14 @@ export function ReportsView({
   const threshold = meta?.minAggregationThreshold ?? 5
   const exportedAtLabel = formatDateTimeSafe(lastExport?.exportedAt ?? meta?.generatedAt)
   const exportedByLabel = lastExport?.exportedBy ?? meta?.generatedBy ?? user?.displayName ?? "—"
-  const periodLabel =
-    query.periodFrom && query.periodTo
+  const isDraftSnapshot = draftType === "ACTIVE_PROFILES"
+  const isQuerySnapshot = query.reportType === "ACTIVE_PROFILES"
+  const snapshotIso = meta?.periodTo ?? query.periodTo
+  const periodLabel = isQuerySnapshot
+    ? snapshotIso
+      ? `Tính đến ${dateFmt.format(fromISODate(snapshotIso))}`
+      : "—"
+    : query.periodFrom && query.periodTo
       ? `${dateFmt.format(fromISODate(query.periodFrom))} – ${dateFmt.format(fromISODate(query.periodTo))}`
       : "—"
   const selectedCounselorName = useMemo(() => {
@@ -174,15 +188,41 @@ export function ReportsView({
     return `Chuyên viên #${query.counselorId}`
   }, [counselorOptions, query.counselorId, query.reportType, report.data])
 
+  const scopeLabel = useMemo(() => {
+    if (query.reportType === "APPOINTMENTS") return selectedCounselorName
+    if (query.reportType === "ACTIVE_PROFILES") return `Hồ sơ phụ trách của ${exportedByLabel}`
+    return null
+  }, [exportedByLabel, query.reportType, selectedCounselorName])
+
   const draftEffectiveCounselorId =
     draftType === "APPOINTMENTS" && draftCounselorId ? Number(draftCounselorId) : undefined
   const isDirty =
-    draftType !== query.reportType ||
-    draftFrom !== query.periodFrom ||
-    draftTo !== query.periodTo ||
-    draftEffectiveCounselorId !== query.counselorId
+    draftType === "ACTIVE_PROFILES"
+      ? query.reportType !== "ACTIVE_PROFILES"
+      : draftType !== query.reportType ||
+        draftFrom !== query.periodFrom ||
+        draftTo !== query.periodTo ||
+        draftEffectiveCounselorId !== query.counselorId
 
   const applyRangeAndFetch = (nextType: ReportType, nextFrom: string, nextTo: string, nextCounselorId?: string) => {
+    if (nextType === "ACTIVE_PROFILES") {
+      setValidationError(null)
+      setLastExport(null)
+      exportPdf.reset()
+      const todayIso = toISODate(new Date())
+      if (query.reportType === "ACTIVE_PROFILES") {
+        void report.refetch()
+      } else {
+        setQuery({
+          reportType: "ACTIVE_PROFILES",
+          periodFrom: todayIso,
+          periodTo: todayIso,
+          counselorId: undefined,
+        })
+      }
+      return
+    }
+
     if (!nextFrom || !nextTo || nextTo < nextFrom) {
       setValidationError("Chọn khoảng thời gian hợp lệ: “Đến ngày” không trước “Từ ngày”.")
       return
@@ -212,8 +252,6 @@ export function ReportsView({
     applyRangeAndFetch(draftType, periodFrom, periodTo, draftCounselorId)
   }
 
-  const isDemoFallback =
-    USE_BACKEND && (query.reportType === "EMERGENCY_ALERTS" || query.reportType === "ACTIVE_PROFILES")
   const canExportPdf = Boolean(report.data) && !report.isError && !report.isFetching && !validationError && !exportPdf.isPending
 
   return (
@@ -256,6 +294,9 @@ export function ReportsView({
                   if (next !== "APPOINTMENTS") {
                     setDraftCounselorId("")
                   }
+                  if (next === "ACTIVE_PROFILES") {
+                    setValidationError(null)
+                  }
                 }}
                 className={selectClass}
               >
@@ -286,60 +327,74 @@ export function ReportsView({
               </Field>
             )}
 
-            <Field
-              id="report-from"
-              label="Từ ngày"
-              className={draftType === "APPOINTMENTS" ? "md:col-span-2" : "md:col-span-3"}
-            >
-              <input
-                id="report-from"
-                name="periodFrom"
-                type="date"
-                value={draftFrom}
-                onChange={(e) => setDraftFrom(e.target.value)}
-                className={controlClass}
-              />
-            </Field>
+            {isDraftSnapshot ? (
+              <div className="md:col-span-6 rounded-lg border border-line bg-surface-low/60 px-3 py-2 text-xs text-muted-foreground">
+                Báo cáo tức thời: toàn bộ hồ sơ đang hỗ trợ do bạn phụ trách tại thời điểm hiện tại.
+              </div>
+            ) : (
+              <>
+                <Field
+                  id="report-from"
+                  label="Từ ngày"
+                  className={draftType === "APPOINTMENTS" ? "md:col-span-2" : "md:col-span-3"}
+                >
+                  <input
+                    id="report-from"
+                    name="periodFrom"
+                    type="date"
+                    value={draftFrom}
+                    onChange={(e) => setDraftFrom(e.target.value)}
+                    className={controlClass}
+                  />
+                </Field>
 
-            <Field
-              id="report-to"
-              label="Đến ngày"
-              className={draftType === "APPOINTMENTS" ? "md:col-span-2" : "md:col-span-3"}
-            >
-              <input
-                id="report-to"
-                name="periodTo"
-                type="date"
-                value={draftTo}
-                onChange={(e) => setDraftTo(e.target.value)}
-                className={controlClass}
-              />
-            </Field>
+                <Field
+                  id="report-to"
+                  label="Đến ngày"
+                  className={draftType === "APPOINTMENTS" ? "md:col-span-2" : "md:col-span-3"}
+                >
+                  <input
+                    id="report-to"
+                    name="periodTo"
+                    type="date"
+                    value={draftTo}
+                    onChange={(e) => setDraftTo(e.target.value)}
+                    className={controlClass}
+                  />
+                </Field>
+              </>
+            )}
 
             <button type="submit" className={cn(buttonClass.primary, "md:col-span-2")}>
               Xem báo cáo
             </button>
           </form>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-muted-foreground">Kỳ nhanh:</span>
-              <button type="button" onClick={() => applyPreset("thisMonth")} className={buttonClass.rowQuiet}>
-                Tháng này
-              </button>
-              <button type="button" onClick={() => applyPreset("last3Months")} className={buttonClass.rowQuiet}>
-                3 tháng gần nhất
-              </button>
-              <button type="button" onClick={() => applyPreset("thisYear")} className={buttonClass.rowQuiet}>
-                Năm nay
-              </button>
+          {(!isDraftSnapshot || isDirty) && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+              {!isDraftSnapshot ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-muted-foreground">Kỳ nhanh:</span>
+                  <button type="button" onClick={() => applyPreset("thisMonth")} className={buttonClass.rowQuiet}>
+                    Tháng này
+                  </button>
+                  <button type="button" onClick={() => applyPreset("last3Months")} className={buttonClass.rowQuiet}>
+                    3 tháng gần nhất
+                  </button>
+                  <button type="button" onClick={() => applyPreset("thisYear")} className={buttonClass.rowQuiet}>
+                    Năm nay
+                  </button>
+                </div>
+              ) : (
+                <span />
+              )}
+              {isDirty && (
+                <p className="text-xs font-medium text-secondary-ink">
+                  Bộ lọc đã thay đổi — bấm “Xem báo cáo” để cập nhật số liệu.
+                </p>
+              )}
             </div>
-            {isDirty && (
-              <p className="text-xs font-medium text-secondary-ink">
-                Bộ lọc đã thay đổi — bấm “Xem báo cáo” để cập nhật số liệu.
-              </p>
-            )}
-          </div>
+          )}
         </Card>
 
         {validationError && <Notice tone="error">{validationError}</Notice>}
@@ -360,14 +415,6 @@ export function ReportsView({
           </div>
         )}
 
-        {isDemoFallback && (
-          <div className="print:hidden">
-            <Notice tone="info">
-              Loại báo cáo này hiện đang hiển thị dữ liệu mẫu minh họa; báo cáo “Nhu cầu hỗ trợ” và “Lịch hẹn” đã kết nối dữ liệu thực từ máy chủ.
-            </Notice>
-          </div>
-        )}
-
         {/* Khối thông tin đầu trang khi xem & in PDF (FR-51: kỳ dữ liệu, ngày tạo, người xuất) */}
         {report.data && !report.isError && (
           <section
@@ -380,11 +427,11 @@ export function ReportsView({
                   <span className="text-muted-foreground">Báo cáo: </span>
                   <span className="font-semibold text-foreground">{REPORT_TYPE_LABEL[query.reportType]}</span>
                 </span>
-                {selectedCounselorName && (
+                {scopeLabel && (
                   <span>
                     <span className="text-muted-foreground">Phạm vi: </span>
                     <span className="font-semibold text-foreground" translate="no">
-                      {selectedCounselorName}
+                      {scopeLabel}
                     </span>
                   </span>
                 )}
@@ -428,7 +475,11 @@ export function ReportsView({
             <span>Nhóm dưới {threshold} sinh viên duy nhất được gộp lên mức tổng hợp rộng hơn (FR-52)</span>
           ) : query.reportType === "APPOINTMENTS" ? (
             <span>Tổng theo trạng thái, theo tháng và theo chuyên viên luôn đối chiếu khớp nhau (FR-48)</span>
-          ) : null}
+          ) : query.reportType === "EMERGENCY_ALERTS" ? (
+            <span>Không bỏ sót sự kiện chưa tiếp nhận, quá hạn hoặc cần liên hệ lại kể cả tạo trước kỳ (FR-49, FR-52)</span>
+          ) : (
+            <span>Chỉ hiển thị hồ sơ đang hỗ trợ thuộc quyền phụ trách, không kèm ghi chú nhạy cảm (FR-50, FR-52)</span>
+          )}
           <span>Mỗi lần xuất PDF được ghi nhật ký hệ thống (FR-51)</span>
         </footer>
       </div>
@@ -458,62 +509,87 @@ function ReportBody({ report, threshold }: { report: ReportResponse; threshold: 
   switch (report.reportType) {
     case "EMERGENCY_ALERTS": {
       const d = report.data
-      const total = Object.values(d.bySource).reduce((a, b) => a + b, 0)
+      const sosCount = d.bySource.STUDENT_SOS ?? 0
+      const counselorCount = d.bySource.COUNSELOR_INITIATED ?? 0
+      const falseNote = d.falseSosCount > 0 ? ` (trong đó ${d.falseSosCount} bấm nhầm)` : ""
       return (
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Metric
-              label="Sự kiện trong kỳ"
-              value={total}
-              note={`${REQUEST_SOURCE_LABEL.STUDENT_SOS} ${d.bySource.STUDENT_SOS} · ${REQUEST_SOURCE_LABEL.COUNSELOR_INITIATED} ${d.bySource.COUNSELOR_INITIATED}`}
+              label="Sự kiện khẩn cấp trong kỳ"
+              value={d.totalEvents}
+              note={`${REQUEST_SOURCE_LABEL.STUDENT_SOS} ${sosCount} · ${REQUEST_SOURCE_LABEL.COUNSELOR_INITIATED} ${counselorCount}${falseNote}`}
             />
-            <Metric label="Cảnh báo đã giao" value={d.alertsDelivered} />
-            <Metric label="Gửi lỗi" value={<span className={cn(d.alertsFailed > 0 && "text-sos-ink")}>{d.alertsFailed}</span>} />
-            <Metric label="Người nhận đã xác nhận" value={d.recipientsAcknowledged} />
+            <Metric
+              label="Cảnh báo FCM đã giao"
+              value={d.alerts.delivered}
+              note={`Tổng ${d.alerts.totalAlerts} cảnh báo (chờ ${d.alerts.pending}, chặn/hủy ${d.alerts.blocked + d.alerts.cancelled})`}
+            />
+            <Metric
+              label="Cảnh báo gửi lỗi"
+              value={<span className={cn(d.alerts.failed > 0 && "text-sos-ink")}>{d.alerts.failed}</span>}
+              note="Cần đối chiếu & xử lý gửi lại nếu cần"
+            />
+            <Metric
+              label="Người nhận đã xác nhận"
+              value={d.alerts.recipientAcknowledged}
+              note={`Có thể hỗ trợ ${d.alerts.canHelp} · Không thể ${d.alerts.cannotHelp}`}
+            />
           </div>
-          <Card title="Sự kiện chưa hoàn tất" className="print-avoid-break">
-            {d.unacknowledgedOrRecontact.length === 0 ? (
-              <EmptyState title="Mọi sự kiện trong kỳ đã kết thúc." />
+
+          <EmergencyAlertsChart data={d} />
+
+          <Card title={`Sự kiện chưa hoàn tất (${d.openEvents.length})`} className="print-avoid-break">
+            {d.openEvents.length === 0 ? (
+              <EmptyState title="Mọi sự kiện khẩn cấp đã được tiếp nhận và xử lý hoàn tất." />
             ) : (
               <div className={tableWrap}>
-                <table className="w-full min-w-[640px] text-left text-[13px]">
+                <table className="w-full min-w-[680px] text-left text-[13px]">
                   <thead>
                     <tr className="border-b border-line bg-surface-low/60">
                       <th scope="col" className={thClass}>Mã sự kiện</th>
                       <th scope="col" className={thClass}>Nguồn</th>
+                      <th scope="col" className={thClass}>Thời điểm tạo</th>
                       <th scope="col" className={thClass}>Trạng thái</th>
                       <th scope="col" className={thClass}>Người xử lý</th>
+                      <th scope="col" className={cn(thClass, "text-right")}>Cảnh báo lỗi</th>
                       <th scope="col" className={thClass}>Ghi chú</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
-                    {d.unacknowledgedOrRecontact.map((r) => (
-                      <tr key={r.requestId}>
-                        <td className={tdClass}>
-                          <Link href={`/tickets?id=${r.requestId}`} className="font-medium tabular-nums hover:underline" translate="no">
-                            {r.requestCode}
-                          </Link>
-                        </td>
-                        <td className={tdClass}>{REQUEST_SOURCE_LABEL[r.source]}</td>
-                        <td className={tdClass}>
-                          <RequestStatusChip status={r.status} />
-                        </td>
-                        <td className={tdClass}>{r.assignedTo?.fullName ?? "—"}</td>
-                        <td className={cn(tdClass, r.status === "OVERDUE" && "font-medium text-sos-ink")}>
-                          {r.status === "OVERDUE"
-                            ? "Quá hạn"
-                            : !r.acknowledgedAt && r.source === "STUDENT_SOS"
-                              ? "Chưa tiếp nhận"
-                              : r.alertSummary.failed > 0
-                                ? "Có cảnh báo gửi lỗi"
-                                : r.status === "NEED_RECONTACT"
-                                  ? "Cần liên hệ lại"
-                                  : !r.hasStudentCallLog && r.source === "STUDENT_SOS"
-                                    ? "Chưa gọi sinh viên"
-                                    : "Đang xử lý"}
-                        </td>
-                      </tr>
-                    ))}
+                    {d.openEvents.map((r) => {
+                      const baseNote =
+                        r.status === "OVERDUE"
+                          ? "Quá hạn"
+                          : r.status === "NEED_RECONTACT"
+                            ? "Cần liên hệ lại"
+                            : "Chưa tiếp nhận"
+                      const alertSuffix = r.failedAlerts > 0 ? ` · Có ${r.failedAlerts} cảnh báo lỗi` : ""
+                      return (
+                        <tr key={r.requestId}>
+                          <td className={tdClass}>
+                            <Link href={`/tickets?id=${r.requestId}`} className="font-medium tabular-nums hover:underline" translate="no">
+                              {r.requestCode}
+                            </Link>
+                          </td>
+                          <td className={tdClass}>{REQUEST_SOURCE_LABEL[r.source]}</td>
+                          <td className={cn(tdClass, "tabular-nums")}>{formatDateTimeSafe(r.createdAt)}</td>
+                          <td className={tdClass}>
+                            <RequestStatusChip status={r.status} />
+                          </td>
+                          <td className={tdClass} translate="no">
+                            {r.assignedCounselor ?? "Chưa có"}
+                          </td>
+                          <td className={cn(tdClass, "text-right tabular-nums", r.failedAlerts > 0 && "font-semibold text-sos-ink")}>
+                            {r.failedAlerts}
+                          </td>
+                          <td className={cn(tdClass, r.status === "OVERDUE" && "font-medium text-sos-ink")}>
+                            {baseNote}
+                            {alertSuffix}
+                          </td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -653,44 +729,81 @@ function ReportBody({ report, threshold }: { report: ReportResponse; threshold: 
       )
     }
     case "ACTIVE_PROFILES": {
-      const rows = report.data.rows
+      const d = report.data
+      const rows = d.profiles
       return (
-        <Card title={`Hồ sơ đang theo dõi của bạn (${rows.length})`} className="print-avoid-break">
-          {rows.length === 0 ? (
-            <EmptyState title="Không có hồ sơ đang theo dõi." />
-          ) : (
-            <div className={tableWrap}>
-              <table className="w-full min-w-[560px] text-left text-[13px]">
-                <thead>
-                  <tr className="border-b border-line bg-surface-low/60">
-                    <th scope="col" className={thClass}>MSSV</th>
-                    <th scope="col" className={thClass}>Sinh viên</th>
-                    <th scope="col" className={thClass}>Hỗ trợ gần nhất</th>
-                    <th scope="col" className={thClass}>Theo dõi tiếp</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {rows.map((r) => (
-                    <tr key={r.profileId}>
-                      <td className={cn(tdClass, "tabular-nums")} translate="no">
-                        {r.studentCode}
-                      </td>
-                      <td className={tdClass}>
-                        <Link href={`/profiles?id=${r.profileId}`} className="font-medium hover:underline" translate="no">
-                          {r.studentName}
-                        </Link>
-                      </td>
-                      <td className={cn(tdClass, "tabular-nums")}>{r.lastSupportAt ? dateFmt.format(new Date(r.lastSupportAt)) : "—"}</td>
-                      <td className={cn(tdClass, "tabular-nums")}>
-                        {r.nextFollowUpDate ? dateFmt.format(fromISODate(r.nextFollowUpDate)) : "Chưa đặt"}
-                      </td>
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Metric
+              label="Hồ sơ đang hỗ trợ"
+              value={d.totalActive}
+              note="Trạng thái Đang hỗ trợ do bạn phụ trách"
+            />
+            <Metric
+              label="Quá hạn theo dõi"
+              value={<span className={cn(d.overdueFollowUps > 0 && "text-sos-ink")}>{d.overdueFollowUps}</span>}
+              note="Đã qua ngày theo dõi tiếp theo (xếp đầu bảng)"
+            />
+            <Metric
+              label="Đến hạn trong 7 ngày"
+              value={d.dueWithin7Days}
+              note="Tính cả hôm nay đến hết 7 ngày tới"
+            />
+            <Metric
+              label="Chưa có phiên tham vấn"
+              value={d.withoutSession}
+              note="Hồ sơ đang mở chưa có phiên hỗ trợ nào"
+            />
+          </div>
+
+          <Card title={`Hồ sơ đang theo dõi của bạn (${rows.length})`} className="print-avoid-break">
+            {rows.length === 0 ? (
+              <EmptyState title="Không có hồ sơ đang theo dõi." />
+            ) : (
+              <div className={tableWrap}>
+                <table className="w-full min-w-[720px] text-left text-[13px]">
+                  <thead>
+                    <tr className="border-b border-line bg-surface-low/60">
+                      <th scope="col" className={thClass}>MSSV</th>
+                      <th scope="col" className={thClass}>Sinh viên</th>
+                      <th scope="col" className={thClass}>Ngày tiếp nhận</th>
+                      <th scope="col" className={thClass}>Chuyên viên phụ trách</th>
+                      <th scope="col" className={thClass}>Hỗ trợ gần nhất</th>
+                      <th scope="col" className={thClass}>Theo dõi tiếp</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {rows.map((r) => (
+                      <tr key={r.profileId}>
+                        <td className={cn(tdClass, "tabular-nums")} translate="no">
+                          {r.studentCode}
+                        </td>
+                        <td className={tdClass}>
+                          <Link href={`/profiles?id=${r.profileId}`} className="font-medium hover:underline" translate="no">
+                            {r.studentName}
+                          </Link>
+                        </td>
+                        <td className={cn(tdClass, "tabular-nums")}>
+                          {r.receivedDate ? dateFmt.format(fromISODate(r.receivedDate)) : "—"}
+                        </td>
+                        <td className={tdClass} translate="no">
+                          {r.assignedCounselor}
+                        </td>
+                        <td className={cn(tdClass, "tabular-nums")}>
+                          {r.lastSupportAt ? formatDateTimeSafe(r.lastSupportAt) : "Chưa có phiên"}
+                        </td>
+                        <td className={cn(tdClass, "tabular-nums")}>
+                          <span>{r.nextFollowUpDate ? dateFmt.format(fromISODate(r.nextFollowUpDate)) : "Chưa đặt"}</span>
+                          {r.followUpOverdue && <Chip className="ml-2 bg-sos-soft text-sos-ink">Quá hạn</Chip>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </div>
       )
     }
   }
