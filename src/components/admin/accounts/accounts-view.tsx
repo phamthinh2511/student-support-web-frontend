@@ -160,66 +160,100 @@ export function AccountsView() {
             </div>
           ) : (
             <>
-              <div className="relative overflow-x-auto overscroll-x-contain rounded-lg border border-line">
-                <table className="w-full min-w-[760px] border-collapse text-left text-[13px] leading-[18px]">
-                  <thead>
-                    <tr className="border-b border-line bg-surface-low text-xs font-semibold whitespace-nowrap text-muted-foreground">
-                      <th scope="col" className="px-4 py-2.5">Tên đăng nhập</th>
-                      <th scope="col" className="px-4 py-2.5">Họ tên</th>
-                      <th scope="col" className="px-4 py-2.5">Vai trò</th>
-                      <th scope="col" className="px-4 py-2.5">Trạng thái</th>
-                      <th scope="col" className="px-4 py-2.5">Tạo lúc</th>
-                      <th scope="col" className="sticky right-0 bg-surface-low px-4 py-2.5 text-right">
-                        <span className="sr-only">Thao tác</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className={cn("divide-y divide-line", users.isFetching && "opacity-70")}>
-                    {rows.map((u) => {
-                      const self = u.userId === me?.userId
-                      const busy = act.isPending && act.variables?.user.userId === u.userId
-                      return (
-                        <tr key={u.userId} className="group transition-colors hover:bg-surface-low/60">
-                          <td className="px-4 py-3 font-medium tabular-nums" translate="no">
-                            {u.username}
-                          </td>
-                          <td className="max-w-56 truncate px-4 py-3">{u.fullName}</td>
-                          <td className="px-4 py-3 whitespace-nowrap">{USER_ROLE_LABEL[u.role]}</td>
-                          <td className="px-4 py-3">
-                            <Chip className={STATUS_TONE[u.status]}>{USER_STATUS_LABEL[u.status]}</Chip>
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap tabular-nums">{dateFmt.format(new Date(u.createdAt))}</td>
-                          {/* Cột thao tác ghim bên phải để không phải cuộn ngang trên màn hình hẹp. */}
-                          <td className="sticky right-0 bg-card px-4 py-2 text-right [tr+tr>&]:border-t [tr+tr>&]:border-line shadow-[-8px_0_8px_-8px_rgb(45_55_72/0.15)] group-hover:bg-surface-low">
-                            <div className="flex justify-end gap-2">
-                              {self ? (
-                                <Chip>Tài khoản của bạn</Chip>
-                              ) : u.status === "PENDING" ? (
-                                <>
-                                  <button type="button" disabled={busy} onClick={() => openConfirm("activate", u)} className={buttonClass.rowPrimary}>
-                                    Kích hoạt
-                                  </button>
-                                  <button type="button" disabled={busy} onClick={() => openConfirm("reject", u)} className={buttonClass.rowQuiet}>
-                                    Từ chối
-                                  </button>
-                                </>
-                              ) : u.status === "ACTIVE" ? (
-                                <button type="button" disabled={busy} onClick={() => openConfirm("lock", u)} className={buttonClass.rowQuiet}>
-                                  Khóa
-                                </button>
-                              ) : (
-                                <button type="button" disabled={busy} onClick={() => openConfirm("unlock", u)} className={buttonClass.rowQuiet}>
-                                  Mở khóa
-                                </button>
-                              )}
+              {(() => {
+                const renderRowActions = (u: AdminUserListItem, self: boolean, busy: boolean) =>
+                  self ? (
+                    <Chip>Tài khoản của bạn</Chip>
+                  ) : u.status === "PENDING" ? (
+                    <>
+                      <button type="button" disabled={busy} onClick={() => openConfirm("activate", u)} className={buttonClass.rowPrimary}>
+                        Kích hoạt
+                      </button>
+                      <button type="button" disabled={busy} onClick={() => openConfirm("reject", u)} className={buttonClass.rowQuiet}>
+                        Từ chối
+                      </button>
+                    </>
+                  ) : u.status === "ACTIVE" ? (
+                    <button type="button" disabled={busy} onClick={() => openConfirm("lock", u)} className={buttonClass.rowQuiet}>
+                      Khóa
+                    </button>
+                  ) : (
+                    <button type="button" disabled={busy} onClick={() => openConfirm("unlock", u)} className={buttonClass.rowQuiet}>
+                      Mở khóa
+                    </button>
+                  )
+
+                return (
+                  <>
+                    <ul className="space-y-2.5 lg:hidden">
+                      {rows.map((u) => {
+                        const self = u.userId === me?.userId
+                        const busy = act.isPending && act.variables?.user.userId === u.userId
+                        return (
+                          <li key={u.userId} className="rounded-lg border border-line bg-card p-3.5">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold break-all tabular-nums" translate="no">
+                                  {u.username}
+                                </p>
+                                <p className="mt-0.5 text-[13px] break-words text-foreground">{u.fullName}</p>
+                              </div>
+                              <Chip className={STATUS_TONE[u.status]}>{USER_STATUS_LABEL[u.status]}</Chip>
                             </div>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              {USER_ROLE_LABEL[u.role]} · <span className="tabular-nums">Tạo {dateFmt.format(new Date(u.createdAt))}</span>
+                            </p>
+                            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
+                              {renderRowActions(u, self, busy)}
+                            </div>
+                          </li>
+                        )
+                      })}
+                    </ul>
+
+                    <div className="hidden overflow-x-auto overscroll-x-contain rounded-lg border border-line lg:block">
+                      <table className="w-full border-collapse text-left text-[13px] leading-[18px]">
+                        <thead>
+                          <tr className="border-b border-line bg-surface-low text-xs font-semibold whitespace-nowrap text-muted-foreground">
+                            <th scope="col" className="px-3.5 py-2.5">Tên đăng nhập</th>
+                            <th scope="col" className="px-3.5 py-2.5">Họ tên</th>
+                            <th scope="col" className="px-3.5 py-2.5">Vai trò</th>
+                            <th scope="col" className="px-3.5 py-2.5">Trạng thái</th>
+                            <th scope="col" className="px-3.5 py-2.5">Tạo lúc</th>
+                            <th scope="col" className="px-3.5 py-2.5 text-right">
+                              <span className="sr-only">Thao tác</span>
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className={cn("divide-y divide-line", users.isFetching && "opacity-70")}>
+                          {rows.map((u) => {
+                            const self = u.userId === me?.userId
+                            const busy = act.isPending && act.variables?.user.userId === u.userId
+                            return (
+                              <tr key={u.userId} className="group transition-colors hover:bg-surface-low/60">
+                                <td className="px-3.5 py-3 font-medium tabular-nums" translate="no">
+                                  {u.username}
+                                </td>
+                                <td title={u.fullName} className="px-3.5 py-3 break-words">
+                                  {u.fullName}
+                                </td>
+                                <td className="px-3.5 py-3 whitespace-nowrap">{USER_ROLE_LABEL[u.role]}</td>
+                                <td className="px-3.5 py-3">
+                                  <Chip className={STATUS_TONE[u.status]}>{USER_STATUS_LABEL[u.status]}</Chip>
+                                </td>
+                                <td className="px-3.5 py-3 whitespace-nowrap tabular-nums">{dateFmt.format(new Date(u.createdAt))}</td>
+                                <td className="px-3.5 py-2 text-right whitespace-nowrap">
+                                  <div className="flex justify-end gap-2">{renderRowActions(u, self, busy)}</div>
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )
+              })()}
               <div className="mt-3">
                 <ResultCount count={rows.length} noun="tài khoản" />
               </div>
