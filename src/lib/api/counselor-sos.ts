@@ -322,8 +322,8 @@ export const counselorSosApi = {
     return { items: list.map(toListItem) }
   },
 
-  async getDetail(id: ID): Promise<RequestDetail> {
-    const res = await request<BackendCounselorSosResponse>(`/counselor/sos/${id}`)
+  async getDetail(id: ID, audit = true): Promise<RequestDetail> {
+    const res = await request<BackendCounselorSosResponse>(`/counselor/sos/${id}?audit=${audit}`)
     return toDetail(res)
   },
 
