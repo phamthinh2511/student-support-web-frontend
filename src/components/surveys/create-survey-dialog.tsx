@@ -1,7 +1,7 @@
 "use client"
 
 import { useMutation } from "@tanstack/react-query"
-import { Plus, Sparkles, Trash2 } from "lucide-react"
+import { ClipboardPaste, Plus, Sparkles, Trash2 } from "lucide-react"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import {
   STANDARD_STRESS_SURVEY_TEMPLATE,
@@ -10,6 +10,8 @@ import {
   type ScoreThresholdDto,
   type SurveyDto,
 } from "@/lib/api/surveys"
+import { DEFAULT_BULK_SCALE, parseBulkQuestions, parseBulkScale } from "@/lib/survey-bulk"
+import { cn } from "@/lib/utils"
 import type { ApiError } from "@/types"
 import { buttonClass, controlClass, Field, Notice } from "@/components/common/ui"
 
@@ -121,6 +123,9 @@ export function CreateSurveyDialog({
   const [questions, setQuestions] = useState<DraftQuestion[]>(() => defaultDraftState().questions)
   const [thresholds, setThresholds] = useState<DraftThreshold[]>(() => defaultDraftState().thresholds)
   const [formError, setFormError] = useState<string | null>(null)
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [bulkQuestions, setBulkQuestions] = useState("")
+  const [bulkScale, setBulkScale] = useState(DEFAULT_BULK_SCALE)
 
   useEffect(() => {
     const el = ref.current
@@ -137,6 +142,33 @@ export function CreateSurveyDialog({
     setQuestions(init.questions)
     setThresholds(init.thresholds)
     setFormError(null)
+    setBulkOpen(false)
+    setBulkQuestions("")
+    setBulkScale(DEFAULT_BULK_SCALE)
+  }
+
+  function applyBulk() {
+    const contents = parseBulkQuestions(bulkQuestions)
+    if (contents.length === 0) {
+      setFormError("Dán ít nhất 1 câu hỏi (mỗi dòng một câu).")
+      return
+    }
+    const scale = parseBulkScale(bulkScale)
+    if (typeof scale === "string") {
+      setFormError(scale)
+      return
+    }
+    const added = contents.map((content) => ({
+      key: uid("q"),
+      content,
+      isRequired: true,
+      options: scale.map((o) => blankOption(o.text, o.score)),
+    }))
+    // Giữ các câu đã nhập, bỏ câu trống mặc định.
+    setQuestions((prev) => [...prev.filter((q) => q.content.trim()), ...added])
+    setFormError(null)
+    setBulkOpen(false)
+    setBulkQuestions("")
   }
 
   function applyTemplate() {
@@ -378,15 +410,60 @@ export function CreateSurveyDialog({
             <h3 className="text-sm font-semibold text-foreground">
               2. Danh sách câu hỏi ({questions.length} câu)
             </h3>
-            <button
-              type="button"
-              onClick={() => setQuestions((prev) => [...prev, blankQuestion()])}
-              className={buttonClass.rowQuiet}
-            >
-              <Plus aria-hidden className="mr-1 size-3.5" />
-              Thêm câu hỏi
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setBulkOpen((v) => !v)}
+                aria-expanded={bulkOpen}
+                className={buttonClass.rowQuiet}
+              >
+                <ClipboardPaste aria-hidden className="mr-1 size-3.5" />
+                Dán nhanh câu hỏi
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuestions((prev) => [...prev, blankQuestion()])}
+                className={buttonClass.rowQuiet}
+              >
+                <Plus aria-hidden className="mr-1 size-3.5" />
+                Thêm câu hỏi
+              </button>
+            </div>
           </div>
+
+          {bulkOpen && (
+            <div className="space-y-3 rounded-xl border border-primary/30 bg-surface-low/60 p-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                <Field id="bulk-questions" label="Câu hỏi (mỗi dòng một câu)" className="sm:col-span-8">
+                  <textarea
+                    id="bulk-questions"
+                    rows={8}
+                    value={bulkQuestions}
+                    onChange={(e) => setBulkQuestions(e.target.value)}
+                    placeholder={"1. Bạn có thấy khó tập trung khi học không?\n2. Bạn có thấy lo lắng, bồn chồn không?\n…"}
+                    className={cn(controlClass, "h-auto py-2")}
+                  />
+                </Field>
+                <Field id="bulk-scale" label="Thang trả lời chung (Nội dung = điểm)" className="sm:col-span-4">
+                  <textarea
+                    id="bulk-scale"
+                    rows={8}
+                    value={bulkScale}
+                    onChange={(e) => setBulkScale(e.target.value)}
+                    className={cn(controlClass, "h-auto py-2")}
+                  />
+                </Field>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Số thứ tự đầu dòng (“1.”, “Câu 2:”) tự bỏ. Câu hỏi được thêm vào cuối danh sách, sau đó vẫn sửa từng câu được.
+              </p>
+              <div className="flex justify-end">
+                <button type="button" onClick={applyBulk} className={buttonClass.primary}>
+                  Thêm {parseBulkQuestions(bulkQuestions).length} câu hỏi
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-3">
             {questions.map((q, qi) => (
