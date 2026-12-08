@@ -34,10 +34,20 @@ export interface AckSlaState {
 
 type AckSlaInput = Pick<
   RequestListItem,
-  "source" | "status" | "createdAt" | "acknowledgedAt" | "isOutOfHours"
+  | "source"
+  | "status"
+  | "createdAt"
+  | "acknowledgedAt"
+  | "isOutOfHours"
+  | "backupNotifiedAt"
+  | "escalatedToSupervisorAt"
 >
 
-/** FR-53 / US32: mốc 3 phút (dự phòng) và 8 phút (quá hạn) kể từ khi tạo SOS. */
+/**
+ * FR-53 / US32: mốc 3 phút (dự phòng) và 8 phút (quá hạn) kể từ khi tạo SOS.
+ * Pha "đã chuyển dự phòng" / "quá hạn" lấy theo mốc BE đã thực hiện (backupNotifiedAt,
+ * escalatedToSupervisorAt), không suy từ đồng hồ: tránh báo đã leo thang khi BE chưa làm.
+ */
 export function getAckSla(req: AckSlaInput, now: number, cfg: SlaConfig): AckSlaState {
   const elapsedMs = Math.max(0, now - Date.parse(req.createdAt))
   const base = { elapsedMs, msToBackup: null, msToOverdue: null }
@@ -46,14 +56,13 @@ export function getAckSla(req: AckSlaInput, now: number, cfg: SlaConfig): AckSla
   if (req.acknowledgedAt) return { ...base, phase: "ACKNOWLEDGED" }
   if (req.isOutOfHours) return { ...base, phase: "OUT_OF_HOURS" }
 
-  const backupAt = cfg.backupEscalationMinutes * MINUTE
-  const overdueAt = cfg.overdueMinutes * MINUTE
+  const msToBackup = Math.max(0, cfg.backupEscalationMinutes * MINUTE - elapsedMs)
+  const msToOverdue = Math.max(0, cfg.overdueMinutes * MINUTE - elapsedMs)
 
-  if (req.status === "OVERDUE" || elapsedMs >= overdueAt) return { ...base, phase: "OVERDUE" }
-  if (elapsedMs >= backupAt) {
-    return { ...base, phase: "BACKUP_ESCALATED", msToOverdue: overdueAt - elapsedMs }
-  }
-  return { ...base, phase: "ON_TIME", msToBackup: backupAt - elapsedMs, msToOverdue: overdueAt - elapsedMs }
+  if (req.status === "OVERDUE" || req.escalatedToSupervisorAt) return { ...base, phase: "OVERDUE" }
+  // Qua mốc mà BE chưa ghi nhận (job quét mỗi ~20 giây) thì đếm ngược dừng ở 00:00, chưa đổi pha.
+  if (req.backupNotifiedAt) return { ...base, phase: "BACKUP_ESCALATED", msToOverdue }
+  return { ...base, phase: "ON_TIME", msToBackup, msToOverdue }
 }
 
 /** FR-38: FCM lỗi hoặc quá hạn phản hồi mà người nhận chưa xác nhận. */
