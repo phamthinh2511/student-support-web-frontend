@@ -157,7 +157,11 @@ export function AppHeader() {
           </Link>
 
           {user && (
-            <div className="flex items-center gap-2.5 border-l border-line pl-3">
+            <Link
+              href="/account"
+              aria-label={`Tài khoản của tôi: ${user.displayName}`}
+              className="flex items-center gap-2.5 rounded-md border-l border-line pl-3 transition-colors hover:text-primary"
+            >
               <span aria-hidden className="grid size-10 place-items-center rounded-full bg-secondary-soft text-sm font-semibold text-secondary-ink">
                 {initials(user.displayName)}
               </span>
@@ -167,8 +171,7 @@ export function AppHeader() {
                 </div>
                 <div className="text-xs text-muted-foreground">{ROLE_LABEL[user.role] ?? user.role}</div>
               </div>
-              <span className="sr-only xl:hidden">{user.displayName}</span>
-            </div>
+            </Link>
           )}
         </div>
       </div>

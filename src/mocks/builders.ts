@@ -97,6 +97,7 @@ function alertView(a: (typeof db.emergencyAlerts)[number]): EmergencyAlertView {
   return {
     ...a,
     recipientLabel: c ? `${c.relationship} - ${c.fullName}` : "Đầu mối hỗ trợ của trường",
+    contactPriority: c?.priority ?? null,
     authorizedByName: a.authorizedBy ? actorSummary(a.authorizedBy).displayName : null,
     isResponseOverdue: isAlertResponseOverdue(a, MOCK_NOW, db.systemConfig),
   }

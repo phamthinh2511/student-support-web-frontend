@@ -4,10 +4,10 @@ import Link from "next/link"
 import { PhoneCall } from "lucide-react"
 import { useMemo } from "react"
 import { CALL_RESULT_LABEL } from "@/lib/domain/labels"
-import { mockRecontactAppointments } from "@/mocks"
 import { useTicketQueueStore } from "@/stores"
 import { EmptyState, Panel, SkeletonRows } from "../panel"
 import { useWorkspaceReady } from "../workspace-providers"
+import { useTodayAppointmentsQuery } from "./use-today-appointments"
 
 type Entry = { key: string; href: string; name: string; code: string; reason: string }
 
@@ -16,6 +16,7 @@ const dateFmt = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-dig
 export function RecontactPanel() {
   const ready = useWorkspaceReady()
   const byId = useTicketQueueStore((s) => s.byId)
+  const appointments = useTodayAppointmentsQuery().data
 
   const entries = useMemo<Entry[]>(() => {
     if (!ready) return []
@@ -28,7 +29,8 @@ export function RecontactPanel() {
         code: r.requestCode,
         reason: r.lastCallResult ? `Cuộc gọi gần nhất: ${CALL_RESULT_LABEL[r.lastCallResult]}` : "Người nhận chưa phản hồi cảnh báo",
       }))
-    const fromAppointments = mockRecontactAppointments.map((a) => ({
+    // Cùng điều kiện với mục "Cần liên hệ lại" ở trang Lịch hẹn
+    const fromAppointments = (appointments ?? []).filter((a) => a.status === "NO_SHOW" && !a.recontacted).map((a) => ({
       key: `a${a.appointmentId}`,
       href: `/appointments?focus=${a.appointmentId}`,
       name: a.student.fullName,
@@ -36,7 +38,7 @@ export function RecontactPanel() {
       reason: `Vắng mặt buổi hẹn ngày ${dateFmt.format(new Date(a.startTime))}`,
     }))
     return [...fromRequests, ...fromAppointments]
-  }, [ready, byId])
+  }, [ready, byId, appointments])
 
   return (
     <Panel id="recontact" title="Cần liên hệ lại" icon={PhoneCall} iconClassName="bg-secondary-soft text-secondary-ink" action={{ href: "/tickets?tab=recontact", label: "Mở" }}>

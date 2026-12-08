@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useEffect } from "react"
 import { cn } from "@/lib/utils"
 import { clock, timeFmt } from "@/lib/format"
 import { REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
@@ -46,6 +46,11 @@ export function SosView() {
 
   const idParam = Number(params.get("id"))
   const selectedId = idParam > 0 ? idParam : (list[0]?.requestId ?? null)
+  // Chốt sự kiện mặc định vào URL: sau khi tiếp nhận / ghi cuộc gọi hàng đợi sắp lại,
+  // nếu chỉ dựa vào list[0] thì khung chi tiết sẽ nhảy sang sự kiện khác.
+  useEffect(() => {
+    if (!(idParam > 0) && selectedId !== null) set({ id: String(selectedId) })
+  }, [idParam, selectedId, set])
 
   return (
     <>

@@ -2,12 +2,13 @@
 
 import Link from "next/link"
 import { Eye } from "lucide-react"
+import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { cn } from "@/lib/utils"
-import { mockProfiles } from "@/mocks"
-import type { ProfileListItem, ProfileStatus } from "@/types"
+import { COUNSELOR_PROFILES_QUERY_KEY, supportProfilesApi, type CounselorProfileListItemDto } from "@/lib/api/support-profiles"
+import type { ProfileStatus } from "@/types"
 import { Chip, EmptyState, Panel, SkeletonRows } from "../panel"
-import { useWorkspaceReady } from "../workspace-providers"
+import { useCounselorReady } from "../workspace-providers"
 
 const LIMIT = 6
 
@@ -25,18 +26,22 @@ const localDate = (d: string) => {
 }
 
 export function ProfileRoster() {
-  const ready = useWorkspaceReady()
-  // Khi có API: useQuery(['profiles']). Hồ sơ đang mở lên trước, hạn theo dõi gần nhất lên đầu.
+  const ready = useCounselorReady()
+  // Cùng query với trang Hồ sơ được giao (tab "Tất cả", không lọc) nên dùng chung cache.
+  const list = useQuery({
+    enabled: ready,
+    queryKey: [...COUNSELOR_PROFILES_QUERY_KEY, undefined, ""],
+    queryFn: () => supportProfilesApi.list(),
+  })
+  // Hồ sơ đang mở lên trước, hạn theo dõi gần nhất lên đầu.
   const rows = useMemo(
     () =>
-      ready
-        ? [...mockProfiles].sort(
-            (a, b) =>
-              Number(a.status === "CLOSED") - Number(b.status === "CLOSED") ||
-              (a.nextFollowUpDate ?? "9999").localeCompare(b.nextFollowUpDate ?? "9999"),
-          )
-        : [],
-    [ready],
+      [...(list.data ?? [])].sort(
+        (a, b) =>
+          Number(a.status === "CLOSED") - Number(b.status === "CLOSED") ||
+          (a.nextFollowUpDate ?? "9999").localeCompare(b.nextFollowUpDate ?? "9999"),
+      ),
+    [list.data],
   )
 
   return (
@@ -46,8 +51,10 @@ export function ProfileRoster() {
       description="Hồ sơ bạn phụ trách, sắp theo hạn theo dõi tiếp"
       action={{ href: "/profiles", label: "Xem tất cả" }}
     >
-      {!ready ? (
+      {list.isPending ? (
         <SkeletonRows rows={4} className="h-11" />
+      ) : list.isError ? (
+        <EmptyState title="Không tải được danh sách hồ sơ." />
       ) : rows.length === 0 ? (
         <EmptyState title="Bạn chưa phụ trách hồ sơ nào." />
       ) : (
@@ -60,7 +67,7 @@ export function ProfileRoster() {
                   <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Họ và tên</th>
                   <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Khoa</th>
                   <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Tóm tắt</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap text-center">Sự kiện mở</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap text-center">Cần liên hệ lại</th>
                   <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Theo dõi tiếp</th>
                   <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Trạng thái</th>
                   <th scope="col" className="px-2 py-2.5 text-center">
@@ -84,7 +91,7 @@ export function ProfileRoster() {
   )
 }
 
-function RosterRow({ profile: p }: { profile: ProfileListItem }) {
+function RosterRow({ profile: p }: { profile: CounselorProfileListItemDto }) {
   const status = STATUS[p.status]
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -94,14 +101,14 @@ function RosterRow({ profile: p }: { profile: ProfileListItem }) {
   return (
     <tr className="transition-colors hover:bg-surface-low/60">
       <td className="px-3 py-3 font-medium text-muted-foreground tabular-nums" translate="no">
-        {p.student.studentCode}
+        {p.studentCode}
       </td>
-      <td className="max-w-40 truncate px-3 py-3 font-semibold">{p.student.fullName}</td>
-      <td className="max-w-40 truncate px-3 py-3 text-muted-foreground">{p.student.faculty ?? "Chưa cập nhật"}</td>
+      <td className="max-w-40 truncate px-3 py-3 font-semibold">{p.fullName}</td>
+      <td className="max-w-40 truncate px-3 py-3 text-muted-foreground">{p.faculty ?? "Chưa cập nhật"}</td>
       <td className="min-w-56 max-w-72 px-3 py-3">
         <span className="line-clamp-2">{p.summary ?? "Chưa có tóm tắt"}</span>
       </td>
-      <td className="px-3 py-3 text-center font-semibold tabular-nums">{p.openRequestCount}</td>
+      <td className="px-3 py-3 text-center">{p.needsRecontact ? <Chip className="bg-secondary-soft text-secondary-ink">Cần gọi lại</Chip> : "—"}</td>
       <td className="px-3 py-3 whitespace-nowrap">
         {followUp ? (
           <span className={cn("tabular-nums", followUpLate && "font-semibold text-sos-ink")}>
@@ -118,7 +125,7 @@ function RosterRow({ profile: p }: { profile: ProfileListItem }) {
       <td className="px-2 py-2 text-center">
         <Link
           href={`/profiles?id=${p.profileId}`}
-          aria-label={`Xem hồ sơ ${p.student.fullName}`}
+          aria-label={`Xem hồ sơ ${p.fullName}`}
           className="inline-grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-primary-soft hover:text-primary"
         >
           <Eye aria-hidden className="size-[18px]" />

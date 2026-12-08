@@ -144,6 +144,8 @@ export interface CallLogView extends CallLog {
 export interface EmergencyAlertView extends EmergencyAlert {
   /** "Mẹ - Nguyễn Thị A" hoặc "Đầu mối Phòng CTSV". */
   recipientLabel: string
+  /** Ưu tiên người liên hệ lúc gửi (1 = chính); null với đầu mối trường. */
+  contactPriority: number | null
   authorizedByName: string | null
   /** Hết thời hạn phản hồi mà chưa có recipientAck (FR-38). */
   isResponseOverdue: boolean

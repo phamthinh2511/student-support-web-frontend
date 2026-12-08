@@ -9,6 +9,7 @@ import {
   supportRequestsApi,
   type CounselorSupportRequestDto,
 } from "@/lib/api/support-requests"
+import { COUNSELOR_PROFILES_QUERY_KEY, supportProfilesApi } from "@/lib/api/support-profiles"
 import { ISSUE_GROUP_LABEL } from "@/lib/domain/labels"
 import { dateTimeFmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -331,6 +332,16 @@ function RequestDetailCard({
     },
   })
 
+  // B2: tạo hồ sơ hỗ trợ từ yêu cầu đã tiếp nhận, BE tự liên kết yêu cầu vào hồ sơ mới.
+  const createProfile = useMutation<unknown, ApiError, { studentId: number; requestId: number }>({
+    mutationFn: ({ studentId, requestId }) => supportProfilesApi.create({ studentId, linkRequestId: requestId }),
+    onSuccess: (_, { requestId }) => {
+      void qc.invalidateQueries({ queryKey: ["counselor-support-request", requestId] })
+      void qc.invalidateQueries({ queryKey: COUNSELOR_REQUESTS_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: COUNSELOR_PROFILES_QUERY_KEY })
+    },
+  })
+
   if (!detail.data) return <SkeletonRows rows={3} className="h-32 rounded-xl" />
 
   const r = detail.data
@@ -428,6 +439,8 @@ function RequestDetailCard({
         <div aria-live="polite" className="empty:hidden">
           {ack.error ? (
             <Notice tone="error">{ack.error.message}</Notice>
+          ) : createProfile.error ? (
+            <Notice tone="error">{createProfile.error.message}</Notice>
           ) : (
             claimedMessage && <Notice tone="success">{claimedMessage}</Notice>
           )}
@@ -483,9 +496,22 @@ function RequestDetailCard({
                     Xem trong Tôi đã tiếp nhận
                   </button>
                 )}
-                <Link href="/profiles" className={buttonClass.quiet}>
-                  Mở danh sách hồ sơ hỗ trợ
-                </Link>
+                {r.profileId !== null ? (
+                  <Link href={`/profiles?id=${r.profileId}`} className={buttonClass.quiet}>
+                    Mở hồ sơ hỗ trợ
+                  </Link>
+                ) : (
+                  r.status !== "CLOSED" && (
+                    <button
+                      type="button"
+                      onClick={() => createProfile.mutate({ studentId: r.student.studentId, requestId: r.requestId })}
+                      disabled={createProfile.isPending}
+                      className={buttonClass.quiet}
+                    >
+                      {createProfile.isPending ? "Đang tạo hồ sơ…" : "Tạo hồ sơ hỗ trợ"}
+                    </button>
+                  )
+                )}
                 <Link href="/surveys?tab=results" className={buttonClass.quiet}>
                   Xem kết quả khảo sát
                 </Link>

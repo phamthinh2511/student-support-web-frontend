@@ -304,6 +304,7 @@ function toDetail(r: BackendCounselorSosResponse): RequestDetail {
       recipientAck: a.recipientAck,
       canHelp: a.canHelp,
       recipientLabel: a.recipientLabel,
+      contactPriority: a.priority,
       authorizedByName: null,
       isResponseOverdue: false,
       createdBy: 0,

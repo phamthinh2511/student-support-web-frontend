@@ -190,7 +190,7 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-semibold text-primary tabular-nums">
-                      {r.score !== null ? `${r.score} / ${r.maxScore ?? "?"} đ` : "Chưa tính điểm"}
+                      {r.score != null ? `${r.score} / ${r.maxScore ?? "?"} đ` : "Chưa tính điểm"}
                     </span>
                     <LevelBadge level={r.level} status={r.status} />
                   </div>
@@ -265,7 +265,7 @@ function ResultDetailPane({
           <div>
             <p className="text-xs font-medium text-muted-foreground">Tổng điểm ghi nhận</p>
             <p className="mt-0.5 text-2xl font-semibold text-foreground tabular-nums">
-              {result.score !== null ? (
+              {result.score != null ? (
                 <>
                   {result.score} <span className="text-sm font-normal text-muted-foreground">/ {result.maxScore ?? "?"} điểm</span>
                 </>
@@ -372,7 +372,7 @@ function ResultDetailPane({
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-primary tabular-nums">
-                        {h.score !== null ? `${h.score}/${h.maxScore ?? "?"} đ` : "Chưa tính điểm"}
+                        {h.score != null ? `${h.score}/${h.maxScore ?? "?"} đ` : "Chưa tính điểm"}
                       </span>
                       <ResultStatusChip status={h.status} />
                     </div>

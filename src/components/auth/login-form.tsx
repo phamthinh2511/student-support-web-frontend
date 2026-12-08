@@ -50,6 +50,8 @@ export function LoginForm() {
     setPending(true)
     try {
       const user = await signIn({ username, password })
+      // Next giữ trang cũ ẩn trong DOM (cacheComponents): không để mật khẩu nằm lại trong ô nhập
+      if (passwordRef.current) passwordRef.current.value = ""
       router.replace(safeNext(new URLSearchParams(window.location.search).get("next"), user.role))
     } catch (err) {
       const apiError = err as ApiError

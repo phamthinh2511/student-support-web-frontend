@@ -406,8 +406,8 @@ function responseOf(a: EmergencyAlertView): { text: string; tone: string } {
 function AlertsTable({ request, canSend }: { request: RequestDetail; canSend: boolean }) {
   const priorityOf = (a: EmergencyAlertView) => {
     if (a.recipientType === "SCHOOL_FOCAL_POINT") return a.sharingBasis === "EXCEPTION" ? "Trường · ngoại lệ" : "Đầu mối trường"
-    const c = request.student.contacts.find((x) => x.contactId === a.contactId)
-    return c?.priority === 1 ? "Chính" : "Dự phòng"
+    const priority = a.contactPriority ?? request.student.contacts.find((x) => x.contactId === a.contactId)?.priority
+    return priority === 1 ? "Chính" : priority === 2 ? "Dự phòng" : "Người liên hệ"
   }
 
   return (
