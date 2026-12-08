@@ -371,7 +371,7 @@ function ProfileDetailCard({ id }: { id: ID }) {
           </form>
         ) : (
           <p className="mt-1 text-[13px] text-foreground leading-relaxed">
-            {p.summary ? p.summary : <span className="italic text-muted-foreground">Chưa có tóm tắt quá trình. Bấm "Chỉnh sửa" để thêm ghi chú.</span>}
+            {p.summary ? p.summary : <span className="italic text-muted-foreground">Chưa có tóm tắt quá trình. Bấm &ldquo;Chỉnh sửa&rdquo; để thêm ghi chú.</span>}
           </p>
         )}
       </div>
