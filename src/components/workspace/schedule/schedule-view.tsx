@@ -301,7 +301,7 @@ export function ScheduleView() {
   )
 }
 
-const cellBase = "flex h-9 w-full items-center truncate rounded-md px-2 text-left text-[11px] leading-tight font-medium"
+const cellBase = "flex min-h-9 w-full flex-col justify-center rounded-md px-2 py-1 text-left text-[11px] leading-tight font-medium"
 
 function Cell({
   day,
@@ -336,30 +336,46 @@ function Cell({
         {cellSlots.map((slot) => {
           const at = new Date(slot.startTime).getMinutes() !== 0 ? `${hhmm(slot.startTime)} · ` : ""
           const slotPast = Date.parse(slot.endTime) <= now
+          const loc = slot.location?.trim() || null
           if (slot.booking) {
             const b = slot.booking
             const meta = BOOKING_STYLE[b.status]
             const href = b.status === "COMPLETED" ? `/appointments/${b.appointmentId}/session` : meta.href
             return (
-              <Link key={slot.availabilityId} href={href} title={`${b.studentName} · ${meta.label}`} className={cn(cellBase, meta.tone, "transition-colors")}>
-                {at}
-                <span translate="no">{b.studentName}</span>&nbsp;· {meta.label}
+              <Link
+                key={slot.availabilityId}
+                href={href}
+                title={loc ? `${b.studentName} · ${meta.label} · ${loc}` : `${b.studentName} · ${meta.label}`}
+                className={cn(cellBase, meta.tone, "transition-colors")}
+              >
+                <span className="w-full truncate">
+                  {at}
+                  <span translate="no">{b.studentName}</span>&nbsp;· {meta.label}
+                </span>
+                {loc && <span className="w-full truncate text-[10px] font-normal opacity-85">{loc}</span>}
               </Link>
             )
           }
           return slotPast ? (
-            <span key={slot.availabilityId} className={cn(cellBase, "bg-primary-soft/50 text-muted-foreground")}>
-              {at}Trống (đã qua)
+            <span
+              key={slot.availabilityId}
+              title={loc ? `Trống (đã qua) · ${loc}` : undefined}
+              className={cn(cellBase, "bg-primary-soft/50 text-muted-foreground")}
+            >
+              <span className="w-full truncate">{at}Trống (đã qua)</span>
+              {loc && <span className="w-full truncate text-[10px] font-normal opacity-80">{loc}</span>}
             </span>
           ) : (
             <button
               key={slot.availabilityId}
               type="button"
               onClick={() => onRemove(slot)}
-              aria-label={`Suất trống ${dayLabel(day)} ${hhmm(slot.startTime)}, bấm để xóa`}
+              title={loc ? `Suất trống · ${loc}` : undefined}
+              aria-label={`Suất trống ${dayLabel(day)} ${hhmm(slot.startTime)}${loc ? ` tại ${loc}` : ""}, bấm để xóa`}
               className={cn(cellBase, "bg-primary-soft font-semibold text-accent-foreground transition-colors hover:ring-1 hover:ring-primary")}
             >
-              {at}Trống
+              <span className="w-full truncate">{at}Trống</span>
+              {loc && <span className="w-full truncate text-[10px] font-normal opacity-85">{loc}</span>}
             </button>
           )
         })}

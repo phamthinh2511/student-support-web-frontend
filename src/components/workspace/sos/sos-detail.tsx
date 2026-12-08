@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Phone } from "lucide-react"
+import { ExternalLink, MapPin, Phone } from "lucide-react"
 import { useRef, useState } from "react"
 import { CALL_RESULT_LABEL, REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
 import { CLOSE_BLOCKER_LABEL, getAckSla, getCloseBlockers } from "@/lib/domain/sla"
@@ -290,6 +290,26 @@ function StudentCard({ request }: { request: RequestDetail }) {
         </p>
         {request.contactPhone && request.contactPhone !== s.phoneNumber && (
           <p className="mt-1 text-xs font-medium text-secondary-ink">Sinh viên cung cấp số khác: {request.contactPhone}</p>
+        )}
+        {request.latitude != null && request.longitude != null && (
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-low px-3 py-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+              <MapPin aria-hidden className="size-3.5 shrink-0 text-sos" />
+              <span>Vị trí khẩn cấp (GPS):</span>
+              <span className="font-medium text-foreground tabular-nums" translate="no">
+                {request.latitude}, {request.longitude}
+              </span>
+            </span>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${request.latitude},${request.longitude}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+            >
+              Xem trên bản đồ
+              <ExternalLink aria-hidden className="size-3" />
+            </a>
+          </div>
         )}
       </div>
       {phone ? (

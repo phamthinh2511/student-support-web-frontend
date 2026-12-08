@@ -196,6 +196,7 @@ export const counselorAppointmentsApi = {
           availabilityId: slot.availabilityId,
           startTime: slot.startTime,
           endTime: slot.endTime,
+          location: slot.location,
           booking: booking
             ? {
                 appointmentId: booking.appointmentId,

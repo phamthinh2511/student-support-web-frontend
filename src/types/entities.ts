@@ -285,6 +285,8 @@ export interface SupportRequest extends Timestamps, SoftDelete {
   issueGroup: IssueGroup | null
   description: string | null
   contactPhone: string | null
+  latitude?: number | null
+  longitude?: number | null
   isOutOfHours: boolean
   severityLevel: SeverityLevel | null
   severityDecidedBy: ID | null
