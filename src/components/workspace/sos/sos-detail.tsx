@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Phone } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { CALL_RESULT_LABEL, REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
 import { CLOSE_BLOCKER_LABEL, getAckSla, getCloseBlockers } from "@/lib/domain/sla"
 import { clock, dateTimeFmt, timeFmt } from "@/lib/format"
@@ -39,6 +39,18 @@ const ACTION_LABEL: Record<string, string> = {
 
 type Dialog = "handover" | "false" | "close" | null
 
+/** Giữ lại lịch sử (cuộc gọi, thao tác, cảnh báo) đang cache nếu response mutation trả về withHistory=false. */
+function mergeMutationDetail(prev: RequestDetail | undefined, next: RequestDetail): RequestDetail {
+  if (!prev) return next
+  return {
+    ...next,
+    callLogs: next.callLogs.length > 0 ? next.callLogs : prev.callLogs,
+    actions: next.actions.length > 0 ? next.actions : prev.actions,
+    alerts: next.alerts.length > 0 ? next.alerts : prev.alerts,
+    updates: next.updates.length > 0 ? next.updates : prev.updates,
+  }
+}
+
 /** Đồng bộ kết quả thao tác về hàng đợi (sidebar, danh sách) và chi tiết. */
 function useRequestMutation<T>(
   id: ID,
@@ -51,7 +63,8 @@ function useRequestMutation<T>(
     onSuccess: (res) => {
       if ("listItem" in res) {
         useTicketQueueStore.getState().upsert(res.listItem)
-        qc.setQueryData(counselorSosDetailQueryKey(id), res.detail)
+        qc.setQueryData<RequestDetail>(counselorSosDetailQueryKey(id), (prev) => mergeMutationDetail(prev, res.detail))
+        void qc.invalidateQueries({ queryKey: counselorSosDetailQueryKey(id) })
         void qc.invalidateQueries({ queryKey: COUNSELOR_SOS_QUEUE_QUERY_KEY })
       } else {
         useTicketQueueStore.getState().upsert(res)
@@ -67,10 +80,19 @@ export function SosDetail({ id }: { id: ID }) {
   const me = useAuthStore(selectCounselorId)
   const user = useAuthStore(selectUser)
   const qc = useQueryClient()
+  const hasAuditedRef = useRef<ID | null>(null)
   const query = useQuery({
     enabled: ready,
     queryKey: USE_BACKEND ? counselorSosDetailQueryKey(id) : ["request", id],
-    queryFn: () => (USE_BACKEND ? counselorSosApi.getDetail(id) : mockCounselorApi.getRequest(id)),
+    queryFn: async () => {
+      if (!USE_BACKEND) return mockCounselorApi.getRequest(id)
+      const audit = hasAuditedRef.current !== id
+      const detail = await counselorSosApi.getDetail(id, audit)
+      hasAuditedRef.current = id
+      return detail
+    },
+    refetchInterval: USE_BACKEND ? 4000 : false,
+    refetchIntervalInBackground: USE_BACKEND,
   })
   const [dialog, setDialog] = useState<Dialog>(null)
   const [flash, setFlash] = useState<string | null>(null)
@@ -80,8 +102,9 @@ export function SosDetail({ id }: { id: ID }) {
     mutationFn: () => counselorSosApi.acknowledge(id),
     onMutate: () => useTicketQueueStore.getState().beginAcknowledge(id, { counselorId: me ?? 0, fullName: user?.displayName ?? "" }),
     onSuccess: ({ listItem, detail }) => {
-      qc.setQueryData(counselorSosDetailQueryKey(id), detail)
+      qc.setQueryData<RequestDetail>(counselorSosDetailQueryKey(id), (prev) => mergeMutationDetail(prev, detail))
       useTicketQueueStore.getState().finishAcknowledge(id, listItem)
+      void qc.invalidateQueries({ queryKey: counselorSosDetailQueryKey(id) })
       void qc.invalidateQueries({ queryKey: COUNSELOR_SOS_QUEUE_QUERY_KEY })
       setFlash("Đã tiếp nhận. Gọi sinh viên ngay và ghi lại kết quả.")
     },
