@@ -200,6 +200,8 @@ function toDetail(r: BackendCounselorSosResponse): RequestDetail {
     issueGroup: null,
     description: null,
     contactPhone: r.contactPhone,
+    latitude: r.latitude,
+    longitude: r.longitude,
     isOutOfHours: Boolean(r.outOfHours),
     severityLevel: "EMERGENCY",
     severityDecidedBy: null,
