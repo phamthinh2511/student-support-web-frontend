@@ -96,6 +96,7 @@ export interface WeekSlotView {
   availabilityId: ID
   startTime: string
   endTime: string
+  location?: string | null
   /** Lịch hẹn đang giữ suất (PENDING/CONFIRMED/RESCHEDULE_REQUESTED). */
   booking: { appointmentId: ID; status: AppointmentStatus; studentName: string } | null
 }
