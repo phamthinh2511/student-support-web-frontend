@@ -598,6 +598,7 @@ function FalseSosDialog({ request, onClose, onDone }: DialogProps) {
 
 function CloseDialog({ request, me, onClose, onDone }: DialogProps & { me: ID | null }) {
   const [note, setNote] = useState("")
+  const [noteError, setNoteError] = useState<string | undefined>()
   const blockers = getCloseBlockers(request, { resolutionNote: note }, me).filter((b) => b !== "MISSING_RESOLUTION")
   const save = useRequestMutation(
     request.requestId,
@@ -618,8 +619,8 @@ function CloseDialog({ request, me, onClose, onDone }: DialogProps & { me: ID | 
       description="Sau khi kết thúc, sự kiện chuyển sang mục “Đã kết thúc” và không nhận thêm thao tác."
       confirmLabel="Kết thúc"
       pending={save.isPending}
-      confirmDisabled={blockers.length > 0 || !note.trim()}
-      onConfirm={() => save.mutate(undefined)}
+      confirmDisabled={blockers.length > 0}
+      onConfirm={() => (note.trim() ? save.mutate(undefined) : setNoteError(CLOSE_BLOCKER_LABEL.MISSING_RESOLUTION))}
       onClose={onClose}
     >
       {blockers.length > 0 && (
@@ -629,11 +630,14 @@ function CloseDialog({ request, me, onClose, onDone }: DialogProps & { me: ID | 
           ))}
         </ul>
       )}
-      <Field id="close-note" label="Kết quả xử lý" hint="Hoặc ghi rõ đã bàn giao cho đơn vị/người nào.">
+      <Field id="close-note" label="Kết quả xử lý" error={noteError} hint="Hoặc ghi rõ đã bàn giao cho đơn vị/người nào.">
         <textarea
-          {...describedBy("close-note", undefined, "x")}
+          {...describedBy("close-note", noteError, "x")}
           value={note}
-          onChange={(e) => setNote(e.target.value)}
+          onChange={(e) => {
+            setNote(e.target.value)
+            setNoteError(undefined)
+          }}
           autoFocus
           className={textareaClass}
         />

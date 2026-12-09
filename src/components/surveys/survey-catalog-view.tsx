@@ -36,7 +36,7 @@ export function SurveyCatalogView({
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [confirmApprove, setConfirmApprove] = useState<SurveyDto | null>(null)
-  const [activateOnApprove, setActivateOnApprove] = useState(true)
+  const [activateOnApprove, setActivateOnApprove] = useState(false)
   const [confirmActivate, setConfirmActivate] = useState<SurveyDto | null>(null)
   const [notice, setNotice] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null)
 
@@ -302,7 +302,7 @@ export function SurveyCatalogView({
                       <button
                         type="button"
                         onClick={() => {
-                          setActivateOnApprove(true)
+                          setActivateOnApprove(false)
                           setConfirmApprove(selected)
                         }}
                         className={buttonClass.primary}
