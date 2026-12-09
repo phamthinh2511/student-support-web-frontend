@@ -156,7 +156,7 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
         </Notice>
       ) : results.length === 0 ? (
         <EmptyState
-          title="Chưa có phiếu kết quả khảo sát nào khớp bộ lọc. Khi sinh viên nộp bài trên ứng dụng Android, kết quả sẽ xuất hiện tại đây."
+          title="Chưa có phiếu kết quả khảo sát nào khớp bộ lọc. Bạn chỉ xem được kết quả của sinh viên có hồ sơ hỗ trợ được phân công cho bạn."
         />
       ) : (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">

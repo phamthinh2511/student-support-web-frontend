@@ -115,6 +115,7 @@ export const LOG_ACTION_LABEL: Record<string, string> = {
   SURVEY_APPROVE: "Phê duyệt khảo sát",
   SURVEY_ACTIVATE: "Kích hoạt phiên bản",
   SURVEY_SUBMIT: "Nộp khảo sát",
+  SURVEY_RESULT_VIEW: "Xem kết quả khảo sát sinh viên",
   ACKNOWLEDGE_SUPPORT_REQUEST: "Tiếp nhận yêu cầu hỗ trợ",
   SYSTEM_EXPIRE_APPOINTMENT: "Tự động hết hạn lịch hẹn",
   // Mã thao tác BE đang ghi (System_Logs.Action)
