@@ -335,8 +335,8 @@ export const counselorSosApi = {
     return { listItem: toListItem(res), detail: toDetail(res) }
   },
 
-  async handoverCandidates(): Promise<CounselorSummary[]> {
-    return request<CounselorSummary[]>("/counselor/sos/handover-candidates")
+  async handoverCandidates(): Promise<Array<CounselorSummary & { specialization?: string | null }>> {
+    return request<Array<CounselorSummary & { specialization?: string | null }>>("/counselor/sos/handover-candidates")
   },
 
   async logStudentCall(id: ID, body: { result: CallResult; note?: string }): Promise<{ listItem: RequestListItem; detail: RequestDetail }> {

@@ -530,7 +530,8 @@ function HandoverDialog({ request, onClose, onDone }: DialogProps) {
         <select id="handover-to" value={target ?? ""} onChange={(e) => setTo(Number(e.target.value))} className={selectClass}>
           {others.map((c) => (
             <option key={c.counselorId} value={c.counselorId}>
-              {c.fullName}
+              {/* Kèm chuyên môn để phân biệt chuyên viên trùng tên */}
+              {"specialization" in c && c.specialization ? `${c.fullName} · ${c.specialization}` : c.fullName}
             </option>
           ))}
         </select>
