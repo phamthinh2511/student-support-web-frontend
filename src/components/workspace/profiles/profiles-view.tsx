@@ -413,8 +413,12 @@ function ProfileDetailCard({ id }: { id: ID }) {
               Ghi phiếu tham vấn
             </Link>
           ) : (
-            <Link href="/appointments" className={buttonClass.primary} title="Xem danh sách lịch hẹn">
-              Đặt lịch hẹn tham vấn
+            <Link
+              href="/appointments"
+              className={buttonClass.primary}
+              title="Sinh viên đặt lịch trên ứng dụng; chuyên viên xác nhận tại trang Lịch hẹn"
+            >
+              Xem lịch hẹn
             </Link>
           )}
           <Link href={`/alerts/new?student=${p.student.studentId}&profile=${p.profileId}`} className={buttonClass.quiet}>
