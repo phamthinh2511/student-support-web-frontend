@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft } from "lucide-react"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { dateTimeFmt, hhmm, slotLabel, toISODate, toLocalDateTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
@@ -58,6 +58,7 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
   const formRef = useRef<HTMLFormElement>(null)
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({})
   const [followUpPlan, setFollowUpPlan] = useState("")
+  const [dirty, setDirty] = useState(false)
   const { appointment: a, session, canEdit } = ws
   const latest = session?.latest
   const date = toISODate(new Date(a.startTime))
@@ -65,6 +66,7 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
   const save = useMutation<SessionWorkspace, ApiError, SaveSessionPayload>({
     mutationFn: (req) => counselorAppointmentsApi.saveSession(a.appointmentId, req),
     onSuccess: (next) => {
+      setDirty(false)
       setErrors({})
       setFollowUpPlan("")
       qc.setQueryData(COUNSELOR_SESSION_QUERY_KEY(a.appointmentId), next)
@@ -84,6 +86,14 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
       if (first) formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus()
     },
   })
+
+  // Cảnh báo khi rời trang mà chưa lưu ghi chú phiên tham vấn.
+  useEffect(() => {
+    if (!canEdit || !dirty || save.isPending) return
+    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener("beforeunload", onBeforeUnload)
+    return () => window.removeEventListener("beforeunload", onBeforeUnload)
+  }, [canEdit, dirty, save.isPending])
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -124,7 +134,7 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
           </div>
         )}
 
-        <form ref={formRef} noValidate onSubmit={onSubmit} className="space-y-5">
+        <form ref={formRef} noValidate onSubmit={onSubmit} onChange={() => { if (canEdit) setDirty(true) }} className="space-y-5">
           <fieldset disabled={!canEdit} className="space-y-5">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field id="s-start" label="Bắt đầu">

@@ -205,6 +205,33 @@ export function CreateSurveyDialog({
     },
   })
 
+  const isDirty = useMemo(() => {
+    if (!open || create.isPending) return false
+    return (
+      title.trim() !== "" ||
+      source.trim() !== "" ||
+      version.trim() !== "v1.0" ||
+      bulkQuestions.trim() !== "" ||
+      questions.length > 1 ||
+      questions.some((q) => q.content.trim() !== "") ||
+      thresholds.length !== 2 ||
+      thresholds.some(
+        (t) =>
+          t.level.trim() !== "" ||
+          t.description.trim() !== "" ||
+          t.recommendation.trim() !== "",
+      )
+    )
+  }, [open, create.isPending, title, source, version, bulkQuestions, questions, thresholds])
+
+  // Cảnh báo khi đóng/tải lại tab lúc đang nhập dở bộ khảo sát.
+  useEffect(() => {
+    if (!isDirty) return
+    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener("beforeunload", onBeforeUnload)
+    return () => window.removeEventListener("beforeunload", onBeforeUnload)
+  }, [isDirty])
+
   function updateQuestion(qKey: string, patch: Partial<DraftQuestion>) {
     setQuestions((prev) => prev.map((q) => (q.key === qKey ? { ...q, ...patch } : q)))
   }
