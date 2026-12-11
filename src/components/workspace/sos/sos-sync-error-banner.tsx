@@ -1,0 +1,67 @@
+"use client"
+
+import { useQueryClient } from "@tanstack/react-query"
+import { RefreshCw, WifiOff } from "lucide-react"
+import { useState } from "react"
+import { COUNSELOR_SOS_QUEUE_QUERY_KEY, USE_BACKEND } from "@/lib/api/counselor-sos"
+import { useTicketQueueStore } from "@/stores"
+import { buttonClass } from "@/components/common/ui"
+
+const syncTimeFmt = new Intl.DateTimeFormat("vi-VN", {
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+})
+
+export function SosSyncErrorBanner() {
+  const queryClient = useQueryClient()
+  const realtime = useTicketQueueStore((s) => s.realtime)
+  const lastSyncedAt = useTicketQueueStore((s) => s.lastSyncedAt)
+  const [retrying, setRetrying] = useState(false)
+
+  if (!USE_BACKEND || realtime !== "reconnecting") return null
+
+  async function handleRetry() {
+    setRetrying(true)
+    try {
+      await queryClient.refetchQueries({ queryKey: COUNSELOR_SOS_QUEUE_QUERY_KEY })
+    } finally {
+      setRetrying(false)
+    }
+  }
+
+  return (
+    <div
+      role="alert"
+      aria-live="assertive"
+      className="border-b border-sos/30 bg-sos-soft px-4 py-2.5 text-sos-ink print:hidden md:px-6"
+    >
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sos/15 text-sos-ink">
+            <WifiOff aria-hidden className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">
+              Mất kết nối đồng bộ hàng đợi SOS — dữ liệu hiển thị có thể đã cũ. Hệ thống đang tự động thử kết nối lại…
+            </p>
+            {lastSyncedAt !== null && (
+              <p className="text-xs font-medium tabular-nums">
+                Đồng bộ gần nhất lúc {syncTimeFmt.format(new Date(lastSyncedAt))}
+              </p>
+            )}
+          </div>
+        </div>
+        <button
+          type="button"
+          disabled={retrying}
+          onClick={() => void handleRetry()}
+          className={`${buttonClass.rowQuiet} shrink-0 border-sos/30 bg-card text-sos-ink hover:bg-card/90`}
+        >
+          <RefreshCw aria-hidden className={`mr-1.5 size-3.5 ${retrying ? "animate-spin" : ""}`} />
+          {retrying ? "Đang thử lại…" : "Thử kết nối lại"}
+        </button>
+      </div>
+    </div>
+  )
+}
