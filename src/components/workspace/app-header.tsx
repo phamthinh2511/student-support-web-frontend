@@ -149,7 +149,7 @@ export function AppHeader() {
             {unread > 0 && (
               <span
                 aria-hidden
-                className="absolute top-1 right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-sos px-1 text-[10px] font-semibold text-white tabular-nums"
+                className="absolute top-1 right-1 grid h-5 min-w-5 place-items-center rounded-full bg-sos px-1 text-xs font-semibold text-white tabular-nums"
               >
                 {unread}
               </span>

@@ -48,7 +48,7 @@ export default function LoginPage() {
               sizes="(min-width: 1024px) 32rem, 100vw"
               className="aspect-4/3 w-full rounded-xl object-cover"
             />
-            <figcaption className="absolute bottom-5 left-5 rounded-full bg-card/90 px-3.5 py-1.5 text-[11px] leading-4 font-medium tracking-[0.02em] shadow-card backdrop-blur-md">
+            <figcaption className="absolute bottom-5 left-5 rounded-full bg-card/90 px-3.5 py-1.5 text-xs leading-4 font-medium tracking-[0.02em] shadow-card backdrop-blur-md">
               Không gian an toàn, lắng nghe không phán xét
             </figcaption>
           </figure>
@@ -79,7 +79,7 @@ export default function LoginPage() {
             <span className="mb-3 grid size-16 place-items-center rounded-full bg-surface-low text-primary shadow-card">
               <HeartHandshake aria-hidden className="size-8" />
             </span>
-            <span className="text-[11px] leading-4 font-semibold tracking-widest text-primary uppercase">Cổng chuyên viên</span>
+            <span className="text-xs leading-4 font-semibold tracking-widest text-primary uppercase">Cổng chuyên viên</span>
             <h1 id="login-title" className="mt-1 text-2xl leading-8 font-semibold">
               Đăng nhập hệ thống
             </h1>
@@ -89,7 +89,7 @@ export default function LoginPage() {
           <LoginForm />
 
           <div className="mt-8 space-y-1 rounded-md bg-surface-low p-3 text-center">
-            <p className="text-[11px] leading-4 font-medium">Cần cấp quyền truy cập hoặc tài khoản mới?</p>
+            <p className="text-xs leading-4 font-medium">Cần cấp quyền truy cập hoặc tài khoản mới?</p>
             <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
               <Info aria-hidden className="size-4 shrink-0 text-primary" />
               Liên hệ quản trị viên hệ thống của Phòng Công tác Sinh viên.

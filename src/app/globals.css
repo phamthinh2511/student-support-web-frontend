@@ -80,8 +80,8 @@
   --surface-container: #e7eeff;
   --surface-high: #dee8ff;
   --ink: #121c2c;
-  --line: #e2e8f0;
-  --outline: #6e7978;
+  --line: #cbd5e1;
+  --outline: #596463;
   --outline-variant: #bdc9c8;
   --primary-hover: #0a8280;
   --primary-soft: #e3f5f4;
@@ -107,7 +107,7 @@
   --accent-foreground: #00504e;
   --destructive: var(--sos);
   --border: var(--line);
-  --input: #cbd5e0;
+  --input: #7c8b9e;
   --ring: #006766;
   --radius: 0.75rem;
 }

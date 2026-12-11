@@ -242,7 +242,7 @@ export function ShiftsView() {
                       <tr key={iso} className={cn(iso === todayISO && "bg-primary-soft/40")}>
                         <th scope="row" className="px-4 py-3 align-top font-semibold whitespace-nowrap first-letter:uppercase">
                           {dayFmt.format(d)}
-                          {iso === todayISO && <span className="block text-[11px] font-medium text-primary">Hôm nay</span>}
+                          {iso === todayISO && <span className="block text-xs font-medium text-primary">Hôm nay</span>}
                         </th>
                         <td className="px-4 py-3 align-top">
                           {list.length > 0 ? (

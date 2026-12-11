@@ -593,7 +593,7 @@ export function CreateSurveyDialog({
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Từ điểm</label>
+                    <label className="mb-1 block text-xs font-medium text-muted-foreground">Từ điểm</label>
                     <input
                       type="number"
                       min={0}
@@ -603,7 +603,7 @@ export function CreateSurveyDialog({
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Đến điểm</label>
+                    <label className="mb-1 block text-xs font-medium text-muted-foreground">Đến điểm</label>
                     <input
                       type="number"
                       min={0}
@@ -613,7 +613,7 @@ export function CreateSurveyDialog({
                     />
                   </div>
                   <div className="sm:col-span-4">
-                    <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Mức độ *</label>
+                    <label className="mb-1 block text-xs font-medium text-muted-foreground">Mức độ *</label>
                     <input
                       value={th.level}
                       onChange={(e) => updateThreshold(th.key, { level: e.target.value })}
@@ -622,7 +622,7 @@ export function CreateSurveyDialog({
                     />
                   </div>
                   <div className="sm:col-span-4">
-                    <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Mô tả hiển thị *</label>
+                    <label className="mb-1 block text-xs font-medium text-muted-foreground">Mô tả hiển thị *</label>
                     <input
                       value={th.description}
                       onChange={(e) => updateThreshold(th.key, { description: e.target.value })}
@@ -632,7 +632,7 @@ export function CreateSurveyDialog({
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Khuyến nghị cho sinh viên (tùy chọn)</label>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">Khuyến nghị cho sinh viên (tùy chọn)</label>
                   <input
                     value={th.recommendation}
                     onChange={(e) => updateThreshold(th.key, { recommendation: e.target.value })}

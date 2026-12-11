@@ -125,7 +125,7 @@ export function RequestsView() {
               {list.data && (
                 <span
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-[11px] leading-none font-semibold tabular-nums",
+                    "rounded-full px-2 py-0.5 text-xs leading-none font-semibold tabular-nums",
                     active ? "bg-white/20 text-primary-foreground" : "bg-surface-low text-muted-foreground",
                   )}
                 >
@@ -469,7 +469,7 @@ function RequestDetailCard({
                 <p className="font-medium" translate="no">
                   {r.assignedTo.fullName}
                   {assignedToMe && (
-                    <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">
+                    <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-accent-foreground">
                       Bạn
                     </span>
                   )}

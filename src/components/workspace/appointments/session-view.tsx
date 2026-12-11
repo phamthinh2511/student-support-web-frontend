@@ -249,7 +249,7 @@ function NoteBlock({ title, visibility, children }: { title: string; visibility:
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{title}</span>
+        <span className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">{title}</span>
         {visibility === "private" ? (
           <Chip className="ring-1 ring-line">Chỉ chuyên viên</Chip>
         ) : (

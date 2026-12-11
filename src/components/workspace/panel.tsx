@@ -66,7 +66,7 @@ export function Chip({ className, children }: { className?: string; children: Re
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full bg-surface-low px-2.5 py-0.5 text-[11px] leading-4 font-medium tracking-[0.02em] whitespace-nowrap text-muted-foreground",
+        "inline-flex items-center gap-1 rounded-full bg-surface-low px-2.5 py-0.5 text-xs leading-4 font-medium tracking-[0.02em] whitespace-nowrap text-muted-foreground",
         className,
       )}
     >

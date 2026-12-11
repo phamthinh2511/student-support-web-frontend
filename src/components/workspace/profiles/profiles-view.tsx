@@ -385,7 +385,7 @@ function ProfileDetailCard({ id }: { id: ID }) {
               Hẹn theo dõi tiếp: <b className="font-semibold text-foreground">{fmtDate(plan.nextFollowUpDate) ?? "Chưa đặt lịch hẹn"}</b>
             </p>
             {plan.referralResult && <p className="mt-1 text-xs text-muted-foreground">Chuyển tuyến: {plan.referralResult}</p>}
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               Phiên bản #{plan.version} · Cập nhật bởi {plan.editor.fullName}
             </p>
           </div>

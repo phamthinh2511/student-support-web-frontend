@@ -194,7 +194,7 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
                     </span>
                     <LevelBadge level={r.level} status={r.status} />
                   </div>
-                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                  <span className="text-xs text-muted-foreground tabular-nums">
                     {dateTimeFmt.format(new Date(r.createdAt))}
                   </span>
                 </div>
