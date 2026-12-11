@@ -131,7 +131,7 @@ function AlertForm({ ctx, profileId }: { ctx: AlertContext; profileId: ID | null
         </Field>
 
         <fieldset className="space-y-3.5" aria-describedby={err("recipients") ? "recipients-error" : undefined}>
-          <legend className="mb-3 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Người nhận</legend>
+          <legend className="mb-3 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">Người nhận</legend>
           {student.contacts.map((c, i) => (
             <label key={c.contactId} className={cn("flex items-start gap-2.5 text-[13px]", c.isEligibleRecipient ? "cursor-pointer" : "cursor-not-allowed opacity-60")}>
               <input
@@ -204,7 +204,7 @@ function AlertForm({ ctx, profileId }: { ctx: AlertContext; profileId: ID | null
         </div>
 
         <fieldset>
-          <legend className="mb-2 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Căn cứ chia sẻ</legend>
+          <legend className="mb-2 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">Căn cứ chia sẻ</legend>
           <div className="flex flex-wrap gap-2">
             <span aria-current="true" className="inline-flex min-h-9 items-center rounded-md border-[1.5px] border-primary px-3.5 text-[13px] font-medium text-primary">
               Chấp thuận của sinh viên

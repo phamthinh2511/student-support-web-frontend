@@ -121,6 +121,14 @@ function SosPollingBridge() {
   })
 
   useEffect(() => {
+    if (!ready) return
+    const setRealtime = useTicketQueueStore.getState().setRealtime
+    if (query.isError) setRealtime("reconnecting")
+    else if (query.isSuccess) setRealtime("open")
+    else if (query.isPending) setRealtime("connecting")
+  }, [ready, query.isError, query.isSuccess, query.isPending])
+
+  useEffect(() => {
     if (!query.data) return
     useTicketQueueStore.getState().hydrate(query.data.items)
     processIncomingSosAlerts(query.data.items, soundEnabled)

@@ -66,7 +66,7 @@ export function NotificationsFeed() {
                   {n.title}
                 </span>
                 <span className="line-clamp-2 text-[13px] leading-[18px] text-muted-foreground">{n.body}</span>
-                <span className="mt-0.5 block text-[11px] leading-4 text-outline">{relative(n.createdAt)}</span>
+                <span className="mt-0.5 block text-xs leading-4 text-outline">{relative(n.createdAt)}</span>
               </>
             )
             const box = cn("relative block min-w-0 rounded-lg py-2.5 pr-2.5 pl-4", n.readAt ? "" : "bg-surface-low")

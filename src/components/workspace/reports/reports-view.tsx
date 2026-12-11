@@ -496,7 +496,7 @@ function Metric({ label, value, note }: { label: string; value: React.ReactNode;
         <p className="text-xs font-medium text-muted-foreground">{label}</p>
         <p className="mt-1 text-2xl leading-none font-semibold tabular-nums">{value}</p>
       </div>
-      {note && <p className="mt-2 text-[11px] text-muted-foreground">{note}</p>}
+      {note && <p className="mt-2 text-xs text-muted-foreground">{note}</p>}
     </div>
   )
 }

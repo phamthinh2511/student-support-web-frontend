@@ -101,7 +101,7 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string | nul
               {count > 0 && (
                 <span
                   className={cn(
-                    "rounded-full px-2 text-[11px] leading-5 font-semibold tabular-nums",
+                    "rounded-full px-2 text-xs leading-5 font-semibold tabular-nums",
                     badge === "urgent" ? "bg-sos text-white" : "bg-secondary-soft text-secondary-ink",
                   )}
                 >

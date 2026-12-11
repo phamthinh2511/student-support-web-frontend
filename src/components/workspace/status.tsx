@@ -59,7 +59,7 @@ export function ProfileStatusChip({ status }: { status: ProfileStatus }) {
 
 /** Tiêu đề nhỏ in hoa cho từng khối trong thẻ chi tiết. */
 export function SectionLabel({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <h3 className={cn("mb-2 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase", className)}>{children}</h3>
+  return <h3 className={cn("mb-2 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase", className)}>{children}</h3>
 }
 
 /** Ô chọn trong danh sách bên trái (master-detail). */
