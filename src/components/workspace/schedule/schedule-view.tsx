@@ -201,7 +201,7 @@ export function ScheduleView() {
                 <tbody>
                   {hours.map((h) => (
                     <tr key={h}>
-                      <th scope="row" className="align-top pt-2 text-left text-[11px] font-medium text-muted-foreground tabular-nums">
+                      <th scope="row" className="align-top pt-2 text-left text-xs font-medium text-muted-foreground tabular-nums">
                         {String(h).padStart(2, "0")}:00
                       </th>
                       {days.map((d) => (
@@ -301,7 +301,7 @@ export function ScheduleView() {
   )
 }
 
-const cellBase = "flex min-h-9 w-full flex-col justify-center rounded-md px-2 py-1 text-left text-[11px] leading-tight font-medium"
+const cellBase = "flex min-h-9 w-full flex-col justify-center rounded-md px-2 py-1 text-left text-xs leading-tight font-medium"
 
 function Cell({
   day,
@@ -352,7 +352,7 @@ function Cell({
                   {at}
                   <span translate="no">{b.studentName}</span>&nbsp;· {meta.label}
                 </span>
-                {loc && <span className="w-full truncate text-[10px] font-normal opacity-85">{loc}</span>}
+                {loc && <span className="w-full truncate text-xs font-normal opacity-85">{loc}</span>}
               </Link>
             )
           }
@@ -363,7 +363,7 @@ function Cell({
               className={cn(cellBase, "bg-primary-soft/50 text-muted-foreground")}
             >
               <span className="w-full truncate">{at}Trống (đã qua)</span>
-              {loc && <span className="w-full truncate text-[10px] font-normal opacity-80">{loc}</span>}
+              {loc && <span className="w-full truncate text-xs font-normal opacity-80">{loc}</span>}
             </span>
           ) : (
             <button
@@ -375,7 +375,7 @@ function Cell({
               className={cn(cellBase, "bg-primary-soft font-semibold text-accent-foreground transition-colors hover:ring-1 hover:ring-primary")}
             >
               <span className="w-full truncate">{at}Trống</span>
-              {loc && <span className="w-full truncate text-[10px] font-normal opacity-85">{loc}</span>}
+              {loc && <span className="w-full truncate text-xs font-normal opacity-85">{loc}</span>}
             </button>
           )
         })}

@@ -105,7 +105,7 @@ export function LoginForm() {
             Mật khẩu
           </label>
           <details className="group relative">
-            <summary className="cursor-pointer list-none rounded-sm text-[11px] leading-4 font-medium tracking-[0.02em] text-primary hover:underline [&::-webkit-details-marker]:hidden">
+            <summary className="cursor-pointer list-none rounded-sm text-xs leading-4 font-medium tracking-[0.02em] text-primary hover:underline [&::-webkit-details-marker]:hidden">
               Quên mật khẩu?
             </summary>
             <p className="absolute top-6 right-0 z-10 w-64 rounded-md border border-line bg-card p-3 text-xs text-muted-foreground shadow-float">

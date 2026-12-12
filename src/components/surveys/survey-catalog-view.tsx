@@ -366,7 +366,7 @@ export function SurveyCatalogView({
                             className="inline-flex items-center gap-1.5 rounded-md border border-line bg-card px-2.5 py-1 text-xs"
                           >
                             <span>{opt.text}</span>
-                            <span className="rounded bg-surface-low px-1.5 py-0.5 text-[11px] font-semibold text-primary tabular-nums">
+                            <span className="rounded bg-surface-low px-1.5 py-0.5 text-xs font-semibold text-primary tabular-nums">
                               {opt.score} đ
                             </span>
                           </li>
