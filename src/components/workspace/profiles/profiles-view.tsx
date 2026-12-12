@@ -161,7 +161,7 @@ function ProfileCard({ p, selected, onSelect }: { p: CounselorProfileListItemDto
           {followUpLate && " (đã quá hạn)"}
         </span>
       </span>
-      {p.needsRecontact && <span className="mt-1 block text-xs font-medium text-amber-800">Vắng hẹn – cần liên hệ lại</span>}
+      {p.needsRecontact && <span className="mt-1 block text-xs font-medium text-amber-800">Cần liên hệ lại</span>}
     </button>
   )
 }

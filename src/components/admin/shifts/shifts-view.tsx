@@ -153,6 +153,8 @@ export function ShiftsView() {
     }
     const next: Errors = {}
     if (!req.shiftDate) next.shiftDate = "Chọn ngày trực."
+    else if (openDays.size > 0 && !openDays.has(dayOfWeek(fromISODate(req.shiftDate))))
+      next.shiftDate = "Ngày này không nằm trong giờ phục vụ đã cấu hình."
     if (!req.startTime) next.startTime = "Nhập giờ bắt đầu."
     if (!req.endTime) next.endTime = "Nhập giờ kết thúc."
     else if (req.startTime && req.endTime <= req.startTime) next.endTime = "Giờ kết thúc phải sau giờ bắt đầu."

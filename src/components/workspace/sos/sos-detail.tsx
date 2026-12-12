@@ -593,6 +593,8 @@ function FalseSosDialog({ request, onClose, onDone }: DialogProps) {
           Gửi đính chính tới {request.alerts.length} người đã nhận cảnh báo
         </label>
       )}
+      {/* Lỗi nghiệp vụ từ backend (vd. chưa ghi cuộc gọi với sinh viên) phải hiện ngay trong hộp thoại */}
+      {save.error && !err && <Notice tone="error">{save.error.message}</Notice>}
     </ConfirmDialog>
   )
 }

@@ -308,6 +308,12 @@ export function AccountsView() {
             className={cn(controlClass, "h-auto min-h-20 py-2.5")}
           />
         </Field>
+        {/* Lỗi từ backend (vd. sinh viên chưa đủ điều kiện kích hoạt) hiện ngay trong hộp thoại, không bị che */}
+        {act.error && !act.error.fieldErrors?.reason && (
+          <div aria-live="polite" className="mt-3">
+            <Notice tone="error">{act.error.message}</Notice>
+          </div>
+        )}
       </ConfirmDialog>
 
       <CreateCounselorDialog
