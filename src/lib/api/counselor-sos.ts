@@ -73,7 +73,9 @@ interface BackendAlertSummary {
 interface BackendCounselorSosResponse {
   requestId: number
   requestCode: string
+  source?: RequestSource
   status: RequestStatus
+  description?: string | null
   studentId: number
   studentCode: string
   studentName: string
@@ -137,11 +139,11 @@ function toListItem(r: BackendCounselorSosResponse): RequestListItem {
   return {
     requestId: r.requestId,
     requestCode: r.requestCode,
-    source: "STUDENT_SOS",
+    source: r.source ?? "STUDENT_SOS",
     status: r.status,
     severityLevel: "EMERGENCY",
     issueGroup: null,
-    descriptionPreview: null,
+    descriptionPreview: r.description ?? null,
     student: {
       studentId: r.studentId,
       studentCode: r.studentCode,
@@ -193,12 +195,12 @@ function toDetail(r: BackendCounselorSosResponse): RequestDetail {
     idempotencyKey: null,
     profileId: null,
     studentId: r.studentId,
-    source: "STUDENT_SOS",
+    source: r.source ?? "STUDENT_SOS",
     createdBy: r.studentId,
     assignedTo: r.assignedToId,
     shiftId: r.shiftId ?? null,
     issueGroup: null,
-    description: null,
+    description: r.description ?? null,
     contactPhone: r.contactPhone,
     latitude: r.latitude,
     longitude: r.longitude,

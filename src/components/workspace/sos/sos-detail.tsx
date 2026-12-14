@@ -297,7 +297,7 @@ function StudentCard({ request }: { request: RequestDetail }) {
               <MapPin aria-hidden className="size-3.5 shrink-0 text-sos" />
               <span>Vị trí khẩn cấp (GPS):</span>
               <span className="font-medium text-foreground tabular-nums" translate="no">
-                {request.latitude}, {request.longitude}
+                {request.latitude.toFixed(5)}, {request.longitude.toFixed(5)}
               </span>
             </span>
             <a
