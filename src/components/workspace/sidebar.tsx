@@ -45,8 +45,8 @@ const MAIN_NAV: NavItem[] = [
 
 export function Sidebar() {
   return (
-    <aside className="flex border-b border-line bg-surface-low print:hidden md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:w-64 md:shrink-0 md:flex-col md:justify-between md:overflow-y-auto md:border-r md:border-b-0">
-      <nav aria-label="Điều hướng chính" className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain p-2 md:flex-none md:overflow-visible md:p-4">
+    <aside className="flex border-b border-line bg-surface-low print:hidden md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:w-64 md:shrink-0 md:flex-col md:justify-between md:overflow-hidden md:border-r md:border-b-0">
+      <nav aria-label="Điều hướng chính" className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain p-2 md:overflow-x-visible md:overflow-y-auto md:p-4">
         {/* usePathname chỉ có lúc chạy: prerender dùng danh sách chưa đánh dấu mục hiện tại. */}
         <Suspense fallback={<NavList items={MAIN_NAV} pathname={null} />}>
           <ActiveNavList items={MAIN_NAV} />

@@ -329,10 +329,16 @@ function Cell({
     })
     .sort((a, b) => a.startTime.localeCompare(b.startTime))
   const past = cellEnd <= now
+  const shift = shifts.find((s) => Date.parse(s.startTime) < cellEnd && cellStart < Date.parse(s.endTime))
 
   if (cellSlots.length > 0) {
     return (
       <div className="flex flex-col gap-1">
+        {shift && (
+          <span className={cn("inline-flex items-center rounded px-1.5 py-0.5 text-[11px] leading-tight font-semibold bg-sos-soft text-sos-ink", past && "opacity-60")}>
+            Ca trực SOS{shift.role === "BACKUP" ? " · dự phòng" : ""}
+          </span>
+        )}
         {cellSlots.map((slot) => {
           const at = new Date(slot.startTime).getMinutes() !== 0 ? `${hhmm(slot.startTime)} · ` : ""
           const slotPast = Date.parse(slot.endTime) <= now
@@ -383,7 +389,6 @@ function Cell({
     )
   }
 
-  const shift = shifts.find((s) => Date.parse(s.startTime) < cellEnd && cellStart < Date.parse(s.endTime))
   if (shift) {
     return (
       <span className={cn(cellBase, "bg-sos-soft font-semibold text-sos-ink", past && "opacity-60")}>

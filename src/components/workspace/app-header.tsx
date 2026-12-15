@@ -46,7 +46,6 @@ export function AppHeader() {
   const unreadMock = useNotificationStore(selectUnreadCount)
   const counters = useQueueCounters(counselorId)
   const unread = USE_BACKEND ? counters.sosPending + counters.overdue : unreadMock
-  const handoverDue = useSlaClockStore((s) => isHandoverDue(shift, s.now))
   const soundEnabled = useSosAlertPrefs((s) => s.soundEnabled)
   const enableSound = useSosAlertPrefs((s) => s.enableSound)
   const disableSound = useSosAlertPrefs((s) => s.disableSound)
@@ -175,14 +174,21 @@ export function AppHeader() {
           )}
         </div>
       </div>
-
-      <div aria-live="polite">
-        {handoverDue && (
-          <p role="status" className="border-t border-line bg-secondary-soft px-4 py-2 text-sm font-medium text-secondary-ink md:px-6">
-            Ca trực sắp kết thúc. Bàn giao các sự kiện còn mở trước khi rời ca.
-          </p>
-        )}
-      </div>
     </header>
+  )
+}
+
+export function ShiftHandoverBanner() {
+  const shift = useDutyShiftStore((s) => s.current)
+  const handoverDue = useSlaClockStore((s) => isHandoverDue(shift, s.now))
+
+  return (
+    <div aria-live="polite" className="print:hidden">
+      {handoverDue && (
+        <p role="status" className="border-b border-line bg-secondary-soft px-4 py-2 text-sm font-medium text-secondary-ink md:px-6">
+          Ca trực sắp kết thúc. Bàn giao các sự kiện còn mở trước khi rời ca.
+        </p>
+      )}
+    </div>
   )
 }

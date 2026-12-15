@@ -367,7 +367,7 @@ function ConfigForm({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-card/95 px-4 py-3 shadow-float backdrop-blur-md md:sticky md:bottom-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-card px-4 py-3 shadow-card">
         <button type="submit" disabled={save.isPending} className={buttonClass.primary}>
           {save.isPending ? "Đang lưu…" : "Lưu cấu hình"}
         </button>
