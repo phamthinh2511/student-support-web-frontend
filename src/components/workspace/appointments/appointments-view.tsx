@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { dateTimeFmt, slotLabel, timeFmt, toISODate } from "@/lib/format"
+import { dateTimeFmt, parseApiDate, parseApiTime, slotLabel, timeFmt, toISODate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
   COUNSELOR_APPOINTMENTS_QUERY_KEY,
@@ -71,7 +71,7 @@ export function AppointmentsView() {
 
   const rows = list.data ?? []
   const today = toISODate(new Date())
-  const day = (a: Row) => toISODate(new Date(a.startTime))
+  const day = (a: Row) => toISODate(parseApiDate(a.startTime))
   const waiting = rows.filter((a) => a.status === "PENDING" || a.status === "RESCHEDULE_REQUESTED")
   const todays = rows.filter((a) => day(a) === today && ["CONFIRMED", "COMPLETED", "NO_SHOW"].includes(a.status))
   const upcoming = rows.filter((a) => day(a) > today && a.status === "CONFIRMED")
@@ -117,7 +117,7 @@ export function AppointmentsView() {
         <div className="flex flex-col gap-6">
           {(() => {
             const renderWaitingAction = (a: Row) => {
-              const pastStart = Date.parse(a.startTime) <= refNow
+              const pastStart = parseApiTime(a.startTime) <= refNow
               if (pastStart) {
                 return <span className="text-xs text-muted-foreground">Đã quá giờ — bấm Làm mới</span>
               }
@@ -204,7 +204,7 @@ export function AppointmentsView() {
                               a.reason || "Sinh viên đặt suất trống"
                             )}
                           </div>
-                          <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">Gửi lúc {dateTimeFmt.format(new Date(a.createdAt))}</p>
+                          <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">Gửi lúc {dateTimeFmt.format(parseApiDate(a.createdAt))}</p>
                           <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-2.5">{renderWaitingAction(a)}</div>
                         </MobileCard>
                       ))}
@@ -222,7 +222,7 @@ export function AppointmentsView() {
                               a.reason || "Sinh viên đặt suất trống"
                             )}
                           </td>
-                          <td className={cn(td, "whitespace-nowrap text-muted-foreground tabular-nums")}>{dateTimeFmt.format(new Date(a.createdAt))}</td>
+                          <td className={cn(td, "whitespace-nowrap text-muted-foreground tabular-nums")}>{dateTimeFmt.format(parseApiDate(a.createdAt))}</td>
                           <td className={cn(td, "text-right whitespace-nowrap")}>{renderWaitingAction(a)}</td>
                         </tr>
                       ))}
@@ -241,7 +241,7 @@ export function AppointmentsView() {
                         return (
                           <MobileCard key={a.appointmentId}>
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-sm font-semibold tabular-nums">{timeFmt.format(new Date(a.startTime))}</span>
+                              <span className="text-sm font-semibold tabular-nums">{timeFmt.format(parseApiDate(a.startTime))}</span>
                               <AppointmentStatusChip status={a.status} />
                             </div>
                             <div className="mt-1 text-sm font-medium">{name(a)}</div>
@@ -253,7 +253,7 @@ export function AppointmentsView() {
                     >
                       {todays.map((a) => (
                         <tr key={a.appointmentId}>
-                          <td className={cn(td, "font-medium tabular-nums")}>{timeFmt.format(new Date(a.startTime))}</td>
+                          <td className={cn(td, "font-medium tabular-nums")}>{timeFmt.format(parseApiDate(a.startTime))}</td>
                           <td className={td}>{name(a)}</td>
                           <td className={cn(td, "text-muted-foreground")}>{a.location || "Phòng tham vấn"}</td>
                           <td className={td}>

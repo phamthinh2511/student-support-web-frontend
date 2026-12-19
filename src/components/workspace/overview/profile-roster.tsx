@@ -4,6 +4,7 @@ import Link from "next/link"
 import { Eye } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
+import { dateFmt, fromISODate, toISODate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { COUNSELOR_PROFILES_QUERY_KEY, supportProfilesApi, type CounselorProfileListItemDto } from "@/lib/api/support-profiles"
 import type { ProfileStatus } from "@/types"
@@ -15,14 +16,6 @@ const LIMIT = 6
 const STATUS: Record<ProfileStatus, { label: string; tone: string }> = {
   IN_PROGRESS: { label: "Đang hỗ trợ", tone: "bg-primary-soft text-accent-foreground" },
   CLOSED: { label: "Đã kết thúc", tone: "bg-surface-container text-muted-foreground" },
-}
-
-const dateFmt = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
-
-/** "YYYY-MM-DD" theo giờ địa phương -> Date 00:00 cùng ngày. */
-const localDate = (d: string) => {
-  const [y, m, day] = d.split("-").map(Number)
-  return new Date(y, m - 1, day)
 }
 
 export function ProfileRoster() {
@@ -93,10 +86,9 @@ export function ProfileRoster() {
 
 function RosterRow({ profile: p }: { profile: CounselorProfileListItemDto }) {
   const status = STATUS[p.status]
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const followUp = p.nextFollowUpDate ? localDate(p.nextFollowUpDate) : null
-  const followUpLate = p.status !== "CLOSED" && followUp !== null && followUp < today
+  const today = toISODate(new Date())
+  const followUp = p.nextFollowUpDate ? fromISODate(p.nextFollowUpDate) : null
+  const followUpLate = p.status !== "CLOSED" && p.nextFollowUpDate !== null && p.nextFollowUpDate < today
 
   return (
     <tr className="transition-colors hover:bg-surface-low/60">

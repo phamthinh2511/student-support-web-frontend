@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { COUNSELOR_APPOINTMENTS_QUERY_KEY, counselorAppointmentsApi } from "@/lib/api/appointments"
-import { toISODate } from "@/lib/format"
+import { parseApiDate, toISODate } from "@/lib/format"
 import { useCounselorReady, useWorkspaceReady } from "../workspace-providers"
 
 /**
@@ -29,7 +29,7 @@ export function useTodayAppointments() {
     const rows = query.data ?? []
     const today = toISODate(new Date())
     return rows
-      .filter((a) => toISODate(new Date(a.startTime)) === today)
+      .filter((a) => toISODate(parseApiDate(a.startTime)) === today)
       .sort((a, b) => a.startTime.localeCompare(b.startTime))
   }, [query.data])
 }

@@ -105,23 +105,70 @@ function defaultDraftState() {
   }
 }
 
+function fromSurvey(s: SurveyDto, mode: "edit" | "clone") {
+  const nextVersion =
+    mode === "clone"
+      ? /^v?(\d+)(\.\d+)?$/i.test(s.version.trim())
+        ? s.version.trim().replace(/^v?(\d+)/i, (_, maj: string) => `v${Number(maj) + 1}`)
+        : `${s.version.trim()}-v2`
+      : s.version
+  return {
+    title: s.title,
+    version: nextVersion,
+    source: s.source ?? "",
+    questions:
+      s.questions.length > 0
+        ? s.questions.map((q) => ({
+            key: uid("q"),
+            content: q.content,
+            isRequired: q.isRequired,
+            options: q.options.map((o) => ({
+              key: uid("opt"),
+              text: o.text,
+              score: String(o.score),
+            })),
+          }))
+        : [blankQuestion()],
+    thresholds:
+      s.scoringRules && s.scoringRules.thresholds.length > 0
+        ? s.scoringRules.thresholds.map((t) => ({
+            key: uid("th"),
+            minScore: String(t.minScore),
+            maxScore: String(t.maxScore),
+            level: t.level,
+            description: t.description,
+            recommendation: t.recommendation ?? "",
+          }))
+        : [blankThreshold(0, 1), blankThreshold(2, 3)],
+  }
+}
+
 export function CreateSurveyDialog({
   open,
+  mode = "create",
+  initialSurvey = null,
   onClose,
   onCreated,
 }: {
   open: boolean
+  mode?: "create" | "edit" | "clone"
+  initialSurvey?: SurveyDto | null
   onClose: () => void
   onCreated: (survey: SurveyDto) => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
-  const [title, setTitle] = useState("")
-  const [version, setVersion] = useState("v1.0")
-  const [source, setSource] = useState("")
-  const [questions, setQuestions] = useState<DraftQuestion[]>(() => defaultDraftState().questions)
-  const [thresholds, setThresholds] = useState<DraftThreshold[]>(() => defaultDraftState().thresholds)
+  const [initialDraft] = useState(() =>
+    (mode === "edit" || mode === "clone") && initialSurvey
+      ? fromSurvey(initialSurvey, mode)
+      : defaultDraftState(),
+  )
+  const [title, setTitle] = useState(initialDraft.title)
+  const [version, setVersion] = useState(initialDraft.version)
+  const [source, setSource] = useState(initialDraft.source)
+  const [questions, setQuestions] = useState<DraftQuestion[]>(initialDraft.questions)
+  const [thresholds, setThresholds] = useState<DraftThreshold[]>(initialDraft.thresholds)
   const [formError, setFormError] = useState<string | null>(null)
   const [bulkOpen, setBulkOpen] = useState(false)
   const [bulkQuestions, setBulkQuestions] = useState("")
@@ -195,13 +242,14 @@ export function CreateSurveyDialog({
   }, [questions])
 
   const create = useMutation({
-    mutationFn: surveysApi.create,
+    mutationFn: (payload: CreateSurveyPayload) =>
+      mode === "edit" && initialSurvey ? surveysApi.update(initialSurvey.surveyId, payload) : surveysApi.create(payload),
     onSuccess: (survey) => {
       applyReset()
       onCreated(survey)
     },
     onError: (err: ApiError) => {
-      setFormError(err.message || "Không tạo được bộ khảo sát. Kiểm tra lại dữ liệu.")
+      setFormError(err.message || "Không lưu được bộ khảo sát. Kiểm tra lại dữ liệu.")
     },
   })
 
@@ -378,10 +426,16 @@ export function CreateSurveyDialog({
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
           <div>
             <h2 id={titleId} className="text-lg font-semibold">
-              Tạo bộ khảo sát mới (Bản nháp)
+              {mode === "edit"
+                ? "Chỉnh sửa bản nháp khảo sát"
+                : mode === "clone"
+                  ? "Nhân bản sang phiên bản mới (Bản nháp)"
+                  : "Tạo bộ khảo sát mới (Bản nháp)"}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Bộ khảo sát mới sẽ ở trạng thái bản nháp (chưa phê duyệt). Cần Chuyên viên tâm lý thẩm định trước khi kích hoạt cho sinh viên (FR-12, Quyết định #4).
+              {mode === "edit"
+                ? "Chỉ bản nháp chưa phê duyệt mới chỉnh sửa được trực tiếp. Sau khi lưu, Chuyên viên tâm lý sẽ thẩm định và phê duyệt."
+                : "Phiên bản mới sẽ ở trạng thái bản nháp (chưa phê duyệt). Cần Chuyên viên phê duyệt và Quản trị viên kích hoạt (Phương án A)."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -677,7 +731,11 @@ export function CreateSurveyDialog({
             Hủy
           </button>
           <button type="submit" disabled={create.isPending} className={buttonClass.primary}>
-            {create.isPending ? "Đang lưu bản nháp…" : "Lưu bản nháp khảo sát"}
+            {create.isPending
+              ? "Đang lưu…"
+              : mode === "edit"
+                ? "Lưu thay đổi bản nháp"
+                : "Lưu bản nháp khảo sát"}
           </button>
         </div>
       </form>

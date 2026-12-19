@@ -25,6 +25,8 @@ interface AuthState {
   setSession: (user: AuthUser, expiresAt: string, tokens?: AuthTokens | null) => void
   /** Gọi sau khi /auth/refresh cấp token mới. */
   setTokens: (tokens: AuthTokens, expiresAt: string) => void
+  /** Cập nhật avatar của người dùng đang đăng nhập. */
+  setAvatarUrl: (avatarUrl: string | null) => void
   /** Gọi khi logout hoặc API trả 401. */
   clearSession: () => void
 }
@@ -38,6 +40,7 @@ export const useAuthStore = create<AuthState>()(
       tokens: null,
       setSession: (user, expiresAt, tokens = null) => set({ user, expiresAt, tokens, status: "authenticated" }),
       setTokens: (tokens, expiresAt) => set({ tokens, expiresAt }),
+      setAvatarUrl: (avatarUrl) => set((state) => (state.user ? { user: { ...state.user, avatarUrl } } : state)),
       clearSession: () => set({ user: null, expiresAt: null, tokens: null, status: "unauthenticated" }),
     }),
     {

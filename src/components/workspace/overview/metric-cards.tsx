@@ -2,12 +2,11 @@
 
 import Link from "next/link"
 import { CalendarDays, PhoneCall, Siren, UserRoundCheck, type LucideIcon } from "lucide-react"
+import { parseApiDate, parseApiTime, timeFmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { selectCounselorId, useAuthStore, useQueueCounters, useSlaClockStore } from "@/stores"
 import { useWorkspaceReady } from "../workspace-providers"
 import { useRecontactAppointmentsCount, useTodayAppointments } from "./use-today-appointments"
-
-const timeFmt = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" })
 
 type Metric = {
   key: string
@@ -31,7 +30,7 @@ export function MetricCards() {
 
   // Selector trả về chính phần tử trong mảng nên chỉ re-render khi "ca kế tiếp" đổi, không phải mỗi giây.
   const next = useSlaClockStore((s) =>
-    today.find((a) => Date.parse(a.startTime) > s.now && (a.status === "CONFIRMED" || a.status === "PENDING")),
+    today.find((a) => parseApiTime(a.startTime) > s.now && (a.status === "CONFIRMED" || a.status === "PENDING")),
   )
   const needsNote = today.filter((a) => a.needsSessionNote).length
   const noShow = useRecontactAppointmentsCount()
@@ -55,7 +54,7 @@ export function MetricCards() {
       value: today.length,
       caption: "Gồm cả buổi bạn thay",
       footer: [
-        next ? `Ca kế tiếp: ${timeFmt.format(new Date(next.startTime))}` : "Không còn ca sắp tới",
+        next ? `Ca kế tiếp: ${timeFmt.format(parseApiDate(next.startTime))}` : "Không còn ca sắp tới",
         needsNote > 0 ? `${needsNote} chưa ghi phiên` : null,
       ]
         .filter(Boolean)

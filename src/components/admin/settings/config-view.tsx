@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
+import { parseApiDate, VN_TIME_ZONE } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { ADMIN_CONFIG_QUERY_KEY, adminConfigApi } from "@/lib/api/admin-config"
 import { useAdminReady } from "../admin-providers"
@@ -31,7 +32,7 @@ const NOTIFY_OPTIONS: { value: NotifyMethod; label: string; hint: string }[] = [
   },
 ]
 
-const updatedFmt = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" })
+const updatedFmt = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short", timeZone: VN_TIME_ZONE })
 
 type Errors = Record<string, string>
 
@@ -375,7 +376,7 @@ function ConfigForm({
           {dirty
             ? "Có thay đổi chưa lưu."
             : config.updatedAt
-              ? `Cập nhật lần cuối ${updatedFmt.format(new Date(config.updatedAt))}.`
+              ? `Cập nhật lần cuối ${updatedFmt.format(parseApiDate(config.updatedAt))}.`
               : "Chưa từng cập nhật."}
         </p>
       </div>

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useMemo } from "react"
 import { Siren } from "lucide-react"
-import { clock } from "@/lib/format"
+import { clock, parseApiTime } from "@/lib/format"
 import { useSlaClockStore, useTicketQueueStore } from "@/stores"
 import { buttonClass } from "@/components/common/ui"
 
@@ -22,7 +22,7 @@ export function UrgentSosBanner() {
           item.assignedTo === null &&
           (item.status === "PENDING" || item.status === "OVERDUE"),
       )
-      .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+      .sort((a, b) => parseApiTime(a.createdAt) - parseApiTime(b.createdAt))
   }, [byId, ids])
 
   if (pendingSos.length === 0) return null
@@ -48,7 +48,7 @@ export function UrgentSosBanner() {
                 : `${pendingSos.length} sự kiện SOS khẩn cấp chưa có người tiếp nhận`}
             </p>
             <p className="truncate text-xs text-white/90">
-              {top.student.fullName} ({top.student.studentCode}) · Kích hoạt {clock(Math.max(0, now - Date.parse(top.createdAt)))} trước
+              {top.student.fullName} ({top.student.studentCode}) · Kích hoạt {clock(Math.max(0, now - parseApiTime(top.createdAt)))} trước
               {escalated ? " · Đã leo thang" : ""}
               {top.isOutOfHours ? " · Ngoài giờ" : ""}
             </p>

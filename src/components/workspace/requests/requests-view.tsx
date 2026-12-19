@@ -2,8 +2,15 @@
 
 import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Hand, Info, Phone, RefreshCw, UserCheck } from "lucide-react"
-import { useState } from "react"
+import { CalendarPlus, CheckCircle2, Hand, Info, Phone, RefreshCw, UserCheck } from "lucide-react"
+import { useMemo, useState } from "react"
+import { UserAvatar } from "@/components/common/user-avatar"
+import {
+  COUNSELOR_APPOINTMENTS_QUERY_KEY,
+  COUNSELOR_SCHEDULE_QUERY_KEY,
+  counselorAppointmentsApi,
+  type AvailabilitySlotDto,
+} from "@/lib/api/appointments"
 import {
   COUNSELOR_REQUESTS_QUERY_KEY,
   supportRequestsApi,
@@ -11,11 +18,11 @@ import {
 } from "@/lib/api/support-requests"
 import { COUNSELOR_PROFILES_QUERY_KEY, supportProfilesApi } from "@/lib/api/support-profiles"
 import { ISSUE_GROUP_LABEL } from "@/lib/domain/labels"
-import { dateTimeFmt } from "@/lib/format"
+import { dateFmt, fullDateTimeFmt, hhmm, parseApiDate, slotLabel } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { selectCounselorId, useAuthStore, useTicketQueueStore } from "@/stores"
 import type { ApiError, IssueGroup } from "@/types"
-import { buttonClass, Card, controlClass, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "@/components/common/ui"
+import { buttonClass, Card, ConfirmDialog, controlClass, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "@/components/common/ui"
 import { Chip, EmptyState, SkeletonRows } from "../panel"
 import { RequestStatusChip, SectionLabel } from "../status"
 import { useCounselorReady } from "../workspace-providers"
@@ -225,16 +232,21 @@ export function RequestsView() {
                             </button>
                           </td>
                           <td className="px-2 py-3">
-                            <div className="font-medium" translate="no">{r.student.fullName}</div>
-                            <div className="text-xs text-muted-foreground tabular-nums" translate="no">
-                              {r.student.studentCode}
+                            <div className="flex items-center gap-2.5">
+                              <UserAvatar src={r.student.avatarUrl} name={r.student.fullName} size="sm" />
+                              <div className="min-w-0">
+                                <div className="truncate font-medium" translate="no">{r.student.fullName}</div>
+                                <div className="text-xs text-muted-foreground tabular-nums" translate="no">
+                                  {r.student.studentCode}
+                                </div>
+                              </div>
                             </div>
                           </td>
                           <td className="px-2 py-3 text-muted-foreground">
                             {r.issueGroup ? ISSUE_GROUP_LABEL[r.issueGroup] : "—"}
                           </td>
                           <td className="px-2 py-3 text-muted-foreground tabular-nums">
-                            {dateTimeFmt.format(new Date(r.createdAt))}
+                            {fullDateTimeFmt.format(parseApiDate(r.createdAt))}
                           </td>
                           <td className="px-2 py-3">
                             <div className="flex flex-col items-start gap-1">
@@ -301,6 +313,11 @@ function RequestDetailCard({
   const me = useAuthStore(selectCounselorId)
   const qc = useQueryClient()
   const [claimedMessage, setClaimedMessage] = useState<string | null>(null)
+  const [closeOpen, setCloseOpen] = useState(false)
+  const [resolutionNote, setResolutionNote] = useState("")
+  const [scheduleOpen, setScheduleOpen] = useState(false)
+  const [scheduleSlotId, setScheduleSlotId] = useState("")
+  const [scheduleNote, setScheduleNote] = useState("")
 
   const detail = useQuery({
     enabled: ready,
@@ -308,6 +325,23 @@ function RequestDetailCard({
     queryFn: () => supportRequestsApi.getDetail(id),
     initialData: initialItem,
   })
+
+  const openSlotsQuery = useQuery({
+    enabled: ready && scheduleOpen,
+    queryKey: ["counselor-open-slots-30d"],
+    queryFn: () => counselorAppointmentsApi.listUpcomingOpenSlots(30),
+  })
+
+  const groupedSlots = useMemo(() => {
+    const map = new Map<string, AvailabilitySlotDto[]>()
+    for (const s of openSlotsQuery.data ?? []) {
+      const key = dateFmt.format(parseApiDate(s.startTime))
+      const arr = map.get(key)
+      if (arr) arr.push(s)
+      else map.set(key, [s])
+    }
+    return [...map.entries()]
+  }, [openSlotsQuery.data])
 
   const ack = useMutation<CounselorSupportRequestDto, ApiError, number>({
     mutationFn: (requestId) => supportRequestsApi.acknowledge(requestId),
@@ -342,6 +376,34 @@ function RequestDetailCard({
     },
   })
 
+  const closeReq = useMutation<CounselorSupportRequestDto, ApiError, { requestId: number; note: string }>({
+    mutationFn: ({ requestId, note }) => supportRequestsApi.close(requestId, note),
+    onSuccess: (updated) => {
+      setCloseOpen(false)
+      setResolutionNote("")
+      qc.setQueryData(["counselor-support-request", updated.requestId], updated)
+      void qc.invalidateQueries({ queryKey: COUNSELOR_REQUESTS_QUERY_KEY })
+      setClaimedMessage(`Đã phản hồi và hoàn tất yêu cầu ${updated.requestCode}.`)
+    },
+  })
+
+  const scheduleReq = useMutation({
+    mutationFn: ({ requestId, availabilityId, note }: { requestId: number; availabilityId: number; note?: string }) =>
+      supportRequestsApi.schedule(requestId, availabilityId, note),
+    onSuccess: (ap) => {
+      setScheduleOpen(false)
+      setScheduleSlotId("")
+      setScheduleNote("")
+      void qc.invalidateQueries({ queryKey: ["counselor-support-request", id] })
+      void qc.invalidateQueries({ queryKey: COUNSELOR_REQUESTS_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: COUNSELOR_APPOINTMENTS_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: COUNSELOR_SCHEDULE_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: COUNSELOR_PROFILES_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: ["counselor-open-slots-30d"] })
+      setClaimedMessage(`Đã đặt lịch hẹn tham vấn ${slotLabel(ap.startTime)} (CONFIRMED) và hoàn tất yêu cầu.`)
+    },
+  })
+
   if (!detail.data) return <SkeletonRows rows={3} className="h-32 rounded-xl" />
 
   const r = detail.data
@@ -364,14 +426,19 @@ function RequestDetailCard({
 
       <div className="space-y-1">
         <SectionLabel>Sinh viên</SectionLabel>
-        <p className="text-sm">
-          <span className="font-semibold" translate="no">{r.student.fullName}</span>
-          <span className="text-muted-foreground" translate="no"> · {r.student.studentCode}</span>
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {r.student.faculty ?? "Chưa cập nhật khoa"}
-          {r.student.major ? ` · ${r.student.major}` : ""}
-        </p>
+        <div className="flex items-start gap-3">
+          <UserAvatar src={r.student.avatarUrl} name={r.student.fullName} size="md" />
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-sm">
+              <span className="font-semibold" translate="no">{r.student.fullName}</span>
+              <span className="text-muted-foreground" translate="no"> · {r.student.studentCode}</span>
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {r.student.faculty ?? "Chưa cập nhật khoa"}
+              {r.student.major ? ` · ${r.student.major}` : ""}
+            </p>
+          </div>
+        </div>
         <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-muted-foreground">
           {r.student.email && <span translate="no">{r.student.email}</span>}
           {phone && (
@@ -390,7 +457,7 @@ function RequestDetailCard({
       <div className="space-y-1.5">
         <SectionLabel>Nội dung yêu cầu</SectionLabel>
         <p className="text-xs text-muted-foreground tabular-nums">
-          Gửi lúc {dateTimeFmt.format(new Date(r.createdAt))}
+          Gửi lúc {fullDateTimeFmt.format(parseApiDate(r.createdAt))}
         </p>
         <p className="rounded-lg bg-surface-low p-3 text-sm whitespace-pre-line">
           {r.description ?? "Sinh viên không nhập mô tả."}
@@ -418,7 +485,7 @@ function RequestDetailCard({
               )}
             </p>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">
-              {survey.createdAt && <span className="tabular-nums">Nộp lúc {dateTimeFmt.format(new Date(survey.createdAt))}</span>}
+              {survey.createdAt && <span className="tabular-nums">Nộp lúc {fullDateTimeFmt.format(parseApiDate(survey.createdAt))}</span>}
               <Link href="/surveys?tab=results" className="font-medium text-primary hover:underline">
                 Xem chi tiết khảo sát
               </Link>
@@ -479,42 +546,79 @@ function RequestDetailCard({
                 )}
                 {r.acknowledgedAt && (
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    Tiếp nhận lúc {dateTimeFmt.format(new Date(r.acknowledgedAt))}
+                    Tiếp nhận lúc {fullDateTimeFmt.format(parseApiDate(r.acknowledgedAt))}
                   </p>
                 )}
               </div>
             </div>
 
             {assignedToMe ? (
-              <div className="flex flex-wrap gap-2">
-                {currentTab !== "mine" && (
-                  <button
-                    type="button"
-                    onClick={() => onSwitchToMine(r.requestId)}
-                    className={buttonClass.primary}
-                  >
-                    Xem trong Tôi đã tiếp nhận
-                  </button>
+              <div className="space-y-3">
+                {r.status === "CLOSED" && r.resolutionNote && (
+                  <div className="rounded-lg border border-primary/30 bg-primary-soft/50 p-3.5 text-sm">
+                    <p className="text-xs font-semibold text-primary">Phản hồi hoàn tất đã gửi cho sinh viên</p>
+                    <p className="mt-1 whitespace-pre-line text-foreground">{r.resolutionNote}</p>
+                  </div>
                 )}
-                {r.profileId !== null ? (
-                  <Link href={`/profiles?id=${r.profileId}`} className={buttonClass.quiet}>
-                    Mở hồ sơ hỗ trợ
-                  </Link>
-                ) : (
-                  r.status !== "CLOSED" && (
+                <div className="flex flex-wrap gap-2">
+                  {r.status !== "CLOSED" && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          scheduleReq.reset()
+                          setScheduleSlotId("")
+                          setScheduleNote("")
+                          setScheduleOpen(true)
+                        }}
+                        className={buttonClass.primary}
+                      >
+                        <CalendarPlus aria-hidden className="size-4" />
+                        Hẹn lịch tham vấn
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeReq.reset()
+                          setResolutionNote("")
+                          setCloseOpen(true)
+                        }}
+                        className={buttonClass.secondary}
+                      >
+                        <CheckCircle2 aria-hidden className="size-4" />
+                        Phản hồi & Hoàn tất
+                      </button>
+                    </>
+                  )}
+                  {currentTab !== "mine" && r.status !== "CLOSED" && (
                     <button
                       type="button"
-                      onClick={() => createProfile.mutate({ studentId: r.student.studentId, requestId: r.requestId })}
-                      disabled={createProfile.isPending}
+                      onClick={() => onSwitchToMine(r.requestId)}
                       className={buttonClass.quiet}
                     >
-                      {createProfile.isPending ? "Đang tạo hồ sơ…" : "Tạo hồ sơ hỗ trợ"}
+                      Xem trong Tôi đã tiếp nhận
                     </button>
-                  )
-                )}
-                <Link href="/surveys?tab=results" className={buttonClass.quiet}>
-                  Xem kết quả khảo sát
-                </Link>
+                  )}
+                  {r.profileId !== null ? (
+                    <Link href={`/profiles?id=${r.profileId}`} className={buttonClass.quiet}>
+                      Mở hồ sơ hỗ trợ
+                    </Link>
+                  ) : (
+                    r.status !== "CLOSED" && (
+                      <button
+                        type="button"
+                        onClick={() => createProfile.mutate({ studentId: r.student.studentId, requestId: r.requestId })}
+                        disabled={createProfile.isPending}
+                        className={buttonClass.quiet}
+                      >
+                        {createProfile.isPending ? "Đang tạo hồ sơ…" : "Tạo hồ sơ hỗ trợ"}
+                      </button>
+                    )
+                  )}
+                  <Link href="/surveys?tab=results" className={buttonClass.quiet}>
+                    Xem kết quả khảo sát
+                  </Link>
+                </div>
               </div>
             ) : (
               !claimedMessage && (
@@ -526,6 +630,89 @@ function RequestDetailCard({
           <p className="text-sm text-muted-foreground">{r.statusNote}</p>
         )}
       </div>
+
+      <ConfirmDialog
+        open={closeOpen}
+        title={`Phản hồi & hoàn tất ${r.requestCode}`}
+        description="Nội dung phản hồi sẽ được lưu lại và gửi thông báo trực tiếp đến sinh viên trên ứng dụng Android."
+        confirmLabel="Gửi phản hồi & Hoàn tất"
+        pending={closeReq.isPending}
+        confirmDisabled={!resolutionNote.trim()}
+        onConfirm={() => closeReq.mutate({ requestId: r.requestId, note: resolutionNote.trim() })}
+        onClose={() => setCloseOpen(false)}
+      >
+        <Field id="close-resolution" label="Nội dung phản hồi cho sinh viên *">
+          <textarea
+            id="close-resolution"
+            rows={4}
+            value={resolutionNote}
+            onChange={(e) => setResolutionNote(e.target.value)}
+            maxLength={2000}
+            placeholder="Nhập tóm tắt hướng hỗ trợ / tư vấn đã thực hiện cho sinh viên…"
+            className={cn(controlClass, "h-auto min-h-24 py-2.5")}
+          />
+        </Field>
+        {closeReq.error && <Notice tone="error">{closeReq.error.message}</Notice>}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={scheduleOpen}
+        title={`Hẹn lịch tham vấn từ ${r.requestCode}`}
+        description="Hệ thống sẽ tự động gắn hồ sơ hỗ trợ, tạo lịch hẹn đã xác nhận (CONFIRMED), gửi thông báo FCM cho sinh viên và hoàn tất yêu cầu này."
+        confirmLabel="Đặt lịch & Hoàn tất"
+        pending={scheduleReq.isPending}
+        confirmDisabled={!scheduleSlotId}
+        onConfirm={() =>
+          scheduleReq.mutate({
+            requestId: r.requestId,
+            availabilityId: Number(scheduleSlotId),
+            note: scheduleNote.trim() || undefined,
+          })
+        }
+        onClose={() => setScheduleOpen(false)}
+      >
+        <Field id="schedule-slot" label="Chọn suất trống của bạn *">
+          <select
+            id="schedule-slot"
+            value={scheduleSlotId}
+            onChange={(e) => setScheduleSlotId(e.target.value)}
+            className={selectClass}
+          >
+            <option value="">-- Chọn khung giờ trống --</option>
+            {groupedSlots.map(([day, slots]) => (
+              <optgroup key={day} label={day}>
+                {slots.map((s) => (
+                  <option key={s.availabilityId} value={String(s.availabilityId)}>
+                    {hhmm(s.startTime)}–{hhmm(s.endTime)}
+                    {s.location ? ` · ${s.location}` : ""}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          {!openSlotsQuery.isPending && groupedSlots.length === 0 && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Chưa có suất trống trong 30 ngày tới.{" "}
+              <Link href="/schedule" className="font-medium text-primary hover:underline">
+                Mở lịch làm việc để tạo suất mới
+              </Link>
+              .
+            </p>
+          )}
+        </Field>
+        <Field id="schedule-note" label="Ghi chú gửi kèm (tùy chọn)">
+          <textarea
+            id="schedule-note"
+            rows={2}
+            value={scheduleNote}
+            onChange={(e) => setScheduleNote(e.target.value)}
+            maxLength={1000}
+            placeholder="vd: Nhớ mang theo tài liệu học tập hoặc đến trước 5 phút…"
+            className={cn(controlClass, "h-auto min-h-16 py-2")}
+          />
+        </Field>
+        {scheduleReq.error && <Notice tone="error">{scheduleReq.error.message}</Notice>}
+      </ConfirmDialog>
     </section>
   )
 }

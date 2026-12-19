@@ -1,11 +1,10 @@
 "use client"
 
 import { ShieldCheck } from "lucide-react"
+import { parseApiDate, timeFmt } from "@/lib/format"
 import { useDutyShiftStore } from "@/stores"
 import { Chip, EmptyState, Panel, SkeletonRows } from "../panel"
 import { useWorkspaceReady } from "../workspace-providers"
-
-const timeFmt = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" })
 
 export function ShiftCard() {
   const ready = useWorkspaceReady()
@@ -27,7 +26,7 @@ export function ShiftCard() {
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-sm">
           <dt className="text-[13px] text-muted-foreground">Thời gian</dt>
           <dd className="font-semibold tabular-nums">
-            {timeFmt.format(new Date(view.shift.startTime))} đến {timeFmt.format(new Date(view.shift.endTime))}
+            {timeFmt.format(parseApiDate(view.shift.startTime))} đến {timeFmt.format(parseApiDate(view.shift.endTime))}
           </dd>
           <dt className="text-[13px] text-muted-foreground">Trực chính</dt>
           <dd className="flex min-w-0 items-center gap-2 font-semibold">

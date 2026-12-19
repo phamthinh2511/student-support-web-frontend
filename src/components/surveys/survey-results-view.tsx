@@ -10,7 +10,7 @@ import {
   type SurveyResultDto,
   type SurveyResultStatusType,
 } from "@/lib/api/surveys"
-import { dateTimeFmt } from "@/lib/format"
+import { fullDateTimeFmt, parseApiDate } from "@/lib/format"
 import type { ApiError } from "@/types"
 import { buttonClass, Card, controlClass, Field, Notice, ResultCount, selectClass } from "@/components/common/ui"
 import { Chip, EmptyState, SkeletonRows } from "@/components/workspace/panel"
@@ -195,7 +195,7 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
                     <LevelBadge level={r.level} status={r.status} />
                   </div>
                   <span className="text-xs text-muted-foreground tabular-nums">
-                    {dateTimeFmt.format(new Date(r.createdAt))}
+                    {fullDateTimeFmt.format(parseApiDate(r.createdAt))}
                   </span>
                 </div>
               </button>
@@ -253,7 +253,7 @@ function ResultDetailPane({
             {" · "}
             {result.surveyTitle ?? "Khảo sát"} ({result.surveyVersion ?? "—"})
             {" · "}
-            Nộp lúc <span className="tabular-nums">{dateTimeFmt.format(new Date(result.createdAt))}</span>
+            Nộp lúc <span className="tabular-nums">{fullDateTimeFmt.format(parseApiDate(result.createdAt))}</span>
           </p>
         </div>
         <ResultStatusChip status={result.status} />
@@ -363,7 +363,7 @@ function ResultDetailPane({
                   >
                     <div className="min-w-0">
                       <span className="text-muted-foreground tabular-nums">
-                        {dateTimeFmt.format(new Date(h.createdAt))}
+                        {fullDateTimeFmt.format(parseApiDate(h.createdAt))}
                       </span>
                       <span className="mx-2">·</span>
                       <span className="text-foreground">

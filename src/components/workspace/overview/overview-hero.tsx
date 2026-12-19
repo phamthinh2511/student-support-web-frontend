@@ -2,12 +2,12 @@
 
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
+import { timeFmt, VN_TIME_ZONE, vnParts } from "@/lib/format"
 import { selectCounselorId, selectUser, useAuthStore, useQueueCounters, useTicketQueueStore } from "@/stores"
 import { useWorkspaceReady } from "../workspace-providers"
 import { useTodayAppointments } from "./use-today-appointments"
 
-const timeFmt = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" })
-const dateFmt = new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "numeric", month: "numeric", year: "numeric" })
+const dateFmt = new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "numeric", month: "numeric", year: "numeric", timeZone: VN_TIME_ZONE })
 
 function greeting(hour: number) {
   if (hour < 11) return "Chào buổi sáng"
@@ -38,7 +38,7 @@ export function OverviewHero() {
         <h1 id="overview-title" className="mt-1 text-[26px] leading-[34px] font-semibold tracking-[-0.01em] md:text-[32px] md:leading-10">
           {ready && user ? (
             <>
-              {greeting(new Date().getHours())}, <span translate="no">{user.displayName}</span>
+              {greeting(vnParts(new Date()).hour)}, <span translate="no">{user.displayName}</span>
             </>
           ) : (
             "Bàn làm việc"

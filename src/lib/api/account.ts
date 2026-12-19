@@ -2,7 +2,7 @@
 
 import { useAuthStore } from "@/stores"
 import type { UserRole, UserStatus } from "@/types"
-import { request, USE_BACKEND } from "./http"
+import { request, requestFormData, USE_BACKEND } from "./http"
 
 /** MeResponse của BE; specialization / internalPhone chỉ có với chuyên viên. */
 export interface AccountInfo {
@@ -11,6 +11,7 @@ export interface AccountInfo {
   role: UserRole
   status: UserStatus
   fullName: string | null
+  avatarUrl?: string | null
   specialization?: string | null
   internalPhone?: string | null
 }
@@ -46,6 +47,21 @@ export const accountApi = {
   async changePassword(payload: ChangePasswordPayload): Promise<void> {
     if (USE_BACKEND) {
       await request<void>("/auth/me/password", { method: "PUT", body: payload })
+    }
+  },
+
+  async uploadAvatar(file: File): Promise<{ avatarUrl: string }> {
+    if (!USE_BACKEND) {
+      return { avatarUrl: URL.createObjectURL(file) }
+    }
+    const fd = new FormData()
+    fd.append("file", file)
+    return requestFormData<{ avatarUrl: string }>("/auth/me/avatar", fd)
+  },
+
+  async deleteAvatar(): Promise<void> {
+    if (USE_BACKEND) {
+      await request<void>("/auth/me/avatar", { method: "DELETE" })
     }
   },
 }

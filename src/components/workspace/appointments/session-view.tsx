@@ -3,23 +3,44 @@
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowLeft } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
-import { dateTimeFmt, hhmm, slotLabel, toISODate, toLocalDateTime } from "@/lib/format"
+import { ArrowLeft, CalendarCheck } from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { dateFmt, dateTimeFmt, hhmm, parseApiDate, slotLabel, toISODate, toLocalDateTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
   COUNSELOR_APPOINTMENTS_QUERY_KEY,
   COUNSELOR_SCHEDULE_QUERY_KEY,
   COUNSELOR_SESSION_QUERY_KEY,
   counselorAppointmentsApi,
+  type AvailabilitySlotDto,
   type SaveSessionPayload,
   type SessionWorkspace,
 } from "@/lib/api/appointments"
 import { COUNSELOR_PROFILE_DETAIL_KEY, COUNSELOR_PROFILES_QUERY_KEY } from "@/lib/api/support-profiles"
 import type { ApiError, ID } from "@/types"
-import { buttonClass, Card, controlClass, describedBy, Field, Notice, PageHeader } from "@/components/common/ui"
+import { buttonClass, Card, controlClass, describedBy, Field, Notice, PageHeader, selectClass } from "@/components/common/ui"
 import { Chip, SkeletonRows } from "../panel"
 import { useCounselorReady } from "../workspace-providers"
+
+const FOLLOW_UP_OPTIONS = [
+  "Hẹn lại buổi tham vấn tiếp theo",
+  "Liên hệ lại theo dõi từ xa",
+  "Chuyển chuyên môn / giới thiệu đơn vị khác",
+  "Kết thúc theo dõi (đã ổn định)",
+] as const
+
+const FOLLOW_UP_OTHER = "__OTHER__"
+
+function groupSlotsByDate(slots: AvailabilitySlotDto[]): [string, AvailabilitySlotDto[]][] {
+  const map = new Map<string, AvailabilitySlotDto[]>()
+  for (const s of slots) {
+    const key = dateFmt.format(parseApiDate(s.startTime))
+    const list = map.get(key)
+    if (list) list.push(s)
+    else map.set(key, [s])
+  }
+  return [...map.entries()]
+}
 
 type FieldKey = "content" | "sessionEnd"
 
@@ -57,21 +78,35 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
   const qc = useQueryClient()
   const formRef = useRef<HTMLFormElement>(null)
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({})
-  const [followUpPlan, setFollowUpPlan] = useState("")
+  const [planOption, setPlanOption] = useState<string>("")
+  const [customPlan, setCustomPlan] = useState("")
+  const [nextAvailabilityId, setNextAvailabilityId] = useState<string>("")
   const [dirty, setDirty] = useState(false)
   const { appointment: a, session, canEdit } = ws
   const latest = session?.latest
-  const date = toISODate(new Date(a.startTime))
+  const date = toISODate(parseApiDate(a.startTime))
+
+  const openSlotsQuery = useQuery({
+    enabled: canEdit,
+    queryKey: ["counselor-open-slots-30d"],
+    queryFn: () => counselorAppointmentsApi.listUpcomingOpenSlots(30),
+  })
+
+  const groupedSlots = useMemo(() => groupSlotsByDate(openSlotsQuery.data ?? []), [openSlotsQuery.data])
+  const effectiveFollowUpPlan = planOption === FOLLOW_UP_OTHER ? customPlan.trim() : planOption
 
   const save = useMutation<SessionWorkspace, ApiError, SaveSessionPayload>({
     mutationFn: (req) => counselorAppointmentsApi.saveSession(a.appointmentId, req),
     onSuccess: (next) => {
       setDirty(false)
       setErrors({})
-      setFollowUpPlan("")
+      setPlanOption("")
+      setCustomPlan("")
+      setNextAvailabilityId("")
       qc.setQueryData(COUNSELOR_SESSION_QUERY_KEY(a.appointmentId), next)
       void qc.invalidateQueries({ queryKey: COUNSELOR_APPOINTMENTS_QUERY_KEY })
       void qc.invalidateQueries({ queryKey: COUNSELOR_SCHEDULE_QUERY_KEY })
+      void qc.invalidateQueries({ queryKey: ["counselor-open-slots-30d"] })
       void qc.invalidateQueries({ queryKey: COUNSELOR_PROFILES_QUERY_KEY })
       if (next.appointment.profileId) {
         void qc.invalidateQueries({ queryKey: COUNSELOR_PROFILE_DETAIL_KEY(next.appointment.profileId) })
@@ -101,14 +136,16 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
     const get = (k: string) => String(f.get(k) ?? "")
     const startVal = get("sessionStart")
     const endVal = get("sessionEnd")
+    const selectedSlotId = nextAvailabilityId ? Number(nextAvailabilityId) : null
     save.mutate({
       sessionStart: startVal ? toLocalDateTime(date, startVal) : null,
       sessionEnd: endVal ? toLocalDateTime(date, endVal) : null,
       content: get("content"),
       assessment: get("assessment"),
       sharedInstructions: get("sharedInstructions"),
-      followUpPlan,
-      nextAppointmentDate: get("nextAppointmentDate") || null,
+      followUpPlan: effectiveFollowUpPlan,
+      nextAppointmentDate: null,
+      nextAvailabilityId: selectedSlotId,
     })
   }
 
@@ -181,28 +218,87 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
               </Field>
             </NoteBlock>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field id="s-plan" label="Kế hoạch theo dõi" hint={ws.latestPlan ? `Hiện tại: ${ws.latestPlan}` : undefined}>
-                <input
-                  {...describedBy("s-plan", undefined, ws.latestPlan ?? undefined)}
-                  name="followUpPlan"
-                  value={followUpPlan}
-                  onChange={(e) => setFollowUpPlan(e.target.value)}
-                  autoComplete="off"
-                  placeholder="Hẹn lại / liên hệ lại / chuyển chuyên môn…"
-                  className={controlClass}
-                />
-              </Field>
-              <Field id="s-next" label="Ngày hẹn tiếp theo">
-                <input
-                  id="s-next"
-                  name="nextAppointmentDate"
-                  type="date"
-                  min={date}
-                  defaultValue={latest?.nextAppointmentDate ? toISODate(new Date(latest.nextAppointmentDate)) : ""}
-                  className={controlClass}
-                />
-              </Field>
+            <div className="space-y-4 rounded-xl border border-line bg-surface-low/50 p-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field id="s-plan" label="Kế hoạch theo dõi" hint={ws.latestPlan ? `Hiện tại: ${ws.latestPlan}` : undefined}>
+                  <select
+                    id="s-plan"
+                    name="followUpPlanOption"
+                    value={planOption}
+                    onChange={(e) => setPlanOption(e.target.value)}
+                    className={selectClass}
+                  >
+                    <option value="">-- Giữ nguyên / Chưa chọn --</option>
+                    {FOLLOW_UP_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                    <option value={FOLLOW_UP_OTHER}>Khác (nhập cụ thể)</option>
+                  </select>
+                </Field>
+
+                <Field
+                  id="s-next-slot"
+                  label="Đặt lịch hẹn tiếp theo (từ suất trống)"
+                  hint="Tự động tạo lịch hẹn đã xác nhận (CONFIRMED) và gửi thông báo cho sinh viên."
+                >
+                  <select
+                    id="s-next-slot"
+                    name="nextAvailabilityId"
+                    value={nextAvailabilityId}
+                    onChange={(e) => setNextAvailabilityId(e.target.value)}
+                    className={selectClass}
+                  >
+                    <option value="">-- Không đặt lịch hẹn mới --</option>
+                    {groupedSlots.map(([day, slots]) => (
+                      <optgroup key={day} label={day}>
+                        {slots.map((s) => (
+                          <option key={s.availabilityId} value={String(s.availabilityId)}>
+                            {hhmm(s.startTime)}–{hhmm(s.endTime)}
+                            {s.location ? ` · ${s.location}` : ""}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  {canEdit && !openSlotsQuery.isPending && groupedSlots.length === 0 && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Chưa có suất trống trong 30 ngày tới.{" "}
+                      <Link href="/schedule" className="font-medium text-primary hover:underline">
+                        Mở lịch làm việc để tạo suất mới
+                      </Link>
+                      .
+                    </p>
+                  )}
+                </Field>
+              </div>
+
+              {planOption === FOLLOW_UP_OTHER && (
+                <Field id="s-plan-custom" label="Ghi chú kế hoạch theo dõi khác">
+                  <input
+                    id="s-plan-custom"
+                    value={customPlan}
+                    onChange={(e) => setCustomPlan(e.target.value)}
+                    placeholder="Nhập hướng theo dõi cụ thể…"
+                    className={controlClass}
+                  />
+                </Field>
+              )}
+
+              {ws.followUpAppointment && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary-soft/60 px-3.5 py-2.5 text-xs text-accent-foreground">
+                  <span className="inline-flex items-center gap-2 font-medium">
+                    <CalendarCheck className="size-4 shrink-0 text-primary" />
+                    Đã đặt lịch hẹn tiếp theo (CONFIRMED):{" "}
+                    <b className="tabular-nums">{slotLabel(ws.followUpAppointment.startTime)}</b>
+                    {ws.followUpAppointment.location ? ` · ${ws.followUpAppointment.location}` : ""}
+                  </span>
+                  <Link href="/appointments" className="font-semibold text-primary hover:underline">
+                    Xem danh sách lịch hẹn
+                  </Link>
+                </div>
+              )}
             </div>
           </fieldset>
 
@@ -242,7 +338,7 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
                   {v.versionId === session.latest.versionId && <span className="font-normal text-muted-foreground"> (hiện hành)</span>}
                 </p>
                 <p className="text-xs text-muted-foreground tabular-nums">
-                  {v.editor.fullName} · {dateTimeFmt.format(new Date(v.editedAt))}
+                  {v.editor.fullName} · {dateTimeFmt.format(parseApiDate(v.editedAt))}
                 </p>
               </li>
             ))}

@@ -3,6 +3,7 @@
 // mà còn sự kiện mở, UI nhắc bàn giao.
 
 import { create } from "zustand"
+import { parseApiTime } from "@/lib/format"
 import type { CurrentShiftView } from "@/types"
 
 /** Nhắc bàn giao trước khi hết ca (phút). */
@@ -22,6 +23,6 @@ export const selectIsOnDuty = (s: DutyShiftState) => s.current?.myRole === "PRIM
 
 export function isHandoverDue(view: CurrentShiftView | null, now: number): boolean {
   if (!view?.shift || view.myRole === "OFF_DUTY") return false
-  const msLeft = Date.parse(view.shift.endTime) - now
+  const msLeft = parseApiTime(view.shift.endTime) - now
   return msLeft > 0 && msLeft <= HANDOVER_REMINDER_MINUTES * 60_000
 }

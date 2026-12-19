@@ -5,12 +5,14 @@ import { RefreshCw, WifiOff } from "lucide-react"
 import { useState } from "react"
 import { COUNSELOR_SOS_QUEUE_QUERY_KEY, USE_BACKEND } from "@/lib/api/counselor-sos"
 import { useTicketQueueStore } from "@/stores"
+import { VN_TIME_ZONE } from "@/lib/format"
 import { buttonClass } from "@/components/common/ui"
 
 const syncTimeFmt = new Intl.DateTimeFormat("vi-VN", {
   hour: "2-digit",
   minute: "2-digit",
   second: "2-digit",
+  timeZone: VN_TIME_ZONE,
 })
 
 export function SosSyncErrorBanner() {

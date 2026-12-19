@@ -3,8 +3,9 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Suspense } from "react"
-import { CalendarClock, ChartColumn, ClipboardList, HeartHandshake, LogOut, ScrollText, SlidersHorizontal, UsersRound, type LucideIcon } from "lucide-react"
+import { CalendarClock, ChartColumn, ClipboardList, HeartHandshake, LogOut, ScrollText, SlidersHorizontal, UserCircle, UsersRound, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { UserAvatar } from "@/components/common/user-avatar"
 import { signOut } from "@/lib/api/auth"
 import { selectUser, useAuthStore } from "@/stores"
 
@@ -15,6 +16,7 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/reports", label: "Báo cáo thống kê", icon: ChartColumn },
   { href: "/admin/settings", label: "Cấu hình vận hành", icon: SlidersHorizontal },
   { href: "/admin/logs", label: "Nhật ký & lỗi gửi", icon: ScrollText },
+  { href: "/admin/account", label: "Tài khoản của tôi", icon: UserCircle },
 ]
 
 export function AdminHeader() {
@@ -32,12 +34,19 @@ export function AdminHeader() {
           </span>
         </Link>
         {user && (
-          <p className="truncate text-[13px] text-muted-foreground">
-            <span className="hidden sm:inline">Đăng nhập: </span>
-            <span className="font-semibold text-foreground" translate="no">
-              {user.displayName}
-            </span>
-          </p>
+          <Link
+            href="/admin/account"
+            aria-label={`Tài khoản của tôi: ${user.displayName}`}
+            className="flex min-w-0 items-center gap-2.5 rounded-md transition-colors hover:text-primary"
+          >
+            <UserAvatar src={user.avatarUrl} name={user.displayName} size="md" />
+            <div className="hidden min-w-0 sm:block">
+              <div className="truncate text-sm leading-tight font-semibold text-foreground" translate="no">
+                {user.displayName}
+              </div>
+              <div className="text-xs text-muted-foreground">Quản trị viên</div>
+            </div>
+          </Link>
         )}
       </div>
     </header>

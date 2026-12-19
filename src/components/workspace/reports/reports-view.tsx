@@ -5,7 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
 import { reportsApi } from "@/lib/api/reports"
 import { APPOINTMENT_STATUS_LABEL, REPORT_TYPE_LABEL, REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
-import { dateFmt, fromISODate, timeFmt, toISODate } from "@/lib/format"
+import { dateFmt, fromISODate, parseApiDate, timeFmt, toISODate, vnParts } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { selectUser, useAuthStore } from "@/stores"
 import type {
@@ -47,20 +47,24 @@ const APPOINTMENT_STATUS_KEYS: AppointmentStatus[] = [
 
 function buildPresetRange(preset: "thisMonth" | "last3Months" | "thisYear"): { periodFrom: string; periodTo: string } {
   const today = new Date()
+  const p = vnParts(today)
+  const pad2 = (n: number) => String(n).padStart(2, "0")
   if (preset === "last3Months") {
+    const startYear = p.month <= 2 ? p.year - 1 : p.year
+    const startMonth = ((p.month - 3 + 12) % 12) + 1
     return {
-      periodFrom: toISODate(new Date(today.getFullYear(), today.getMonth() - 2, 1)),
+      periodFrom: `${startYear}-${pad2(startMonth)}-01`,
       periodTo: toISODate(today),
     }
   }
   if (preset === "thisYear") {
     return {
-      periodFrom: toISODate(new Date(today.getFullYear(), 0, 1)),
+      periodFrom: `${p.year}-01-01`,
       periodTo: toISODate(today),
     }
   }
   return {
-    periodFrom: toISODate(new Date(today.getFullYear(), today.getMonth(), 1)),
+    periodFrom: `${p.year}-${pad2(p.month)}-01`,
     periodTo: toISODate(today),
   }
 }
@@ -76,7 +80,7 @@ function defaultQuery(): ReportQuery {
 
 function formatDateTimeSafe(iso: string | undefined): string {
   if (!iso) return "—"
-  const d = new Date(iso)
+  const d = parseApiDate(iso)
   return Number.isNaN(d.getTime()) ? "—" : `${dateFmt.format(d)} ${timeFmt.format(d)}`
 }
 

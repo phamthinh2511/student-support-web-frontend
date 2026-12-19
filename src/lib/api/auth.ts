@@ -14,6 +14,7 @@ interface BackendLoginResponse extends TokenPayload {
   username: string
   fullName?: string
   role: UserRole
+  avatarUrl?: string | null
 }
 
 /** Đăng nhập và lưu phiên vào AuthStore. Trả về người dùng để điều hướng theo vai trò. */
@@ -37,6 +38,7 @@ export async function signIn(credentials: LoginRequest): Promise<AuthUser> {
     displayName: res.fullName ?? (res.role === "ADMIN" ? "Quản trị viên" : res.username),
     // CounselorID = UserID (bảng Counselors dùng chung khóa).
     counselorId: res.role === "COUNSELOR" ? res.userId : null,
+    avatarUrl: res.avatarUrl ?? null,
   }
   setSession(user, expiryFrom(res.expiresIn), { accessToken: res.accessToken, refreshToken: res.refreshToken })
   return user
@@ -58,6 +60,6 @@ export async function signOut(): Promise<void> {
   if (typeof window !== "undefined") {
     sessionStorage.clear()
     localStorage.clear()
-    window.location.href = "/login"
+    window.location.assign(new URL("/login", window.location.origin).toString())
   }
 }

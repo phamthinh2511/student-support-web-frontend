@@ -112,11 +112,21 @@ export const LOG_ACTION_LABEL: Record<string, string> = {
   LOCK_ACCOUNT: "Khóa",
   UNLOCK_ACCOUNT: "Mở khóa",
   SURVEY_CREATE: "Tạo bộ khảo sát",
+  SURVEY_UPDATE: "Cập nhật bản nháp khảo sát",
+  SURVEY_DELETE: "Xóa bộ khảo sát",
   SURVEY_APPROVE: "Phê duyệt khảo sát",
   SURVEY_ACTIVATE: "Kích hoạt phiên bản",
+  SURVEY_DEACTIVATE: "Tắt kích hoạt khảo sát",
   SURVEY_SUBMIT: "Nộp khảo sát",
   SURVEY_RESULT_VIEW: "Xem kết quả khảo sát sinh viên",
   ACKNOWLEDGE_SUPPORT_REQUEST: "Tiếp nhận yêu cầu hỗ trợ",
+  CLOSE_SUPPORT_REQUEST: "Hoàn tất yêu cầu hỗ trợ",
+  SCHEDULE_FROM_SUPPORT_REQUEST: "Đặt lịch từ yêu cầu hỗ trợ",
+  SUPPORT_REQUEST_FCM_SENT: "Gửi thông báo yêu cầu hỗ trợ thành công",
+  SUPPORT_REQUEST_FCM_FAILED: "Gửi thông báo yêu cầu hỗ trợ thất bại",
+  RATING_SUBMIT: "Sinh viên đánh giá chuyên viên",
+  USER_AVATAR_UPDATE: "Cập nhật ảnh đại diện",
+  USER_AVATAR_DELETE: "Xóa ảnh đại diện",
   SYSTEM_EXPIRE_APPOINTMENT: "Tự động hết hạn lịch hẹn",
   // Mã thao tác BE đang ghi (System_Logs.Action)
   STAFF_LOGIN: "Đăng nhập (nhân viên)",
@@ -209,6 +219,10 @@ export const LOG_ENTITY_LABEL: Record<string, string> = {
   Emergency_Contacts: "Người liên hệ",
   Users: "Tài khoản",
   Device_Tokens: "Thiết bị",
+  Counselor_Ratings: "Đánh giá chuyên viên",
+  User_Avatars: "Ảnh đại diện",
+  Counseling_Sessions: "Phiên tham vấn",
+  Support_Requests: "Yêu cầu hỗ trợ",
 }
 
 /** Mã lỗi FCM -> lý do dễ hiểu cho quản trị viên. */

@@ -2,7 +2,7 @@
 // ngược lại dùng mockAdminApi.
 
 import { mockAdminApi } from "@/mocks"
-import type { AdminUserListItem, ApiError, AdminUserQuery, CreateCounselorRequest, ID, UserRole, UserStatus } from "@/types"
+import type { AdminUserDetail, AdminUserListItem, ApiError, AdminUserQuery, CreateCounselorRequest, ID, UserRole, UserStatus } from "@/types"
 import { request, USE_BACKEND, type PageResponse } from "./http"
 
 /** UserSummaryResponse / UserDetailResponse của BE (LocalDateTime không có múi giờ). */
@@ -10,6 +10,7 @@ interface BackendUser {
   userId: ID
   username: string
   fullName: string | null
+  avatarUrl?: string | null
   role: UserRole
   status: UserStatus
   createdAt: string
@@ -22,6 +23,7 @@ const toListItem = (u: BackendUser): AdminUserListItem => ({
   userId: u.userId,
   username: u.username,
   fullName: u.fullName ?? (u.role === "ADMIN" ? "Quản trị viên" : u.username),
+  avatarUrl: u.avatarUrl ?? null,
   role: u.role,
   status: u.status,
   createdAt: u.createdAt,
@@ -54,6 +56,36 @@ export const adminUsersApi = {
     if (!USE_BACKEND) return mockAdminApi.rejectUser(userId)
     await request<void>(`/admin/users/${userId}`, { method: "DELETE", body: { reason } })
     return { userId }
+  },
+
+  async detail(userId: ID): Promise<AdminUserDetail> {
+    if (!USE_BACKEND) {
+      const list = await mockAdminApi.listUsers({})
+      const found = list.find((u) => u.userId === userId)
+      if (!found) throw { code: "NOT_FOUND", message: "Không tìm thấy tài khoản" }
+      return {
+        userId: found.userId,
+        username: found.username,
+        fullName: found.fullName,
+        role: found.role,
+        status: found.status,
+        createdAt: found.createdAt,
+        updatedAt: null,
+        deletedAt: null,
+      }
+    }
+    return request<AdminUserDetail>(`/admin/users/${userId}`)
+  },
+
+  async resetPassword(userId: ID, reason: string): Promise<{ account: AdminUserListItem; temporaryPassword: string }> {
+    if (!USE_BACKEND) {
+      throw { code: "VALIDATION_ERROR", message: "Chế độ mock không hỗ trợ đặt lại mật khẩu." }
+    }
+    const res = await request<{ account: BackendUser; temporaryPassword: string }>(
+      `/admin/users/${userId}/reset-password`,
+      { method: "POST", body: { reason } },
+    )
+    return { account: toListItem(res.account), temporaryPassword: res.temporaryPassword }
   },
 
   async createCounselor(req: CreateCounselorRequest): Promise<CreatedAccount> {

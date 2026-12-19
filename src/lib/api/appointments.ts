@@ -1,7 +1,7 @@
 // API Quản lý lịch hẹn, Phiên tham vấn và Lịch làm việc cho Chuyên viên (SE1-30, SE1-32, SE1-33).
 // Kết nối trực tiếp với SE100-Backend khi USE_BACKEND = true; tự động fallback mockCounselorApi khi chạy offline.
 
-import { addDays, fromISODate, toISODate, toLocalDateTime } from "@/lib/format"
+import { addDays, fromISODate, localISO, parseApiTime, toISODate, toLocalDateTime } from "@/lib/format"
 import { mockCounselorApi, mockRuntimeConfig, type MyDutyShiftView, type WeekSlotView } from "@/mocks"
 import type {
   AppointmentListItem,
@@ -17,6 +17,7 @@ export type CounselorAppointmentRow = AppointmentListItem & { recontacted: boole
 export interface SessionWorkspace {
   appointment: AppointmentListItem
   session: CounselingSessionDetail | null
+  followUpAppointment?: AppointmentListItem | null
   /** Người đang đăng nhập được sửa ghi chú buổi này không (FR-25). */
   canEdit: boolean
   latestPlan: string | null
@@ -30,6 +31,7 @@ export interface SaveSessionPayload {
   sharedInstructions?: string
   followUpPlan?: string
   nextAppointmentDate: string | null
+  nextAvailabilityId?: number | null
 }
 
 export interface CreateAvailabilityPayload {
@@ -153,6 +155,7 @@ export const counselorAppointmentsApi = {
           sharedInstructions: input.sharedInstructions ?? "",
           followUpPlan: input.followUpPlan ?? "",
           nextAppointmentDate: input.nextAppointmentDate || null,
+          nextAvailabilityId: input.nextAvailabilityId ?? null,
         },
       })
     }
@@ -165,6 +168,20 @@ export const counselorAppointmentsApi = {
       followUpPlan: input.followUpPlan ?? "",
       nextAppointmentDate: input.nextAppointmentDate,
     })
+  },
+
+  async listUpcomingOpenSlots(days = 30): Promise<AvailabilitySlotDto[]> {
+    if (!USE_BACKEND) return []
+    const now = new Date()
+    const fromParam = `${toISODate(now)}T00:00:00`
+    const toParam = `${toISODate(addDays(now, days))}T23:59:59`
+    const items = await request<AvailabilitySlotDto[]>("/counselor/availability", {
+      query: { from: fromParam, to: toParam },
+    })
+    const nowMs = now.getTime()
+    return items
+      .filter((s) => !s.booked && parseApiTime(s.startTime) > nowMs)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime))
   },
 
   async listWeekSchedule(fromDate: string, toDate: string): Promise<{ slots: WeekSlotView[]; shifts: MyDutyShiftView[] }> {
@@ -235,8 +252,8 @@ export const counselorAppointmentsApi = {
       return { created: created.length }
     }
     return mockCounselorApi.createAvailability({
-      startTime: new Date(`${input.date}T${input.from}:00`).toISOString(),
-      endTime: new Date(`${input.date}T${input.to}:00`).toISOString(),
+      startTime: localISO(input.date, input.from),
+      endTime: localISO(input.date, input.to),
     })
   },
 

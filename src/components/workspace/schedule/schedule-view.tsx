@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ChevronLeft, ChevronRight, Info } from "lucide-react"
 import { useRef, useState } from "react"
-import { addDays, dayLabel, fromISODate, hhmm, mondayOf, timeFmt, toISODate } from "@/lib/format"
+import { addDays, dayLabel, fromISODate, hhmm, mondayOf, parseApiDate, parseApiTime, timeFmt, toISODate, vnCellStartMs, vnParts } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
   COUNSELOR_APPOINTMENTS_QUERY_KEY,
@@ -70,12 +70,12 @@ export function ScheduleView() {
     : DEFAULT_OPEN_DAYS
   const openDays = new Set<number>(configuredDays)
   for (const s of week.data?.slots ?? []) {
-    const d = new Date(s.startTime).getDay()
+    const d = vnParts(parseApiDate(s.startTime)).weekday
     openDays.add(d === 0 ? 7 : d)
   }
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((_, i) => openDays.has(i + 1))
 
-  const slotHours = (week.data?.slots ?? []).map((s) => new Date(s.startTime).getHours())
+  const slotHours = (week.data?.slots ?? []).map((s) => vnParts(parseApiDate(s.startTime)).hour)
   const minHour = slotHours.length > 0 ? Math.min(7, ...slotHours) : 7
   const maxHour = slotHours.length > 0 ? Math.max(17, ...slotHours) : 17
   const hours = Array.from({ length: maxHour - minHour + 1 }, (_, i) => minHour + i)
@@ -118,7 +118,7 @@ export function ScheduleView() {
   const remove = useMutation<unknown, ApiError, WeekSlotView>({
     mutationFn: (slot) => counselorAppointmentsApi.deleteAvailability(slot.availabilityId),
     onSuccess: (_, slot) => {
-      setMessage({ tone: "success", text: `Đã xóa suất ${dayLabel(new Date(slot.startTime))} lúc ${timeFmt.format(new Date(slot.startTime))}.` })
+      setMessage({ tone: "success", text: `Đã xóa suất ${dayLabel(parseApiDate(slot.startTime))} lúc ${timeFmt.format(parseApiDate(slot.startTime))}.` })
       setRemoving(null)
       void qc.invalidateQueries({ queryKey: COUNSELOR_SCHEDULE_QUERY_KEY })
     },
@@ -290,7 +290,7 @@ export function ScheduleView() {
       <ConfirmDialog
         open={removing !== null}
         title="Xóa suất trống?"
-        description={removing && `Sinh viên sẽ không đặt được suất ${dayLabel(new Date(removing.startTime))} lúc ${timeFmt.format(new Date(removing.startTime))}.`}
+        description={removing && `Sinh viên sẽ không đặt được suất ${dayLabel(parseApiDate(removing.startTime))} lúc ${timeFmt.format(parseApiDate(removing.startTime))}.`}
         confirmLabel="Xóa suất"
         tone="danger"
         pending={remove.isPending}
@@ -320,16 +320,16 @@ function Cell({
   onEmpty: () => void
   onRemove: (slot: WeekSlotView) => void
 }) {
-  const cellStart = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour).getTime()
+  const cellStart = vnCellStartMs(day, hour)
   const cellEnd = cellStart + 3600_000
   const cellSlots = slots
     .filter((s) => {
-      const t = Date.parse(s.startTime)
+      const t = parseApiTime(s.startTime)
       return t >= cellStart && t < cellEnd
     })
     .sort((a, b) => a.startTime.localeCompare(b.startTime))
   const past = cellEnd <= now
-  const shift = shifts.find((s) => Date.parse(s.startTime) < cellEnd && cellStart < Date.parse(s.endTime))
+  const shift = shifts.find((s) => parseApiTime(s.startTime) < cellEnd && cellStart < parseApiTime(s.endTime))
 
   if (cellSlots.length > 0) {
     return (
@@ -340,8 +340,8 @@ function Cell({
           </span>
         )}
         {cellSlots.map((slot) => {
-          const at = new Date(slot.startTime).getMinutes() !== 0 ? `${hhmm(slot.startTime)} · ` : ""
-          const slotPast = Date.parse(slot.endTime) <= now
+          const at = vnParts(parseApiDate(slot.startTime)).minute !== 0 ? `${hhmm(slot.startTime)} · ` : ""
+          const slotPast = parseApiTime(slot.endTime) <= now
           const loc = slot.location?.trim() || null
           if (slot.booking) {
             const b = slot.booking

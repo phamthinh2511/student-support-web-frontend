@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Check, Edit2, RotateCcw, Search, ShieldAlert, UserCheck } from "lucide-react"
 import { useMemo, useState } from "react"
 import { APPOINTMENT_STATUS_LABEL, REQUEST_SOURCE_LABEL, REQUEST_STATUS_LABEL, SEVERITY_LABEL } from "@/lib/domain/labels"
-import { dateFmt, fromISODate, toISODate } from "@/lib/format"
+import { dateFmt, fromISODate, parseApiDate, toISODate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
   COUNSELOR_PROFILE_DETAIL_KEY,
@@ -20,7 +20,7 @@ import { EmptyState, SkeletonRows } from "../panel"
 import { listCardClass, ProfileStatusChip, SectionLabel } from "../status"
 import { useCounselorReady } from "../workspace-providers"
 
-const fmtDate = (iso: string | null) => (iso ? dateFmt.format(iso.length === 10 ? fromISODate(iso) : new Date(iso)) : null)
+const fmtDate = (iso: string | null) => (iso ? dateFmt.format(iso.length === 10 ? fromISODate(iso) : parseApiDate(iso)) : null)
 
 type TabFilter = "all" | ProfileStatus
 
@@ -273,7 +273,7 @@ function ProfileDetailCard({ id }: { id: ID }) {
   const today = toISODate(new Date())
   const toRecord =
     p.appointments.find((a) => a.needsSessionNote) ??
-    p.appointments.find((a) => a.status === "CONFIRMED" && toISODate(new Date(a.startTime)) <= today)
+    p.appointments.find((a) => a.status === "CONFIRMED" && toISODate(parseApiDate(a.startTime)) <= today)
 
   function startEditSummary() {
     setSummaryDraft(p.summary ?? "")

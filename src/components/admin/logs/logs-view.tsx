@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { FCM_ERROR_LABEL, LOG_ACTION_LABEL, LOG_ENTITY_LABEL } from "@/lib/domain/labels"
+import { fullDateTimeFmt, parseApiDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { systemLogsApi } from "@/lib/api/system-logs"
 import { mockAdminApi } from "@/mocks"
@@ -11,8 +12,6 @@ import { Chip } from "../../workspace/panel"
 import { buttonClass, Card, controlClass, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "@/components/common/ui"
 
 const LIMIT = 50
-
-const timeFmt = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" })
 
 const thClass = "px-4 py-2.5"
 const tdClass = "px-4 py-3"
@@ -137,7 +136,7 @@ function AuditLogCard() {
               <tbody className={cn("divide-y divide-line", logs.isFetching && "opacity-70")}>
                 {rows.slice(0, LIMIT).map((l) => (
                   <tr key={l.logId} className="transition-colors hover:bg-surface-low/60">
-                    <td className={cn(tdClass, "whitespace-nowrap tabular-nums")}>{timeFmt.format(new Date(l.createdAt))}</td>
+                    <td className={cn(tdClass, "whitespace-nowrap tabular-nums")}>{fullDateTimeFmt.format(parseApiDate(l.createdAt))}</td>
                     <td className={tdClass} translate={l.username ? "no" : undefined}>
                       {l.username ?? <span className="text-muted-foreground">Hệ thống</span>}
                     </td>
@@ -217,7 +216,7 @@ function FailedAlertsCard() {
               <tbody className="divide-y divide-line">
                 {rows.map((a) => (
                   <tr key={a.alertId} className="group transition-colors hover:bg-surface-low/60">
-                    <td className={cn(tdClass, "whitespace-nowrap tabular-nums")}>{timeFmt.format(new Date(a.createdAt))}</td>
+                    <td className={cn(tdClass, "whitespace-nowrap tabular-nums")}>{fullDateTimeFmt.format(parseApiDate(a.createdAt))}</td>
                     <td className={cn(tdClass, "whitespace-nowrap tabular-nums")} translate="no">
                       {a.requestCode}
                     </td>

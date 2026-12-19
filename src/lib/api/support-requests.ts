@@ -3,13 +3,14 @@
 
 import { mockCounselorApi } from "@/mocks"
 import { useAuthStore } from "@/stores"
-import type { IssueGroup, RequestDetail, RequestSource, RequestStatus, SeverityLevel, SurveyResultStatus } from "@/types"
+import type { AppointmentListItem, IssueGroup, RequestDetail, RequestSource, RequestStatus, SeverityLevel, SurveyResultStatus } from "@/types"
 import { request, USE_BACKEND } from "./http"
 
 export interface CounselorSupportRequestStudentDto {
   studentId: number
   studentCode: string
   fullName: string
+  avatarUrl?: string | null
   faculty: string | null
   major: string | null
   phoneNumber: string | null
@@ -45,6 +46,7 @@ export interface CounselorSupportRequestDto {
   severityLevel: SeverityLevel | null
   description: string | null
   contactPhone: string | null
+  resolutionNote?: string | null
   profileId: number | null
   student: CounselorSupportRequestStudentDto
   assignedTo: CounselorSupportRequestAssigneeDto | null
@@ -183,5 +185,23 @@ export const supportRequestsApi = {
     await mockCounselorApi.acknowledge(requestId)
     const detail = await mockCounselorApi.getRequest(requestId)
     return mapMockDetailToDto(detail)
+  },
+
+  async close(requestId: number, resolutionNote: string): Promise<CounselorSupportRequestDto> {
+    if (USE_BACKEND) {
+      return request<CounselorSupportRequestDto>(`/counselor/support-requests/${requestId}/close`, {
+        method: "POST",
+        body: { resolutionNote: resolutionNote.trim() },
+      })
+    }
+    const detail = await mockCounselorApi.getRequest(requestId)
+    return { ...mapMockDetailToDto(detail), status: "CLOSED", resolutionNote: resolutionNote.trim() }
+  },
+
+  async schedule(requestId: number, availabilityId: number, note?: string): Promise<AppointmentListItem> {
+    return request<AppointmentListItem>(`/counselor/support-requests/${requestId}/schedule`, {
+      method: "POST",
+      body: { availabilityId, note: note?.trim() || undefined },
+    })
   },
 }
