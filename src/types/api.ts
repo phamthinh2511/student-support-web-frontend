@@ -102,6 +102,7 @@ export interface AuthUser {
   displayName: string
   /** Có khi role = COUNSELOR (CounselorID = UserID). */
   counselorId: ID | null
+  avatarUrl?: string | null
 }
 
 export interface LoginResponse {

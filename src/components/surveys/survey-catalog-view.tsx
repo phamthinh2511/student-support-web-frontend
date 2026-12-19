@@ -1,7 +1,7 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CheckCircle2, ClipboardCheck, FilePlus2, Power, RefreshCw, ShieldAlert } from "lucide-react"
+import { CheckCircle2, ClipboardCheck, Copy, FilePlus2, Pencil, Power, RefreshCw, ShieldAlert, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { surveysApi, type SurveyDto } from "@/lib/api/surveys"
 import { dateFmt, dateTimeFmt } from "@/lib/format"
@@ -34,10 +34,11 @@ export function SurveyCatalogView({
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL")
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [createOpen, setCreateOpen] = useState(false)
+  const [dialogState, setDialogState] = useState<{ mode: "create" | "edit" | "clone"; survey: SurveyDto | null } | null>(null)
   const [confirmApprove, setConfirmApprove] = useState<SurveyDto | null>(null)
-  const [activateOnApprove, setActivateOnApprove] = useState(false)
   const [confirmActivate, setConfirmActivate] = useState<SurveyDto | null>(null)
+  const [confirmDeactivate, setConfirmDeactivate] = useState<SurveyDto | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<SurveyDto | null>(null)
   const [notice, setNotice] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null)
 
   const surveysQuery = useQuery({
@@ -47,6 +48,7 @@ export function SurveyCatalogView({
   })
 
   const allSurveys = useMemo(() => surveysQuery.data ?? [], [surveysQuery.data])
+  const currentActiveSurvey = useMemo(() => allSurveys.find((s) => s.isActiveVersion) ?? null, [allSurveys])
 
   const counts = useMemo(() => {
     const active = allSurveys.filter((s) => s.isActiveVersion).length
@@ -80,38 +82,15 @@ export function SurveyCatalogView({
   }
 
   const approveMutation = useMutation({
-    mutationFn: async ({ surveyId, alsoActivate }: { surveyId: number; alsoActivate: boolean }) => {
-      const approved = await surveysApi.approve(surveyId)
-      if (!alsoActivate) return { survey: approved, activated: false, activateError: null as string | null }
-      try {
-        const activated = await surveysApi.activate(surveyId)
-        return { survey: activated, activated: true, activateError: null as string | null }
-      } catch (err) {
-        const apiErr = err as ApiError
-        return {
-          survey: approved,
-          activated: false,
-          activateError: apiErr?.message || "Đã phê duyệt nhưng chưa kích hoạt được phiên bản.",
-        }
-      }
-    },
-    onSuccess: ({ survey, activated, activateError }) => {
+    mutationFn: (surveyId: number) => surveysApi.approve(surveyId),
+    onSuccess: (survey) => {
       setConfirmApprove(null)
       setSelectedId(survey.surveyId)
       invalidateAll()
-      if (activateError) {
-        setNotice({ tone: "info", text: `Đã phê duyệt "${survey.title}" (${survey.version}), nhưng: ${activateError}` })
-      } else if (activated) {
-        setNotice({
-          tone: "success",
-          text: `Đã phê duyệt và kích hoạt phát hành "${survey.title}" (${survey.version}) cho sinh viên trên ứng dụng di động.`,
-        })
-      } else {
-        setNotice({
-          tone: "success",
-          text: `Đã phê duyệt "${survey.title}" (${survey.version}). Có thể bấm Kích hoạt khi sẵn sàng phát hành.`,
-        })
-      }
+      setNotice({
+        tone: "success",
+        text: `Đã phê duyệt "${survey.title}" (${survey.version}). Quản trị viên có thể kích hoạt phát hành cho sinh viên (Phương án A).`,
+      })
     },
     onError: (err: ApiError) => {
       setConfirmApprove(null)
@@ -127,18 +106,73 @@ export function SurveyCatalogView({
       invalidateAll()
       setNotice({
         tone: "success",
-        text: `Đã kích hoạt phiên bản "${survey.title}" (${survey.version}). Các phiên bản cũ cùng tên đã tự động ngừng phát hành.`,
+        text: `Đã kích hoạt "${survey.title}" (${survey.version}) làm bộ khảo sát hoạt động duy nhất toàn hệ thống.`,
       })
     },
     onError: (err: ApiError) => {
       setConfirmActivate(null)
-      setNotice({ tone: "error", text: err?.message || "Không thể kích hoạt phiên bản khảo sát." })
+      setNotice({ tone: "error", text: err?.message || "Không thể kích hoạt bộ khảo sát." })
+    },
+  })
+
+  const deactivateMutation = useMutation({
+    mutationFn: (surveyId: number) => surveysApi.deactivate(surveyId),
+    onSuccess: (survey) => {
+      setConfirmDeactivate(null)
+      setSelectedId(survey.surveyId)
+      invalidateAll()
+      setNotice({
+        tone: "success",
+        text: `Đã tắt kích hoạt "${survey.title}" (${survey.version}). Hiện chưa có bộ khảo sát nào phát hành cho sinh viên.`,
+      })
+    },
+    onError: (err: ApiError) => {
+      setConfirmDeactivate(null)
+      setNotice({ tone: "error", text: err?.message || "Không thể tắt kích hoạt bộ khảo sát." })
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (surveyId: number) => surveysApi.delete(surveyId),
+    onSuccess: () => {
+      const deletedTitle = confirmDelete ? `${confirmDelete.title} (${confirmDelete.version})` : ""
+      setConfirmDelete(null)
+      setSelectedId(null)
+      invalidateAll()
+      setNotice({ tone: "success", text: `Đã xóa bộ khảo sát ${deletedTitle}.` })
+    },
+    onError: (err: ApiError) => {
+      setConfirmDelete(null)
+      setNotice({ tone: "error", text: err?.message || "Không thể xóa bộ khảo sát." })
     },
   })
 
   return (
     <div className="space-y-4">
       <div aria-live="polite">{notice && <Notice tone={notice.tone}>{notice.text}</Notice>}</div>
+
+      {/* Banner bộ khảo sát đang phát hành duy nhất toàn hệ thống */}
+      {currentActiveSurvey ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary-soft/60 px-4 py-3 text-sm text-accent-foreground">
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 aria-hidden className="size-4 shrink-0 text-primary" />
+            <span>
+              Đang phát hành duy nhất toàn hệ thống: <b>{currentActiveSurvey.title}</b> ({currentActiveSurvey.version})
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSelectedId(currentActiveSurvey.surveyId)}
+            className="text-xs font-semibold text-primary hover:underline"
+          >
+            Xem chi tiết
+          </button>
+        </div>
+      ) : !surveysQuery.isPending && (
+        <Notice tone="info">
+          Hiện chưa có bộ khảo sát nào đang kích hoạt phát hành cho sinh viên. Quản trị viên có thể chọn một bộ đã phê duyệt để kích hoạt.
+        </Notice>
+      )}
 
       {/* Thống kê tổng quan */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -195,7 +229,7 @@ export function SurveyCatalogView({
             <RefreshCw aria-hidden className="size-4" />
             Làm mới
           </button>
-          <button type="button" onClick={() => setCreateOpen(true)} className={buttonClass.primary}>
+          <button type="button" onClick={() => setDialogState({ mode: "create", survey: null })} className={buttonClass.primary}>
             <FilePlus2 aria-hidden className="size-4" />
             Tạo bộ khảo sát
           </button>
@@ -290,21 +324,52 @@ export function SurveyCatalogView({
                 </div>
               </div>
 
-              {/* Khối hành động RBAC theo Quyết định thiết kế #4 */}
+              {/* Thao tác quản lý bản nháp / nhân bản / xóa */}
+              <div className="flex flex-wrap items-center gap-2">
+                {!selected.isApproved && (
+                  <button
+                    type="button"
+                    onClick={() => setDialogState({ mode: "edit", survey: selected })}
+                    className={buttonClass.rowQuiet}
+                  >
+                    <Pencil aria-hidden className="mr-1.5 size-3.5" />
+                    Chỉnh sửa bản nháp
+                  </button>
+                )}
+                {selected.isApproved && (
+                  <button
+                    type="button"
+                    onClick={() => setDialogState({ mode: "clone", survey: selected })}
+                    className={buttonClass.rowQuiet}
+                  >
+                    <Copy aria-hidden className="mr-1.5 size-3.5" />
+                    Nhân bản sang phiên bản mới
+                  </button>
+                )}
+                {!selected.isActiveVersion && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(selected)}
+                    className="inline-flex h-9 items-center rounded-md border border-sos/40 bg-card px-3 text-[13px] font-medium whitespace-nowrap text-sos-ink transition-colors hover:bg-sos-soft"
+                  >
+                    <Trash2 aria-hidden className="mr-1.5 size-3.5" />
+                    Xóa
+                  </button>
+                )}
+              </div>
+
+              {/* Khối hành động RBAC theo Phương án A (Counselor duyệt, Admin kích hoạt/tắt) */}
               <div>
-                <SectionLabel>Trạng thái phê duyệt & Phát hành (FR-12)</SectionLabel>
+                <SectionLabel>Trạng thái phê duyệt & Phát hành (Phương án A)</SectionLabel>
                 {!selected.isApproved ? (
                   role === "COUNSELOR" ? (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50/70 p-4">
                       <p className="text-xs leading-5 text-amber-900">
-                        Bộ đề này đang ở trạng thái <b>Bản nháp</b> và chưa hiển thị cho sinh viên. Với vai trò Chuyên viên tâm lý, bạn có thẩm quyền thẩm định và phê duyệt nội dung chuyên môn.
+                        Bộ đề này đang ở trạng thái <b>Bản nháp</b> và chưa hiển thị cho sinh viên. Với vai trò Chuyên viên tâm lý, bạn có thẩm quyền thẩm định và phê duyệt nội dung chuyên môn; sau đó Quản trị viên sẽ kích hoạt phát hành.
                       </p>
                       <button
                         type="button"
-                        onClick={() => {
-                          setActivateOnApprove(false)
-                          setConfirmApprove(selected)
-                        }}
+                        onClick={() => setConfirmApprove(selected)}
                         className={buttonClass.primary}
                       >
                         <ClipboardCheck aria-hidden className="size-4" />
@@ -315,34 +380,50 @@ export function SurveyCatalogView({
                     <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/70 p-4 text-xs leading-5 text-amber-900">
                       <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-amber-700" />
                       <div>
-                        <p className="font-semibold">Đang chờ Chuyên viên tâm lý phê duyệt (Quyết định thiết kế #4)</p>
+                        <p className="font-semibold">Đang chờ Chuyên viên tâm lý phê duyệt</p>
                         <p className="mt-0.5">
-                          Quản trị viên chỉ được phép soạn thảo bản nháp và kích hoạt phiên bản đã được duyệt. Vui lòng đăng nhập tài khoản Chuyên viên để thực hiện bước thẩm định nội dung chuyên môn.
+                          Quản trị viên chỉ được phép soạn thảo/sửa bản nháp và kích hoạt bộ đã được chuyên viên phê duyệt.
                         </p>
                       </div>
                     </div>
                   )
                 ) : !selected.isActiveVersion ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-secondary/30 bg-secondary-soft/40 p-4">
-                    <p className="text-xs leading-5 text-secondary-ink">
-                      Bộ khảo sát đã được chuyên viên phê duyệt. Kích hoạt để đưa phiên bản <b>{selected.version}</b> lên ứng dụng di động cho sinh viên làm bài.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmActivate(selected)}
-                      className={buttonClass.primary}
-                    >
-                      <Power aria-hidden className="size-4" />
-                      Kích hoạt phát hành
-                    </button>
-                  </div>
+                  role === "ADMIN" ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-secondary/30 bg-secondary-soft/40 p-4">
+                      <p className="text-xs leading-5 text-secondary-ink">
+                        Bộ khảo sát đã được chuyên viên phê duyệt. Kích hoạt để đặt làm <b>bộ khảo sát duy nhất</b> phát hành cho sinh viên trên ứng dụng di động.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmActivate(selected)}
+                        className={buttonClass.primary}
+                      >
+                        <Power aria-hidden className="size-4" />
+                        Kích hoạt phát hành
+                      </button>
+                    </div>
+                  ) : (
+                    <Notice tone="info">
+                      Bộ khảo sát đã được phê duyệt. Vui lòng chờ Quản trị viên kích hoạt phát hành cho sinh viên (Phương án A).
+                    </Notice>
+                  )
                 ) : (
-                  <Notice tone="success">
-                    <span className="inline-flex items-center gap-2">
-                      <CheckCircle2 aria-hidden className="size-4 shrink-0" />
-                      Phiên bản này đang được kích hoạt phát hành chính thức cho sinh viên trên ứng dụng Android.
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary-soft/60 p-4">
+                    <span className="inline-flex items-center gap-2 text-sm font-medium text-accent-foreground">
+                      <CheckCircle2 aria-hidden className="size-4 shrink-0 text-primary" />
+                      Bộ khảo sát này đang phát hành chính thức cho sinh viên trên ứng dụng Android.
                     </span>
-                  </Notice>
+                    {role === "ADMIN" && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeactivate(selected)}
+                        className={buttonClass.rowQuiet}
+                      >
+                        <Power aria-hidden className="mr-1.5 size-3.5" />
+                        Tắt kích hoạt
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -409,64 +490,64 @@ export function SurveyCatalogView({
         </div>
       )}
 
-      {/* Dialog tạo khảo sát */}
+      {/* Dialog tạo / sửa / nhân bản khảo sát */}
       <CreateSurveyDialog
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        onCreated={(created) => {
-          setCreateOpen(false)
-          setSelectedId(created.surveyId)
+        key={dialogState ? `${dialogState.mode}-${dialogState.survey?.surveyId ?? "new"}` : "closed"}
+        open={dialogState !== null}
+        mode={dialogState?.mode ?? "create"}
+        initialSurvey={dialogState?.survey ?? null}
+        onClose={() => setDialogState(null)}
+        onCreated={(saved) => {
+          const prevMode = dialogState?.mode ?? "create"
+          setDialogState(null)
+          setSelectedId(saved.surveyId)
           invalidateAll()
           setNotice({
             tone: "success",
-            text: `Đã tạo bản nháp "${created.title}" (${created.version}). ${
-              role === "COUNSELOR"
-                ? "Bấm 'Phê duyệt bộ khảo sát' để đưa vào sử dụng."
-                : "Đang chờ Chuyên viên tâm lý phê duyệt."
-            }`,
+            text:
+              prevMode === "edit"
+                ? `Đã cập nhật bản nháp "${saved.title}" (${saved.version}).`
+                : `Đã tạo bản nháp "${saved.title}" (${saved.version}). ${
+                    role === "COUNSELOR"
+                      ? "Bấm 'Phê duyệt bộ khảo sát' để trình Quản trị viên kích hoạt."
+                      : "Đang chờ Chuyên viên tâm lý phê duyệt."
+                  }`,
           })
         }}
       />
 
-      {/* Dialog xác nhận phê duyệt (CHỈ Counselor) */}
+      {/* Dialog xác nhận phê duyệt (CHỈ Counselor, KHÔNG kích hoạt) */}
       <ConfirmDialog
         open={confirmApprove !== null}
         title="Phê duyệt bộ khảo sát này?"
         description={
           confirmApprove && (
             <>
-              Xác nhận nội dung chuyên môn cho bộ khảo sát <b>{confirmApprove.title}</b> ({confirmApprove.version}). Thao tác này sẽ được ghi nhận vào nhật ký hệ thống (Audit Log).
+              Xác nhận nội dung chuyên môn cho bộ khảo sát <b>{confirmApprove.title}</b> ({confirmApprove.version}). Sau khi phê duyệt, Quản trị viên sẽ quyết định kích hoạt phát hành cho sinh viên.
             </>
           )
         }
         confirmLabel="Xác nhận phê duyệt"
         pending={approveMutation.isPending}
         onConfirm={() => {
-          if (confirmApprove) {
-            approveMutation.mutate({ surveyId: confirmApprove.surveyId, alsoActivate: activateOnApprove })
-          }
+          if (confirmApprove) approveMutation.mutate(confirmApprove.surveyId)
         }}
         onClose={() => setConfirmApprove(null)}
-      >
-        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface-low p-3 text-xs font-medium">
-          <input
-            type="checkbox"
-            checked={activateOnApprove}
-            onChange={(e) => setActivateOnApprove(e.target.checked)}
-            className="size-4 accent-primary"
-          />
-          Kích hoạt phát hành ngay cho sinh viên trên ứng dụng di động sau khi phê duyệt
-        </label>
-      </ConfirmDialog>
+      />
 
-      {/* Dialog xác nhận kích hoạt phiên bản */}
+      {/* Dialog xác nhận kích hoạt (CHỈ Admin, duy nhất 1 bộ toàn hệ thống) */}
       <ConfirmDialog
         open={confirmActivate !== null}
-        title="Kích hoạt phiên bản phát hành chính thức?"
+        title="Kích hoạt bộ khảo sát phát hành duy nhất?"
         description={
           confirmActivate && (
             <>
-              Sinh viên sẽ nhìn thấy và làm bài bộ khảo sát <b>{confirmActivate.title}</b> ({confirmActivate.version}). Các phiên bản cũ khác có cùng tên sẽ tự động ngừng phát hành.
+              Sinh viên sẽ nhìn thấy và làm bài bộ khảo sát <b>{confirmActivate.title}</b> ({confirmActivate.version}).
+              {currentActiveSurvey && currentActiveSurvey.surveyId !== confirmActivate.surveyId && (
+                <>
+                  {" "}Bộ đang hoạt động hiện tại <b>{currentActiveSurvey.title} ({currentActiveSurvey.version})</b> sẽ tự động bị tắt kích hoạt.
+                </>
+              )}
             </>
           )
         }
@@ -476,6 +557,45 @@ export function SurveyCatalogView({
           if (confirmActivate) activateMutation.mutate(confirmActivate.surveyId)
         }}
         onClose={() => setConfirmActivate(null)}
+      />
+
+      {/* Dialog xác nhận tắt kích hoạt (CHỈ Admin) */}
+      <ConfirmDialog
+        open={confirmDeactivate !== null}
+        title="Tắt kích hoạt bộ khảo sát này?"
+        description={
+          confirmDeactivate && (
+            <>
+              Bộ khảo sát <b>{confirmDeactivate.title}</b> ({confirmDeactivate.version}) sẽ ngừng hiển thị trên ứng dụng sinh viên cho đến khi bạn kích hoạt lại hoặc chọn một bộ khác.
+            </>
+          )
+        }
+        confirmLabel="Tắt kích hoạt"
+        pending={deactivateMutation.isPending}
+        onConfirm={() => {
+          if (confirmDeactivate) deactivateMutation.mutate(confirmDeactivate.surveyId)
+        }}
+        onClose={() => setConfirmDeactivate(null)}
+      />
+
+      {/* Dialog xác nhận xóa mềm bộ khảo sát */}
+      <ConfirmDialog
+        open={confirmDelete !== null}
+        tone="danger"
+        title="Xóa bộ khảo sát này?"
+        description={
+          confirmDelete && (
+            <>
+              Bộ khảo sát <b>{confirmDelete.title}</b> ({confirmDelete.version}) sẽ bị ẩn khỏi danh sách quản lý (xóa mềm, dữ liệu kết quả cũ vẫn được bảo toàn).
+            </>
+          )
+        }
+        confirmLabel="Xóa bộ khảo sát"
+        pending={deleteMutation.isPending}
+        onConfirm={() => {
+          if (confirmDelete) deleteMutation.mutate(confirmDelete.surveyId)
+        }}
+        onClose={() => setConfirmDelete(null)}
       />
     </div>
   )

@@ -70,9 +70,15 @@ const BACKEND_CODE: Record<number, ApiErrorCode> = {
   6008: "VALIDATION_ERROR",
   6009: "VALIDATION_ERROR",
   6010: "NOT_FOUND",
+  6012: "FORBIDDEN",
+  6013: "VALIDATION_ERROR",
+  6014: "VALIDATION_ERROR",
   7001: "VALIDATION_ERROR",
   7002: "VALIDATION_ERROR",
   7003: "VALIDATION_ERROR",
+  8001: "VALIDATION_ERROR",
+  8002: "VERSION_CONFLICT",
+  8003: "VALIDATION_ERROR",
 }
 
 function byHttpStatus(status: number): ApiErrorCode {
@@ -195,6 +201,62 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
       throw toApiError(status, body)
     }
     ;({ status, body } = await send<T>(path, opts, fresh))
+  }
+
+  if (status < 200 || status >= 300) throw toApiError(status, body)
+  return body?.data as T
+}
+
+/** Chuyển đường dẫn ảnh tương đối (/api/v1/...) thành URL đầy đủ theo origin của API_BASE_URL. */
+export function resolveMediaUrl(path?: string | null): string | null {
+  if (!path) return null
+  if (/^https?:\/\//i.test(path) || path.startsWith("data:") || path.startsWith("blob:")) return path
+  if (!API_BASE_URL) return path
+  try {
+    const origin = new URL(API_BASE_URL).origin
+    return path.startsWith("/") ? `${origin}${path}` : `${origin}/${path}`
+  } catch {
+    const base = API_BASE_URL.replace(/\/api\/v1$/i, "")
+    return path.startsWith("/") ? `${base}${path}` : `${base}/${path}`
+  }
+}
+
+async function sendFormData<T>(path: string, formData: FormData, token: string | null): Promise<{ status: number; body: Envelope<T> | null }> {
+  let res: Response
+  try {
+    res = await fetch(buildUrl(path), {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: formData,
+      cache: "no-store",
+    })
+  } catch {
+    throw NETWORK_ERROR
+  }
+  const text = await res.text()
+  let body: Envelope<T> | null = null
+  try {
+    body = text ? (JSON.parse(text) as Envelope<T>) : null
+  } catch {
+    body = null
+  }
+  return { status: res.status, body }
+}
+
+export async function requestFormData<T>(path: string, formData: FormData): Promise<T> {
+  const token = useAuthStore.getState().tokens?.accessToken ?? null
+  let { status, body } = await sendFormData<T>(path, formData, token)
+
+  if (status === 401) {
+    const fresh = await refreshAccessToken()
+    if (!fresh) {
+      expireSession()
+      throw toApiError(status, body)
+    }
+    ;({ status, body } = await sendFormData<T>(path, formData, fresh))
   }
 
   if (status < 200 || status >= 300) throw toApiError(status, body)

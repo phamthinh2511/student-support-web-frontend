@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Info, UserPlus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { UserAvatar } from "@/components/common/user-avatar"
 import { USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/lib/domain/labels"
 import { cn } from "@/lib/utils"
 import { adminUsersApi, type CreatedAccount } from "@/lib/api/admin-users"
@@ -11,6 +12,7 @@ import { selectUser, useAuthStore } from "@/stores"
 import { UserRole, UserStatus, type AdminUserListItem, type ApiError } from "@/types"
 import { Chip } from "../../workspace/panel"
 import { buttonClass, Card, ConfirmDialog, controlClass, describedBy, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "@/components/common/ui"
+import { AccountDetailDrawer } from "./account-detail-drawer"
 import { CreateCounselorDialog } from "./create-counselor-dialog"
 
 const dateFmt = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
@@ -46,9 +48,13 @@ export function AccountsView() {
   const me = useAuthStore(selectUser)
   const qc = useQueryClient()
   const [createOpen, setCreateOpen] = useState(false)
+  const [selectedUser, setSelectedUser] = useState<AdminUserListItem | null>(null)
+  const [resetTarget, setResetTarget] = useState<AdminUserListItem | null>(null)
+  const [resetReason, setResetReason] = useState("")
   const [confirm, setConfirm] = useState<Pending>(null)
   const [reason, setReason] = useState("")
   const [created, setCreated] = useState<CreatedAccount | null>(null)
+  const [tempPwTitle, setTempPwTitle] = useState("Mật khẩu tạm của tài khoản mới")
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null)
 
   const users = useQuery({
@@ -70,6 +76,26 @@ export function AccountsView() {
     onSuccess: (_res, { kind, user }) => {
       setMessage({ tone: "success", text: `${ACTION_COPY[kind].done} tài khoản ${user.username}.` })
       closeConfirm()
+      setSelectedUser((prev) =>
+        prev && prev.userId === user.userId
+          ? kind === "reject"
+            ? null
+            : { ...prev, status: kind === "lock" ? "LOCKED" : "ACTIVE" }
+          : prev,
+      )
+      refresh()
+    },
+    onError,
+  })
+
+  const resetPw = useMutation<{ account: AdminUserListItem; temporaryPassword: string }, ApiError, { user: AdminUserListItem; reason: string }>({
+    mutationFn: ({ user, reason }) => adminUsersApi.resetPassword(user.userId, reason),
+    onSuccess: (res) => {
+      setResetTarget(null)
+      setResetReason("")
+      setTempPwTitle(`Mật khẩu tạm mới cho ${res.account.username}`)
+      setCreated({ user: res.account, temporaryPassword: res.temporaryPassword })
+      setMessage({ tone: "success", text: `Đã đặt lại mật khẩu cho tài khoản ${res.account.username}.` })
       refresh()
     },
     onError,
@@ -161,27 +187,33 @@ export function AccountsView() {
           ) : (
             <>
               {(() => {
-                const renderRowActions = (u: AdminUserListItem, self: boolean, busy: boolean) =>
-                  self ? (
-                    <Chip>Tài khoản của bạn</Chip>
-                  ) : u.status === "PENDING" ? (
-                    <>
-                      <button type="button" disabled={busy} onClick={() => openConfirm("activate", u)} className={buttonClass.rowPrimary}>
-                        Kích hoạt
-                      </button>
-                      <button type="button" disabled={busy} onClick={() => openConfirm("reject", u)} className={buttonClass.rowQuiet}>
-                        Từ chối
-                      </button>
-                    </>
-                  ) : u.status === "ACTIVE" ? (
-                    <button type="button" disabled={busy} onClick={() => openConfirm("lock", u)} className={buttonClass.rowQuiet}>
-                      Khóa
+                const renderRowActions = (u: AdminUserListItem, self: boolean, busy: boolean) => (
+                  <>
+                    <button type="button" onClick={() => setSelectedUser(u)} className={buttonClass.rowQuiet}>
+                      Chi tiết
                     </button>
-                  ) : (
-                    <button type="button" disabled={busy} onClick={() => openConfirm("unlock", u)} className={buttonClass.rowQuiet}>
-                      Mở khóa
-                    </button>
-                  )
+                    {self ? (
+                      <Chip>Tài khoản của bạn</Chip>
+                    ) : u.status === "PENDING" ? (
+                      <>
+                        <button type="button" disabled={busy} onClick={() => openConfirm("activate", u)} className={buttonClass.rowPrimary}>
+                          Kích hoạt
+                        </button>
+                        <button type="button" disabled={busy} onClick={() => openConfirm("reject", u)} className={buttonClass.rowQuiet}>
+                          Từ chối
+                        </button>
+                      </>
+                    ) : u.status === "ACTIVE" ? (
+                      <button type="button" disabled={busy} onClick={() => openConfirm("lock", u)} className={buttonClass.rowQuiet}>
+                        Khóa
+                      </button>
+                    ) : (
+                      <button type="button" disabled={busy} onClick={() => openConfirm("unlock", u)} className={buttonClass.rowQuiet}>
+                        Mở khóa
+                      </button>
+                    )}
+                  </>
+                )
 
                 return (
                   <>
@@ -192,11 +224,14 @@ export function AccountsView() {
                         return (
                           <li key={u.userId} className="rounded-lg border border-line bg-card p-3.5">
                             <div className="flex flex-wrap items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <p className="text-sm font-semibold break-all tabular-nums" translate="no">
-                                  {u.username}
-                                </p>
-                                <p className="mt-0.5 text-[13px] break-words text-foreground">{u.fullName}</p>
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <UserAvatar src={u.avatarUrl} name={u.fullName} size="sm" />
+                                <div className="min-w-0">
+                                  <p className="text-sm font-semibold break-all tabular-nums" translate="no">
+                                    {u.username}
+                                  </p>
+                                  <p className="mt-0.5 text-[13px] break-words text-foreground">{u.fullName}</p>
+                                </div>
                               </div>
                               <Chip className={STATUS_TONE[u.status]}>{USER_STATUS_LABEL[u.status]}</Chip>
                             </div>
@@ -235,7 +270,10 @@ export function AccountsView() {
                                   {u.username}
                                 </td>
                                 <td title={u.fullName} className="px-3.5 py-3 break-words">
-                                  {u.fullName}
+                                  <div className="flex items-center gap-2.5">
+                                    <UserAvatar src={u.avatarUrl} name={u.fullName} size="sm" />
+                                    <span className="truncate">{u.fullName}</span>
+                                  </div>
                                 </td>
                                 <td className="px-3.5 py-3 whitespace-nowrap">{USER_ROLE_LABEL[u.role]}</td>
                                 <td className="px-3.5 py-3">
@@ -316,12 +354,51 @@ export function AccountsView() {
         )}
       </ConfirmDialog>
 
+      <AccountDetailDrawer
+        user={selectedUser}
+        isSelf={selectedUser?.userId === me?.userId}
+        onClose={() => setSelectedUser(null)}
+        onAction={(kind, user) => openConfirm(kind, user)}
+        onResetPassword={(user) => {
+          resetPw.reset()
+          setResetReason("")
+          setResetTarget(user)
+        }}
+      />
+
+      <ConfirmDialog
+        open={resetTarget !== null}
+        tone="danger"
+        title={`Đặt lại mật khẩu cho ${resetTarget?.username ?? ""}?`}
+        description="Hệ thống sẽ sinh mật khẩu tạm ngẫu nhiên mới (chỉ hiển thị một lần) và đăng xuất tài khoản khỏi mọi thiết bị."
+        confirmLabel="Đặt lại mật khẩu"
+        pending={resetPw.isPending}
+        confirmDisabled={!resetReason.trim()}
+        onConfirm={() => resetTarget && resetPw.mutate({ user: resetTarget, reason: resetReason.trim() })}
+        onClose={() => {
+          setResetTarget(null)
+          setResetReason("")
+        }}
+      >
+        <Field id="reset-reason" label="Lý do" hint="Bắt buộc, được ghi vào nhật ký hệ thống.">
+          <textarea
+            value={resetReason}
+            onChange={(e) => setResetReason(e.target.value)}
+            maxLength={500}
+            autoFocus
+            className={cn(controlClass, "h-auto min-h-20 py-2.5")}
+          />
+        </Field>
+        {resetPw.error && <Notice tone="error">{resetPw.error.message}</Notice>}
+      </ConfirmDialog>
+
       <CreateCounselorDialog
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         onCreated={(res) => {
           setCreateOpen(false)
           setMessage({ tone: "success", text: `Đã tạo tài khoản chuyên viên ${res.user.username} (${res.user.fullName}).` })
+          setTempPwTitle("Mật khẩu tạm của tài khoản mới")
           if (res.temporaryPassword) setCreated(res)
           refresh()
         }}
@@ -329,7 +406,7 @@ export function AccountsView() {
 
       <ConfirmDialog
         open={created !== null}
-        title="Mật khẩu tạm của tài khoản mới"
+        title={tempPwTitle}
         description={
           <>
             Gửi mật khẩu này cho <strong translate="no">{created?.user.username}</strong> qua kênh nội bộ. Hệ thống không lưu bản rõ nên chỉ hiển thị một lần;

@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { Bell, BellRing, CalendarClock, HeartHandshake, Search, Volume2, VolumeX } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { UserAvatar } from "@/components/common/user-avatar"
 import { USE_BACKEND } from "@/lib/api/http"
 import { useSosAlertPrefs } from "@/lib/sos-alert-effects"
 import {
@@ -31,12 +32,6 @@ const ROLE_LABEL: Partial<Record<UserRole, string>> = {
 }
 
 const timeFmt = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" })
-
-/** Chữ cái đầu của họ và tên cuối: "Nguyễn Thị Lan" -> "NL". */
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/)
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase()
-}
 
 export function AppHeader() {
   const user = useAuthStore(selectUser)
@@ -161,9 +156,7 @@ export function AppHeader() {
               aria-label={`Tài khoản của tôi: ${user.displayName}`}
               className="flex items-center gap-2.5 rounded-md border-l border-line pl-3 transition-colors hover:text-primary"
             >
-              <span aria-hidden className="grid size-10 place-items-center rounded-full bg-secondary-soft text-sm font-semibold text-secondary-ink">
-                {initials(user.displayName)}
-              </span>
+              <UserAvatar src={user.avatarUrl} name={user.displayName} size="md" />
               <div className="hidden xl:block">
                 <div className="max-w-44 truncate text-sm leading-tight font-semibold" translate="no">
                   {user.displayName}

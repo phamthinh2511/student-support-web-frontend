@@ -23,9 +23,53 @@ export interface AdminUserListItem {
   username: string
   /** Lấy từ hồ sơ tương ứng (sinh viên / chuyên viên / người liên hệ). */
   fullName: string
+  avatarUrl?: string | null
   role: UserRole
   status: UserStatus
   createdAt: ISODateTime
+}
+
+export interface LinkedStudentSummary {
+  studentId: ID
+  studentCode: string
+  fullName: string
+  priority: number
+  relationship: string | null
+  isVerified: boolean
+  alertPermission: boolean
+}
+
+export interface AdminUserDetail {
+  userId: ID
+  username: string
+  fullName: string | null
+  avatarUrl?: string | null
+  role: UserRole
+  status: UserStatus
+  createdAt: ISODateTime
+  updatedAt: ISODateTime | null
+  deletedAt: ISODateTime | null
+  // COUNSELOR
+  specialization?: string | null
+  internalPhone?: string | null
+  averageRating?: number | null
+  ratingCount?: number | null
+  // STUDENT
+  studentCode?: string | null
+  email?: string | null
+  personalEmail?: string | null
+  isEmailVerified?: boolean | null
+  phoneNumber?: string | null
+  isPhoneVerified?: boolean | null
+  dateOfBirth?: string | null
+  gender?: string | null
+  university?: string | null
+  faculty?: string | null
+  major?: string | null
+  admissionYear?: number | null
+  currentAddress?: string | null
+  // CONTACT
+  linkedStudents?: LinkedStudentSummary[]
 }
 
 export interface AdminUserQuery {

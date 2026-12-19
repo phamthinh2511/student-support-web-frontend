@@ -42,12 +42,12 @@ import type {
 
 // ----------------------------- Tóm tắt dùng chung ---------------------
 
-export type CounselorSummary = Pick<Counselor, "counselorId" | "fullName">
+export type CounselorSummary = Pick<Counselor, "counselorId" | "fullName"> & { avatarUrl?: string | null }
 
 export type StudentSummary = Pick<
   Student,
   "studentId" | "studentCode" | "fullName" | "faculty" | "phoneNumber" | "isPhoneVerified"
->
+> & { avatarUrl?: string | null }
 
 /** Người tạo một mục trong timeline; role giúp tách SV / CV / hệ thống. */
 export interface ActorSummary {

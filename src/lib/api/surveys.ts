@@ -336,8 +336,45 @@ export const surveysApi = {
     return request<SurveyDto>(`/surveys/${surveyId}/approve`, { method: "PUT" })
   },
 
+  async update(surveyId: number, payload: CreateSurveyPayload): Promise<SurveyDto> {
+    if (!USE_BACKEND) {
+      const list = getMockSurveys()
+      const target = list.find((s) => s.surveyId === surveyId)
+      if (!target) throw { code: "NOT_FOUND", message: "Không tìm thấy bộ khảo sát" }
+      if (target.isApproved) {
+        throw { code: "VALIDATION_ERROR", message: "Không thể chỉnh sửa bộ khảo sát đã được phê duyệt" }
+      }
+      target.title = payload.title.trim()
+      target.source = payload.source?.trim() || null
+      target.version = payload.version.trim()
+      target.questions = payload.questions
+      target.scoringRules = payload.scoringRules
+      target.updatedAt = new Date().toISOString()
+      return { ...target }
+    }
+    return request<SurveyDto>(`/surveys/${surveyId}`, { method: "PUT", body: payload })
+  },
+
+  async delete(surveyId: number): Promise<void> {
+    if (!USE_BACKEND) {
+      const list = getMockSurveys()
+      const idx = list.findIndex((s) => s.surveyId === surveyId)
+      if (idx < 0) throw { code: "NOT_FOUND", message: "Không tìm thấy bộ khảo sát" }
+      if (list[idx].isActiveVersion) {
+        throw { code: "VALIDATION_ERROR", message: "Không thể xóa bộ khảo sát đang kích hoạt" }
+      }
+      list.splice(idx, 1)
+      return
+    }
+    await request<void>(`/surveys/${surveyId}`, { method: "DELETE" })
+  },
+
   async activate(surveyId: number): Promise<SurveyDto> {
     if (!USE_BACKEND) {
+      const me = useAuthStore.getState().user
+      if (me?.role !== "ADMIN") {
+        throw { code: "FORBIDDEN", message: "Chỉ quản trị viên mới có quyền kích hoạt bộ khảo sát" }
+      }
       const list = getMockSurveys()
       const target = list.find((s) => s.surveyId === surveyId)
       if (!target) throw { code: "NOT_FOUND", message: "Không tìm thấy bộ khảo sát" }
@@ -345,14 +382,26 @@ export const surveysApi = {
         throw { code: "VALIDATION_ERROR", message: "Chỉ có thể kích hoạt bộ khảo sát đã được phê duyệt" }
       }
       for (const s of list) {
-        if (s.title === target.title && s.surveyId !== target.surveyId) {
-          s.isActiveVersion = false
-        }
+        if (s.surveyId !== target.surveyId) s.isActiveVersion = false
       }
       target.isActiveVersion = true
       return { ...target }
     }
     return request<SurveyDto>(`/surveys/${surveyId}/activate`, { method: "PUT" })
+  },
+
+  async deactivate(surveyId: number): Promise<SurveyDto> {
+    if (!USE_BACKEND) {
+      const me = useAuthStore.getState().user
+      if (me?.role !== "ADMIN") {
+        throw { code: "FORBIDDEN", message: "Chỉ quản trị viên mới có quyền tắt kích hoạt bộ khảo sát" }
+      }
+      const target = getMockSurveys().find((s) => s.surveyId === surveyId)
+      if (!target) throw { code: "NOT_FOUND", message: "Không tìm thấy bộ khảo sát" }
+      target.isActiveVersion = false
+      return { ...target }
+    }
+    return request<SurveyDto>(`/surveys/${surveyId}/deactivate`, { method: "PUT" })
   },
 
   async listAllResults(params: SurveyResultsFilter = {}): Promise<SurveyResultDto[]> {

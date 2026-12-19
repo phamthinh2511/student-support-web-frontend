@@ -17,6 +17,7 @@ export type CounselorAppointmentRow = AppointmentListItem & { recontacted: boole
 export interface SessionWorkspace {
   appointment: AppointmentListItem
   session: CounselingSessionDetail | null
+  followUpAppointment?: AppointmentListItem | null
   /** Người đang đăng nhập được sửa ghi chú buổi này không (FR-25). */
   canEdit: boolean
   latestPlan: string | null
@@ -30,6 +31,7 @@ export interface SaveSessionPayload {
   sharedInstructions?: string
   followUpPlan?: string
   nextAppointmentDate: string | null
+  nextAvailabilityId?: number | null
 }
 
 export interface CreateAvailabilityPayload {
@@ -153,6 +155,7 @@ export const counselorAppointmentsApi = {
           sharedInstructions: input.sharedInstructions ?? "",
           followUpPlan: input.followUpPlan ?? "",
           nextAppointmentDate: input.nextAppointmentDate || null,
+          nextAvailabilityId: input.nextAvailabilityId ?? null,
         },
       })
     }
@@ -165,6 +168,20 @@ export const counselorAppointmentsApi = {
       followUpPlan: input.followUpPlan ?? "",
       nextAppointmentDate: input.nextAppointmentDate,
     })
+  },
+
+  async listUpcomingOpenSlots(days = 30): Promise<AvailabilitySlotDto[]> {
+    if (!USE_BACKEND) return []
+    const now = new Date()
+    const fromParam = `${toISODate(now)}T00:00:00`
+    const toParam = `${toISODate(addDays(now, days))}T23:59:59`
+    const items = await request<AvailabilitySlotDto[]>("/counselor/availability", {
+      query: { from: fromParam, to: toParam },
+    })
+    const nowMs = now.getTime()
+    return items
+      .filter((s) => !s.booked && new Date(s.startTime).getTime() > nowMs)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime))
   },
 
   async listWeekSchedule(fromDate: string, toDate: string): Promise<{ slots: WeekSlotView[]; shifts: MyDutyShiftView[] }> {
