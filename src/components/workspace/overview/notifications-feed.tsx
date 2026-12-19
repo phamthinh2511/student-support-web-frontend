@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { Bell } from "lucide-react"
+import { parseApiTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { selectUnreadCount, useNotificationStore } from "@/stores"
 import type { NotificationType } from "@/types"
@@ -11,7 +12,7 @@ import { useWorkspaceReady } from "../workspace-providers"
 const relFmt = new Intl.RelativeTimeFormat("vi-VN", { numeric: "auto" })
 
 function relative(iso: string) {
-  const minutes = Math.round((Date.parse(iso) - Date.now()) / 60_000)
+  const minutes = Math.round((parseApiTime(iso) - Date.now()) / 60_000)
   if (Math.abs(minutes) < 60) return relFmt.format(minutes, "minute")
   const hours = Math.round(minutes / 60)
   if (Math.abs(hours) < 24) return relFmt.format(hours, "hour")

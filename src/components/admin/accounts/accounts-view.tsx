@@ -5,6 +5,7 @@ import { Info, UserPlus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { UserAvatar } from "@/components/common/user-avatar"
 import { USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/lib/domain/labels"
+import { dateFmt, parseApiDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { adminUsersApi, type CreatedAccount } from "@/lib/api/admin-users"
 import { useAdminReady } from "../admin-providers"
@@ -14,8 +15,6 @@ import { Chip } from "../../workspace/panel"
 import { buttonClass, Card, ConfirmDialog, controlClass, describedBy, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "@/components/common/ui"
 import { AccountDetailDrawer } from "./account-detail-drawer"
 import { CreateCounselorDialog } from "./create-counselor-dialog"
-
-const dateFmt = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
 
 const STATUS_TONE: Record<UserStatus, string> = {
   PENDING: "bg-secondary-soft text-secondary-ink",
@@ -236,7 +235,7 @@ export function AccountsView() {
                               <Chip className={STATUS_TONE[u.status]}>{USER_STATUS_LABEL[u.status]}</Chip>
                             </div>
                             <p className="mt-2 text-xs text-muted-foreground">
-                              {USER_ROLE_LABEL[u.role]} · <span className="tabular-nums">Tạo {dateFmt.format(new Date(u.createdAt))}</span>
+                              {USER_ROLE_LABEL[u.role]} · <span className="tabular-nums">Tạo {dateFmt.format(parseApiDate(u.createdAt))}</span>
                             </p>
                             <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
                               {renderRowActions(u, self, busy)}
@@ -279,7 +278,7 @@ export function AccountsView() {
                                 <td className="px-3.5 py-3">
                                   <Chip className={STATUS_TONE[u.status]}>{USER_STATUS_LABEL[u.status]}</Chip>
                                 </td>
-                                <td className="px-3.5 py-3 whitespace-nowrap tabular-nums">{dateFmt.format(new Date(u.createdAt))}</td>
+                                <td className="px-3.5 py-3 whitespace-nowrap tabular-nums">{dateFmt.format(parseApiDate(u.createdAt))}</td>
                                 <td className="px-3.5 py-2 text-right whitespace-nowrap">
                                   <div className="flex justify-end gap-2">{renderRowActions(u, self, busy)}</div>
                                 </td>

@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft, CalendarCheck } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { dateFmt, dateTimeFmt, hhmm, slotLabel, toISODate, toLocalDateTime } from "@/lib/format"
+import { dateFmt, dateTimeFmt, hhmm, parseApiDate, slotLabel, toISODate, toLocalDateTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
   COUNSELOR_APPOINTMENTS_QUERY_KEY,
@@ -34,7 +34,7 @@ const FOLLOW_UP_OTHER = "__OTHER__"
 function groupSlotsByDate(slots: AvailabilitySlotDto[]): [string, AvailabilitySlotDto[]][] {
   const map = new Map<string, AvailabilitySlotDto[]>()
   for (const s of slots) {
-    const key = dateFmt.format(new Date(s.startTime))
+    const key = dateFmt.format(parseApiDate(s.startTime))
     const list = map.get(key)
     if (list) list.push(s)
     else map.set(key, [s])
@@ -84,7 +84,7 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
   const [dirty, setDirty] = useState(false)
   const { appointment: a, session, canEdit } = ws
   const latest = session?.latest
-  const date = toISODate(new Date(a.startTime))
+  const date = toISODate(parseApiDate(a.startTime))
 
   const openSlotsQuery = useQuery({
     enabled: canEdit,
@@ -338,7 +338,7 @@ function SessionForm({ ws }: { ws: SessionWorkspace }) {
                   {v.versionId === session.latest.versionId && <span className="font-normal text-muted-foreground"> (hiện hành)</span>}
                 </p>
                 <p className="text-xs text-muted-foreground tabular-nums">
-                  {v.editor.fullName} · {dateTimeFmt.format(new Date(v.editedAt))}
+                  {v.editor.fullName} · {dateTimeFmt.format(parseApiDate(v.editedAt))}
                 </p>
               </li>
             ))}

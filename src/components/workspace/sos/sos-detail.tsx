@@ -6,7 +6,7 @@ import { ExternalLink, MapPin, Phone } from "lucide-react"
 import { useRef, useState } from "react"
 import { CALL_RESULT_LABEL, REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
 import { CLOSE_BLOCKER_LABEL, getAckSla, getCloseBlockers } from "@/lib/domain/sla"
-import { clock, dateTimeFmt, timeFmt } from "@/lib/format"
+import { clock, dateTimeFmt, parseApiDate, timeFmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
   COUNSELOR_SOS_HANDOVER_CANDIDATES_QUERY_KEY,
@@ -141,7 +141,7 @@ export function SosDetail({ id }: { id: ID }) {
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
             Nguồn: <span className="text-foreground">{REQUEST_SOURCE_LABEL[r.source]}</span> · Tạo lúc{" "}
-            <span className="font-medium text-foreground tabular-nums">{dateTimeFmt.format(new Date(r.createdAt))}</span>
+            <span className="font-medium text-foreground tabular-nums">{dateTimeFmt.format(parseApiDate(r.createdAt))}</span>
             {r.assignee && (
               <>
                 {" "}
@@ -174,7 +174,7 @@ export function SosDetail({ id }: { id: ID }) {
                 .filter((u) => u.author.role === "STUDENT")
                 .map((u) => (
                   <li key={u.updateId} className="text-[13px]">
-                    <span className="mr-1.5 text-xs text-muted-foreground tabular-nums">{timeFmt.format(new Date(u.createdAt))}</span>
+                    <span className="mr-1.5 text-xs text-muted-foreground tabular-nums">{timeFmt.format(parseApiDate(u.createdAt))}</span>
                     {u.content}
                     {u.isUnread && <Chip className="ml-1.5 bg-secondary-soft text-secondary-ink">Mới</Chip>}
                   </li>
@@ -194,7 +194,7 @@ export function SosDetail({ id }: { id: ID }) {
         <div className="rounded-xl bg-surface-low p-4 text-[13px]">
           <SectionLabel>Kết quả xử lý</SectionLabel>
           <p>{r.resolutionNote}</p>
-          {r.closedAt && <p className="mt-1 text-xs text-muted-foreground">Kết thúc lúc {dateTimeFmt.format(new Date(r.closedAt))}</p>}
+          {r.closedAt && <p className="mt-1 text-xs text-muted-foreground">Kết thúc lúc {dateTimeFmt.format(parseApiDate(r.closedAt))}</p>}
         </div>
       ) : (
         <footer className="flex flex-col gap-3 border-t border-line pt-4 md:flex-row md:items-center md:justify-between">
@@ -247,7 +247,7 @@ function SlaStrip({ request }: { request: RequestDetail }) {
       <p className="flex flex-wrap justify-between gap-2 rounded-md bg-sos-soft px-3.5 py-2 text-xs font-medium text-sos-ink">
         <span>
           Đã chuyển chuyên viên dự phòng
-          {request.backupNotifiedAt && ` lúc ${timeFmt.format(new Date(request.backupNotifiedAt))}`}
+          {request.backupNotifiedAt && ` lúc ${timeFmt.format(parseApiDate(request.backupNotifiedAt))}`}
         </span>
         <span>
           Đánh dấu quá hạn sau <b className="tabular-nums">{clock(sla.msToOverdue ?? 0)}</b>
@@ -259,7 +259,7 @@ function SlaStrip({ request }: { request: RequestDetail }) {
     return (
       <p role="alert" className="rounded-md bg-sos px-3.5 py-2 text-xs font-semibold text-white">
         Quá hạn tiếp nhận
-        {request.escalatedToSupervisorAt && ` · đã báo đầu mối trường lúc ${timeFmt.format(new Date(request.escalatedToSupervisorAt))}`}
+        {request.escalatedToSupervisorAt && ` · đã báo đầu mối trường lúc ${timeFmt.format(parseApiDate(request.escalatedToSupervisorAt))}`}
       </p>
     )
   }
@@ -380,7 +380,7 @@ function CallLogForm({ request, canLog }: { request: RequestDetail; canLog: bool
         <ul className="space-y-1 border-t border-line pt-2 text-xs text-muted-foreground">
           {calls.map((c) => (
             <li key={c.callId}>
-              <span className="tabular-nums">{timeFmt.format(new Date(c.calledAt))}</span> ·{" "}
+              <span className="tabular-nums">{timeFmt.format(parseApiDate(c.calledAt))}</span> ·{" "}
               <span className={cn("font-medium", c.result === "ANSWERED" ? "text-primary" : "text-foreground")}>{CALL_RESULT_LABEL[c.result]}</span>
               {c.note && ` · ${c.note}`}
             </li>
@@ -476,7 +476,7 @@ function ActionLog({ request }: { request: RequestDetail }) {
       <ol className="space-y-1.5 text-[13px]">
         {entries.map((e) => (
           <li key={e.key} className="flex gap-2">
-            <span className="w-24 shrink-0 text-xs text-muted-foreground tabular-nums">{dateTimeFmt.format(new Date(e.at))}</span>
+            <span className="w-24 shrink-0 text-xs text-muted-foreground tabular-nums">{dateTimeFmt.format(parseApiDate(e.at))}</span>
             <span className="min-w-0">{e.text}</span>
           </li>
         ))}

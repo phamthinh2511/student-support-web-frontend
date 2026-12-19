@@ -18,7 +18,7 @@ import {
 } from "@/lib/api/support-requests"
 import { COUNSELOR_PROFILES_QUERY_KEY, supportProfilesApi } from "@/lib/api/support-profiles"
 import { ISSUE_GROUP_LABEL } from "@/lib/domain/labels"
-import { dateFmt, dateTimeFmt, hhmm, slotLabel } from "@/lib/format"
+import { dateFmt, fullDateTimeFmt, hhmm, parseApiDate, slotLabel } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { selectCounselorId, useAuthStore, useTicketQueueStore } from "@/stores"
 import type { ApiError, IssueGroup } from "@/types"
@@ -246,7 +246,7 @@ export function RequestsView() {
                             {r.issueGroup ? ISSUE_GROUP_LABEL[r.issueGroup] : "—"}
                           </td>
                           <td className="px-2 py-3 text-muted-foreground tabular-nums">
-                            {dateTimeFmt.format(new Date(r.createdAt))}
+                            {fullDateTimeFmt.format(parseApiDate(r.createdAt))}
                           </td>
                           <td className="px-2 py-3">
                             <div className="flex flex-col items-start gap-1">
@@ -335,7 +335,7 @@ function RequestDetailCard({
   const groupedSlots = useMemo(() => {
     const map = new Map<string, AvailabilitySlotDto[]>()
     for (const s of openSlotsQuery.data ?? []) {
-      const key = dateFmt.format(new Date(s.startTime))
+      const key = dateFmt.format(parseApiDate(s.startTime))
       const arr = map.get(key)
       if (arr) arr.push(s)
       else map.set(key, [s])
@@ -457,7 +457,7 @@ function RequestDetailCard({
       <div className="space-y-1.5">
         <SectionLabel>Nội dung yêu cầu</SectionLabel>
         <p className="text-xs text-muted-foreground tabular-nums">
-          Gửi lúc {dateTimeFmt.format(new Date(r.createdAt))}
+          Gửi lúc {fullDateTimeFmt.format(parseApiDate(r.createdAt))}
         </p>
         <p className="rounded-lg bg-surface-low p-3 text-sm whitespace-pre-line">
           {r.description ?? "Sinh viên không nhập mô tả."}
@@ -485,7 +485,7 @@ function RequestDetailCard({
               )}
             </p>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">
-              {survey.createdAt && <span className="tabular-nums">Nộp lúc {dateTimeFmt.format(new Date(survey.createdAt))}</span>}
+              {survey.createdAt && <span className="tabular-nums">Nộp lúc {fullDateTimeFmt.format(parseApiDate(survey.createdAt))}</span>}
               <Link href="/surveys?tab=results" className="font-medium text-primary hover:underline">
                 Xem chi tiết khảo sát
               </Link>
@@ -546,7 +546,7 @@ function RequestDetailCard({
                 )}
                 {r.acknowledgedAt && (
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    Tiếp nhận lúc {dateTimeFmt.format(new Date(r.acknowledgedAt))}
+                    Tiếp nhận lúc {fullDateTimeFmt.format(parseApiDate(r.acknowledgedAt))}
                   </p>
                 )}
               </div>

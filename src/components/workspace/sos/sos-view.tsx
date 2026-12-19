@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect } from "react"
 import { cn } from "@/lib/utils"
-import { clock, timeFmt } from "@/lib/format"
+import { clock, parseApiDate, timeFmt } from "@/lib/format"
 import { REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
 import { selectCounselorId, useAckSla, useAuthStore, useSortedQueue } from "@/stores"
 import type { RequestListItem } from "@/types"
@@ -185,7 +185,7 @@ function SosCard({ item, selected, onSelect }: { item: RequestListItem; selected
       )}
       <span className="mt-1.5 flex items-center justify-between gap-2 text-xs font-medium">
         {line}
-        <span className="shrink-0 text-muted-foreground tabular-nums">{timeFmt.format(new Date(item.createdAt))}</span>
+        <span className="shrink-0 text-muted-foreground tabular-nums">{timeFmt.format(parseApiDate(item.createdAt))}</span>
       </span>
     </button>
   )

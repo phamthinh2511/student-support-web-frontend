@@ -6,7 +6,7 @@ import { useState } from "react"
 import { ACCOUNT_QUERY_KEY, accountApi, passwordPolicyError } from "@/lib/api/account"
 import { signIn } from "@/lib/api/auth"
 import { MY_RATINGS_QUERY_KEY, ratingsApi } from "@/lib/api/ratings"
-import { dateFmt } from "@/lib/format"
+import { fullDateTimeFmt, parseApiDate } from "@/lib/format"
 import type { ApiError } from "@/types"
 import { AvatarUploadCard } from "@/components/common/avatar-upload-card"
 import { UserAvatar } from "@/components/common/user-avatar"
@@ -114,7 +114,7 @@ export function AccountView() {
                         <p className="text-sm font-semibold">{item.studentName}</p>
                         <p className="text-xs text-muted-foreground tabular-nums">
                           MSSV: {item.studentCode} · {TARGET_LABEL[item.targetType] ?? item.targetType} ·{" "}
-                          {item.createdAt ? dateFmt.format(new Date(item.createdAt)) : ""}
+                          {item.createdAt ? fullDateTimeFmt.format(parseApiDate(item.createdAt)) : ""}
                         </p>
                       </div>
                     </div>

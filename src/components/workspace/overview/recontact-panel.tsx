@@ -4,14 +4,13 @@ import Link from "next/link"
 import { PhoneCall } from "lucide-react"
 import { useMemo } from "react"
 import { CALL_RESULT_LABEL } from "@/lib/domain/labels"
+import { dateFmt, parseApiDate } from "@/lib/format"
 import { useTicketQueueStore } from "@/stores"
 import { EmptyState, Panel, SkeletonRows } from "../panel"
 import { useWorkspaceReady } from "../workspace-providers"
 import { useTodayAppointmentsQuery } from "./use-today-appointments"
 
 type Entry = { key: string; href: string; name: string; code: string; reason: string }
-
-const dateFmt = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
 
 export function RecontactPanel() {
   const ready = useWorkspaceReady()
@@ -35,7 +34,7 @@ export function RecontactPanel() {
       href: `/appointments?focus=${a.appointmentId}`,
       name: a.student.fullName,
       code: a.student.studentCode,
-      reason: `Vắng mặt buổi hẹn ngày ${dateFmt.format(new Date(a.startTime))}`,
+      reason: `Vắng mặt buổi hẹn ngày ${dateFmt.format(parseApiDate(a.startTime))}`,
     }))
     return [...fromRequests, ...fromAppointments]
   }, [ready, byId, appointments])

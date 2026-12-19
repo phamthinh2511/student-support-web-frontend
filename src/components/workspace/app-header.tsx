@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { Bell, BellRing, CalendarClock, HeartHandshake, Search, Volume2, VolumeX } from "lucide-react"
+import { parseApiDate, VN_TIME_ZONE } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { UserAvatar } from "@/components/common/user-avatar"
 import { USE_BACKEND } from "@/lib/api/http"
@@ -31,7 +32,7 @@ const ROLE_LABEL: Partial<Record<UserRole, string>> = {
   ADMIN: "Quản trị viên",
 }
 
-const timeFmt = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" })
+const timeFmt = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", timeZone: VN_TIME_ZONE })
 
 export function AppHeader() {
   const user = useAuthStore(selectUser)
@@ -91,7 +92,7 @@ export function AppHeader() {
               {SHIFT_LABEL[shift.myRole]}
               {shift.shift && (
                 <span className="tabular-nums opacity-80">
-                  {timeFmt.format(new Date(shift.shift.startTime))}–{timeFmt.format(new Date(shift.shift.endTime))}
+                  {timeFmt.format(parseApiDate(shift.shift.startTime))}–{timeFmt.format(parseApiDate(shift.shift.endTime))}
                 </span>
               )}
             </p>

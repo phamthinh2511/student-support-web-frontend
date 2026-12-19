@@ -3,14 +3,12 @@
 import Link from "next/link"
 import { CalendarDays } from "lucide-react"
 import { APPOINTMENT_STATUS_LABEL } from "@/lib/domain/labels"
+import { dateFmt as dayFmt, parseApiDate, timeFmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { AppointmentListItem, AppointmentStatus } from "@/types"
 import { Chip, EmptyState, Panel, SkeletonRows } from "../panel"
 import { useWorkspaceReady } from "../workspace-providers"
 import { useTodayAppointments, useTodayAppointmentsQuery } from "./use-today-appointments"
-
-const timeFmt = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" })
-const dayFmt = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
 
 const TONE: Record<AppointmentStatus, { band: string; chip: string }> = {
   PENDING: { band: "bg-secondary/50", chip: "bg-secondary-soft text-secondary-ink" },
@@ -61,7 +59,7 @@ function Slot({ appt }: { appt: AppointmentListItem }) {
       <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1.5", tone.band)} />
       <div className="flex items-center justify-between gap-2 text-[13px]">
         <span className="font-semibold tabular-nums">
-          {timeFmt.format(new Date(appt.startTime))} đến {timeFmt.format(new Date(appt.endTime))}
+          {timeFmt.format(parseApiDate(appt.startTime))} đến {timeFmt.format(parseApiDate(appt.endTime))}
         </span>
         <Chip className={tone.chip}>{APPOINTMENT_STATUS_LABEL[appt.status]}</Chip>
       </div>

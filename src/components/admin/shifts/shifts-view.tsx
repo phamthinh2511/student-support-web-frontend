@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
+import { addDays, dateFmt as rangeFmt, fromISODate, hhmm, mondayOf, parseApiDate, timeFmt, toISODate, VN_TIME_ZONE, vnParts } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
   ADMIN_SHIFT_COUNSELORS_QUERY_KEY,
@@ -15,27 +16,12 @@ import type { ApiError, DutyShiftView, ServiceHour } from "@/types"
 import { Chip } from "../../workspace/panel"
 import { buttonClass, Card, ConfirmDialog, controlClass, describedBy, Field, Notice, PageHeader, selectClass, useSearchParamState } from "@/components/common/ui"
 
-// ----------------------------- Ngày giờ địa phương --------------------
+// ----------------------------- Ngày giờ Việt Nam (GMT+7) --------------
 
-const pad2 = (n: number) => String(n).padStart(2, "0")
-const toISODate = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
-const fromISODate = (s: string) => {
-  const [y, m, d] = s.split("-").map(Number)
-  return new Date(y, m - 1, d)
-}
-const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
-/** Thứ Hai của tuần chứa ngày d. */
-const mondayOf = (d: Date) => addDays(d, -((d.getDay() + 6) % 7))
-/** JS getDay (0 = CN) -> dayOfWeek của Service_Hours (1 = T2 … 7 = CN). */
-const dayOfWeek = (d: Date) => (((d.getDay() + 6) % 7) + 1) as ServiceHour["dayOfWeek"]
-const hhmm = (iso: string) => {
-  const d = new Date(iso)
-  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
-}
+/** Ngày trong tuần theo giờ VN -> dayOfWeek của Service_Hours (1 = T2 … 7 = CN). */
+const dayOfWeek = (d: Date) => (((vnParts(d).weekday + 6) % 7) + 1) as ServiceHour["dayOfWeek"]
 
-const dayFmt = new Intl.DateTimeFormat("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit" })
-const rangeFmt = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })
-const timeFmt = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" })
+const dayFmt = new Intl.DateTimeFormat("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: VN_TIME_ZONE })
 
 type Errors = Partial<Record<"shiftDate" | "startTime" | "endTime" | "primaryCounselorId" | "backupCounselorId", string>>
 
@@ -253,7 +239,7 @@ export function ShiftsView() {
                                 <li key={s.shiftId} className="flex flex-wrap items-start justify-between gap-2">
                                   <div className="min-w-0">
                                     <p className="font-semibold tabular-nums">
-                                      {timeFmt.format(new Date(s.startTime))} đến {timeFmt.format(new Date(s.endTime))}
+                                      {timeFmt.format(parseApiDate(s.startTime))} đến {timeFmt.format(parseApiDate(s.endTime))}
                                       {(s.primaryInactive || s.backupInactive) && (
                                         <Chip className="ml-2 bg-sos-soft text-sos-ink">Cần đổi người trực</Chip>
                                       )}
@@ -272,7 +258,7 @@ export function ShiftsView() {
                                       <button
                                         type="button"
                                         onClick={() => startEdit(s)}
-                                        aria-label={`Sửa ca ${dayFmt.format(d)} ${timeFmt.format(new Date(s.startTime))}`}
+                                        aria-label={`Sửa ca ${dayFmt.format(d)} ${timeFmt.format(parseApiDate(s.startTime))}`}
                                         className={cn(buttonClass.rowQuiet, editing?.shiftId === s.shiftId && "border-primary text-primary")}
                                       >
                                         <Pencil aria-hidden className="mr-1.5 size-3.5" />
@@ -281,7 +267,7 @@ export function ShiftsView() {
                                       <button
                                         type="button"
                                         onClick={() => setRemoving(s)}
-                                        aria-label={`Xóa ca ${dayFmt.format(d)} ${timeFmt.format(new Date(s.startTime))}`}
+                                        aria-label={`Xóa ca ${dayFmt.format(d)} ${timeFmt.format(parseApiDate(s.startTime))}`}
                                         className={cn(buttonClass.rowQuiet, "text-sos-ink hover:border-sos/40 hover:bg-sos-soft/50")}
                                       >
                                         <Trash2 aria-hidden className="mr-1.5 size-3.5" />

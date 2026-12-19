@@ -60,6 +60,6 @@ export async function signOut(): Promise<void> {
   if (typeof window !== "undefined") {
     sessionStorage.clear()
     localStorage.clear()
-    window.location.href = "/login"
+    window.location.assign(new URL("/login", window.location.origin).toString())
   }
 }

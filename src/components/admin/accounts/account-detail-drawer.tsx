@@ -9,7 +9,7 @@ import { Chip } from "@/components/workspace/panel"
 import { adminUsersApi } from "@/lib/api/admin-users"
 import { ADMIN_COUNSELOR_RATINGS_QUERY_KEY, ratingsApi } from "@/lib/api/ratings"
 import { USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/lib/domain/labels"
-import { dateFmt, dateTimeFmt } from "@/lib/format"
+import { dateFmt, fullDateTimeFmt, parseApiDate } from "@/lib/format"
 import type { AdminUserListItem, ApiError, UserStatus } from "@/types"
 
 const STATUS_TONE: Record<UserStatus, string> = {
@@ -131,8 +131,8 @@ export function AccountDetailDrawer({
                   <DetailRow label="Họ tên" value={d.fullName} />
                   <DetailRow label="Vai trò" value={USER_ROLE_LABEL[d.role]} />
                   <DetailRow label="Trạng thái" value={USER_STATUS_LABEL[d.status]} />
-                  <DetailRow label="Ngày tạo" value={d.createdAt ? dateTimeFmt.format(new Date(d.createdAt)) : null} />
-                  <DetailRow label="Cập nhật gần nhất" value={d.updatedAt ? dateTimeFmt.format(new Date(d.updatedAt)) : null} />
+                  <DetailRow label="Ngày tạo" value={d.createdAt ? fullDateTimeFmt.format(parseApiDate(d.createdAt)) : null} />
+                  <DetailRow label="Cập nhật gần nhất" value={d.updatedAt ? fullDateTimeFmt.format(parseApiDate(d.updatedAt)) : null} />
                 </dl>
               </section>
 
@@ -191,7 +191,7 @@ export function AccountDetailDrawer({
                             </div>
                             {r.comment && <p className="mt-2 text-sm text-foreground">{r.comment}</p>}
                             <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">
-                              {r.createdAt ? dateFmt.format(new Date(r.createdAt)) : ""}
+                              {r.createdAt ? fullDateTimeFmt.format(parseApiDate(r.createdAt)) : ""}
                             </p>
                           </div>
                         ))}
@@ -211,7 +211,7 @@ export function AccountDetailDrawer({
                     <DetailRow label="Email trường" value={d.email ? `${d.email}${d.isEmailVerified ? " (Đã xác minh)" : " (Chưa xác minh)"}` : null} />
                     <DetailRow label="Email cá nhân" value={d.personalEmail} />
                     <DetailRow label="Số điện thoại" value={d.phoneNumber ? `${d.phoneNumber}${d.isPhoneVerified ? " (Đã xác minh)" : " (Chưa xác minh)"}` : null} />
-                    <DetailRow label="Ngày sinh" value={d.dateOfBirth ? dateFmt.format(new Date(d.dateOfBirth)) : null} />
+                    <DetailRow label="Ngày sinh" value={d.dateOfBirth ? dateFmt.format(parseApiDate(d.dateOfBirth)) : null} />
                     <DetailRow label="Giới tính" value={d.gender} />
                     <DetailRow label="Trường" value={d.university} />
                     <DetailRow label="Khoa" value={d.faculty} />

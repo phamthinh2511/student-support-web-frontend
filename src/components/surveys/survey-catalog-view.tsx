@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CheckCircle2, ClipboardCheck, Copy, FilePlus2, Pencil, Power, RefreshCw, ShieldAlert, Trash2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { surveysApi, type SurveyDto } from "@/lib/api/surveys"
-import { dateFmt, dateTimeFmt } from "@/lib/format"
+import { dateFmt, fullDateTimeFmt, parseApiDate } from "@/lib/format"
 import type { ApiError } from "@/types"
 import { buttonClass, Card, ConfirmDialog, controlClass, Field, Notice, ResultCount, selectClass } from "@/components/common/ui"
 import { Chip, EmptyState, SkeletonRows } from "@/components/workspace/panel"
@@ -272,7 +272,7 @@ export function SurveyCatalogView({
                   <span className="text-xs text-muted-foreground tabular-nums">{s.questions.length} câu hỏi</span>
                 </div>
                 <p className="mt-2 truncate text-xs text-muted-foreground">
-                  {s.source ?? "Chưa ghi nguồn tham khảo"} · Tạo {dateFmt.format(new Date(s.createdAt))}
+                  {s.source ?? "Chưa ghi nguồn tham khảo"} · Tạo {dateFmt.format(parseApiDate(s.createdAt))}
                 </p>
               </button>
             ))}
@@ -307,7 +307,7 @@ export function SurveyCatalogView({
                 <div>
                   <span className="text-muted-foreground">Thời điểm tạo: </span>
                   <span className="font-medium text-foreground tabular-nums">
-                    {dateTimeFmt.format(new Date(selected.createdAt))}
+                    {fullDateTimeFmt.format(parseApiDate(selected.createdAt))}
                   </span>
                 </div>
                 <div>
@@ -319,7 +319,7 @@ export function SurveyCatalogView({
                 <div>
                   <span className="text-muted-foreground">Thời điểm duyệt: </span>
                   <span className="font-medium text-foreground tabular-nums">
-                    {selected.approvedAt ? dateTimeFmt.format(new Date(selected.approvedAt)) : "—"}
+                    {selected.approvedAt ? fullDateTimeFmt.format(parseApiDate(selected.approvedAt)) : "—"}
                   </span>
                 </div>
               </div>

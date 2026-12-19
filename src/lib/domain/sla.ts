@@ -4,6 +4,7 @@
 // hiển thị đếm ngược và chặn thao tác sớm.
 // =====================================================================
 
+import { parseApiTime } from "@/lib/format"
 import type {
   EmergencyAlert,
   ID,
@@ -49,7 +50,7 @@ type AckSlaInput = Pick<
  * escalatedToSupervisorAt), không suy từ đồng hồ: tránh báo đã leo thang khi BE chưa làm.
  */
 export function getAckSla(req: AckSlaInput, now: number, cfg: SlaConfig): AckSlaState {
-  const elapsedMs = Math.max(0, now - Date.parse(req.createdAt))
+  const elapsedMs = Math.max(0, now - parseApiTime(req.createdAt))
   const base = { elapsedMs, msToBackup: null, msToOverdue: null }
 
   if (req.source !== "STUDENT_SOS" || req.status === "CLOSED") return { ...base, phase: "NOT_APPLICABLE" }
@@ -74,7 +75,7 @@ export function isAlertResponseOverdue(
   if (alert.recipientAck) return false
   if (alert.deliveryStatus === "FAILED") return true
   if (alert.deliveryStatus !== "DELIVERED" || !alert.sentAt) return false
-  return now - Date.parse(alert.sentAt) >= cfg.contactResponseDeadlineMinutes * MINUTE
+  return now - parseApiTime(alert.sentAt) >= cfg.contactResponseDeadlineMinutes * MINUTE
 }
 
 /**
@@ -108,7 +109,7 @@ export function compareQueueItems(now: number, cfg: SlaConfig) {
   return (a: RequestListItem, b: RequestListItem) =>
     getQueuePriority(a, now, cfg) - getQueuePriority(b, now, cfg) ||
     triageRiskRank(a) - triageRiskRank(b) ||
-    Date.parse(a.createdAt) - Date.parse(b.createdAt)
+    parseApiTime(a.createdAt) - parseApiTime(b.createdAt)
 }
 
 // ----------------------------- Đóng sự kiện ---------------------------

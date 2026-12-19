@@ -1,7 +1,7 @@
 // API Quản lý lịch hẹn, Phiên tham vấn và Lịch làm việc cho Chuyên viên (SE1-30, SE1-32, SE1-33).
 // Kết nối trực tiếp với SE100-Backend khi USE_BACKEND = true; tự động fallback mockCounselorApi khi chạy offline.
 
-import { addDays, fromISODate, toISODate, toLocalDateTime } from "@/lib/format"
+import { addDays, fromISODate, localISO, parseApiTime, toISODate, toLocalDateTime } from "@/lib/format"
 import { mockCounselorApi, mockRuntimeConfig, type MyDutyShiftView, type WeekSlotView } from "@/mocks"
 import type {
   AppointmentListItem,
@@ -180,7 +180,7 @@ export const counselorAppointmentsApi = {
     })
     const nowMs = now.getTime()
     return items
-      .filter((s) => !s.booked && new Date(s.startTime).getTime() > nowMs)
+      .filter((s) => !s.booked && parseApiTime(s.startTime) > nowMs)
       .sort((a, b) => a.startTime.localeCompare(b.startTime))
   },
 
@@ -252,8 +252,8 @@ export const counselorAppointmentsApi = {
       return { created: created.length }
     }
     return mockCounselorApi.createAvailability({
-      startTime: new Date(`${input.date}T${input.from}:00`).toISOString(),
-      endTime: new Date(`${input.date}T${input.to}:00`).toISOString(),
+      startTime: localISO(input.date, input.from),
+      endTime: localISO(input.date, input.to),
     })
   },
 
