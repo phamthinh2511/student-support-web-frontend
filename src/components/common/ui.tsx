@@ -250,9 +250,9 @@ export function useSearchParamState() {
 }
 
 /** Đếm số dòng kết quả cho trình đọc màn hình sau khi lọc. */
-export function ResultCount({ count, noun }: { count: number; noun: string }) {
+export function ResultCount({ count, noun, className }: { count: number; noun: string; className?: string }) {
   return (
-    <p aria-live="polite" className="text-xs text-muted-foreground">
+    <p aria-live="polite" className={cn("text-xs text-muted-foreground", className)}>
       <span className="tabular-nums">{count}</span> {noun}
     </p>
   )

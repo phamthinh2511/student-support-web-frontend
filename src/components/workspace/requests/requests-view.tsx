@@ -199,15 +199,15 @@ export function RequestsView() {
               <ResultCount count={rows.length} noun="yêu cầu" />
               <div className="overflow-x-auto overscroll-x-contain border-t border-line">
                 <SlidingTableHover>
-                <table className="w-full min-w-[620px] text-left text-[13px]">
+                <table className="w-full min-w-[460px] text-left text-[13px]">
                   <thead>
                     <tr className="border-b border-line text-xs text-muted-foreground">
-                      <th scope="col" className="px-2 py-3 font-semibold">Mã theo dõi</th>
-                      <th scope="col" className="px-2 py-3 font-semibold">Sinh viên</th>
-                      <th scope="col" className="px-2 py-3 font-semibold">Nhóm vấn đề</th>
-                      <th scope="col" className="px-2 py-3 font-semibold">Gửi lúc</th>
-                      <th scope="col" className="px-2 py-3 font-semibold">Trạng thái / Phụ trách</th>
-                      <th scope="col" className="px-2 py-3 font-semibold">Khảo sát</th>
+                      <th scope="col" className="px-2 py-2.5 font-semibold whitespace-nowrap">Mã</th>
+                      <th scope="col" className="px-2 py-2.5 font-semibold whitespace-nowrap">Sinh viên</th>
+                      <th scope="col" className="hidden px-2 py-2.5 font-semibold whitespace-nowrap 2xl:table-cell">Nhóm</th>
+                      <th scope="col" className="px-2 py-2.5 font-semibold whitespace-nowrap">Gửi lúc</th>
+                      <th scope="col" className="px-2 py-2.5 font-semibold whitespace-nowrap">Trạng thái</th>
+                      <th scope="col" className="hidden px-2 py-2.5 font-semibold whitespace-nowrap 2xl:table-cell">Khảo sát</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
@@ -219,7 +219,7 @@ export function RequestsView() {
                           onClick={() => set({ id: String(r.requestId) })}
                           className={cn("cursor-pointer transition-colors", selected && "bg-primary-soft/60")}
                         >
-                          <td className="px-2 py-3">
+                          <td className="px-2 py-2.5 whitespace-nowrap">
                             <button
                               type="button"
                               aria-current={selected ? "true" : undefined}
@@ -227,14 +227,14 @@ export function RequestsView() {
                                 e.stopPropagation()
                                 set({ id: String(r.requestId) })
                               }}
-                              className="rounded-sm font-semibold tabular-nums"
+                              className="rounded-sm text-xs font-semibold whitespace-nowrap tabular-nums"
                               translate="no"
                             >
                               {r.requestCode}
                             </button>
                           </td>
-                          <td className="px-2 py-3">
-                            <div className="flex items-center gap-2.5">
+                          <td className="px-2 py-2.5">
+                            <div className="flex items-center gap-2">
                               <UserAvatar src={r.student.avatarUrl} name={r.student.fullName} size="sm" />
                               <div className="min-w-0">
                                 <div className="truncate font-medium" translate="no">{r.student.fullName}</div>
@@ -244,13 +244,13 @@ export function RequestsView() {
                               </div>
                             </div>
                           </td>
-                          <td className="px-2 py-3 text-muted-foreground">
+                          <td className="hidden px-2 py-2.5 text-muted-foreground 2xl:table-cell">
                             {r.issueGroup ? ISSUE_GROUP_LABEL[r.issueGroup] : "—"}
                           </td>
-                          <td className="px-2 py-3 text-muted-foreground tabular-nums">
+                          <td className="px-2 py-2.5 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                             {fullDateTimeFmt.format(parseApiDate(r.createdAt))}
                           </td>
-                          <td className="px-2 py-3">
+                          <td className="px-2 py-2.5">
                             <div className="flex flex-col items-start gap-1">
                               <RequestStatusChip status={r.status} />
                               <span className="text-xs text-muted-foreground">
@@ -262,7 +262,7 @@ export function RequestsView() {
                               </span>
                             </div>
                           </td>
-                          <td className="px-2 py-3">
+                          <td className="hidden px-2 py-2.5 2xl:table-cell">
                             {r.latestSurvey?.status === "COMPLETE" ? (
                               <Chip className="bg-primary-soft text-accent-foreground">Hoàn tất</Chip>
                             ) : r.latestSurvey?.status === "INCOMPLETE" ? (

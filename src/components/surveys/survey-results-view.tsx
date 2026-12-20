@@ -200,7 +200,11 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
                 </div>
               </button>
             ))}
-            <ResultCount count={results.length} noun="kết quả khảo sát" />
+            <ResultCount
+              count={results.length}
+              noun="kết quả khảo sát"
+              className="inline-block w-fit rounded-full border border-white/15 bg-[#041d22]/55 px-3 py-1 text-xs font-medium text-teal-100/90 backdrop-blur-md print:border-0 print:bg-transparent print:p-0 print:text-muted-foreground"
+            />
           </section>
 
           {/* Chi tiết kết quả bên phải */}
