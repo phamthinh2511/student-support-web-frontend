@@ -175,7 +175,7 @@ export function ShiftsView() {
               <ChevronLeft aria-hidden className="size-4" />
               Tuần trước
             </button>
-            <button type="button" onClick={() => set({ week: null })} disabled={!weekParam} className={buttonClass.quiet}>
+            <button type="button" onClick={() => set({ week: null })} disabled={!weekParam} className={cn(buttonClass.quiet, "disabled:bg-card/80 disabled:opacity-90")}>
               Tuần này
             </button>
             <button type="button" onClick={() => set({ week: toISODate(addDays(monday, 7)) })} className={buttonClass.quiet}>

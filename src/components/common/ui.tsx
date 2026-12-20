@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 export function PageHeader({ title, actions }: { title: string; actions?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">{title}</h1>
+      <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-white drop-shadow-[0_2px_10px_rgb(0_0_0/0.45)] print:text-ink print:drop-shadow-none">{title}</h1>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )
@@ -31,7 +31,7 @@ export function Card({
   return (
     <section
       aria-labelledby={title ? id : undefined}
-      className={cn("ui-surface-hover min-w-0 rounded-xl border border-line bg-card p-5 shadow-card", className)}
+      className={cn("ui-surface-hover ui-glass-surface min-w-0 rounded-xl border border-white/40 bg-card/94 p-5 shadow-[0_12px_32px_rgb(2_20_24/0.28)] backdrop-blur-md print:border-line print:bg-card print:shadow-none", className)}
     >
       {title && (
         <h2 id={id} className="mb-4 text-base leading-6 font-semibold">
@@ -102,7 +102,7 @@ export const buttonClass = {
   primary:
     "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-card transition-[transform,background-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:bg-primary-hover hover:shadow-raised enabled:active:scale-[0.98] disabled:cursor-progress disabled:opacity-70",
   secondary:
-    "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-card px-4 text-sm font-semibold whitespace-nowrap text-foreground transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:border-outline-variant hover:bg-surface-low enabled:active:scale-[0.98] disabled:opacity-60",
+    "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-secondary/35 bg-card px-4 text-sm font-semibold whitespace-nowrap text-secondary-ink transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:border-secondary/60 hover:bg-secondary-soft/70 enabled:active:scale-[0.98] disabled:opacity-60",
   quiet:
     "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-card px-4 text-sm font-medium whitespace-nowrap text-foreground transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:border-outline-variant hover:bg-surface-low enabled:active:scale-[0.98] disabled:opacity-60",
   danger:
@@ -140,9 +140,9 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "success" 
       role={tone === "error" ? "alert" : "status"}
       className={cn(
         "rounded-md px-3.5 py-2.5 text-sm font-medium",
-        tone === "error" && "border border-sos/30 bg-sos-soft text-sos-ink",
-        tone === "success" && "bg-primary-soft text-accent-foreground",
-        tone === "info" && "bg-secondary-soft/60 text-secondary-ink",
+        tone === "error" && "border border-sos/35 bg-sos-soft/95 text-sos-ink shadow-card",
+        tone === "success" && "border border-primary/25 bg-primary-soft/95 text-accent-foreground shadow-card",
+        tone === "info" && "border border-secondary/25 bg-secondary-soft/95 text-secondary-ink shadow-card",
       )}
     >
       {children}
@@ -250,9 +250,9 @@ export function useSearchParamState() {
 }
 
 /** Đếm số dòng kết quả cho trình đọc màn hình sau khi lọc. */
-export function ResultCount({ count, noun }: { count: number; noun: string }) {
+export function ResultCount({ count, noun, className }: { count: number; noun: string; className?: string }) {
   return (
-    <p aria-live="polite" className="text-xs text-muted-foreground">
+    <p aria-live="polite" className={cn("text-xs text-muted-foreground", className)}>
       <span className="tabular-nums">{count}</span> {noun}
     </p>
   )

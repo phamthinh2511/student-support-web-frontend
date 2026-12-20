@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Toaster } from "sonner";
+import { StarryBackground } from "@/components/common/starry-background";
 import "./globals.css";
 
 const inter = Inter({
@@ -26,7 +27,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {children}
+        <StarryBackground />
+        <div className="relative z-10 flex min-h-full flex-1 flex-col">{children}</div>
         <Toaster
           position="bottom-right"
           richColors

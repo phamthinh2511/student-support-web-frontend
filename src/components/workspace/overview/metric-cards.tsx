@@ -92,8 +92,8 @@ export function MetricCards() {
           key={m.key}
           href={m.href}
           className={cn(
-            "flex min-w-0 flex-col justify-between gap-3 rounded-xl border bg-card p-5 shadow-card transition-[transform,box-shadow] duration-150 ease-[var(--ease-out)] hover:shadow-raised active:scale-[0.99] motion-reduce:active:scale-100",
-            m.alert ? "border-sos/40 shadow-sos hover:shadow-sos" : "border-line",
+            "ui-glass-surface flex min-w-0 flex-col justify-between gap-3 rounded-xl border bg-card/94 p-5 shadow-[0_12px_32px_rgb(2_20_24/0.26)] backdrop-blur-md transition-[transform,box-shadow] duration-150 ease-[var(--ease-out)] hover:shadow-raised active:scale-[0.99] motion-reduce:active:scale-100",
+            m.alert ? "border-sos/60 shadow-sos hover:shadow-sos" : "border-white/40",
           )}
         >
           <span className="flex items-start justify-between gap-3">
