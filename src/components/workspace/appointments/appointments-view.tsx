@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { dateTimeFmt, parseApiDate, parseApiTime, slotLabel, timeFmt, toISODate } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { SlidingTableHover } from "@/components/common/sliding-hover"
 import {
   COUNSELOR_APPOINTMENTS_QUERY_KEY,
   COUNSELOR_SCHEDULE_QUERY_KEY,
@@ -565,18 +566,20 @@ function Table({ head, mobile, children }: { head: string[]; mobile?: React.Reac
     <>
       {mobile && <div className="space-y-2.5 lg:hidden">{mobile}</div>}
       <div className={cn("overflow-x-auto overscroll-x-contain", mobile && "hidden lg:block")}>
-        <table className="w-full text-left text-[13px]">
-          <thead>
-            <tr className="border-b border-line bg-surface-low/70 text-muted-foreground">
-              {head.map((h, i) => (
-                <th key={i} scope="col" className={th}>
-                  {h || <span className="sr-only">Thao tác</span>}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">{children}</tbody>
-        </table>
+        <SlidingTableHover>
+          <table className="w-full text-left text-[13px]">
+            <thead>
+              <tr className="border-b border-line bg-surface-low/70 text-muted-foreground">
+                {head.map((h, i) => (
+                  <th key={i} scope="col" className={th}>
+                    {h || <span className="sr-only">Thao tác</span>}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">{children}</tbody>
+          </table>
+        </SlidingTableHover>
       </div>
     </>
   )

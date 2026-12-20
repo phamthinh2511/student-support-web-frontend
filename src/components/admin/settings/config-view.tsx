@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
 import { parseApiDate, VN_TIME_ZONE } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { ADMIN_CONFIG_QUERY_KEY, adminConfigApi } from "@/lib/api/admin-config"
@@ -102,6 +103,7 @@ function ConfigForm({
     mutationFn: (payload: UpdateConfigRequest) => adminConfigApi.updateConfig(payload),
     onSuccess: (next) => {
       setDirty(false)
+      toast.success("Đã lưu cấu hình vận hành.")
       onSaved(next)
     },
     onError: (err: ApiError) => {

@@ -159,8 +159,8 @@ export function ScheduleView() {
         }
       />
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
-        <Card className="space-y-4 xl:col-span-8">
+      <div className="grid grid-cols-1 items-start gap-5 2xl:grid-cols-12">
+        <Card className="space-y-4 2xl:col-span-9">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <ul className="flex flex-wrap gap-4 text-xs font-medium text-muted-foreground">
               {LEGEND.map((l) => (
@@ -181,10 +181,10 @@ export function ScheduleView() {
             <SkeletonRows rows={6} className="h-9" />
           ) : (
             <div className="overflow-x-auto overscroll-x-contain">
-              <table className="w-full min-w-[640px] table-fixed border-separate border-spacing-1 text-xs">
+              <table className="w-full min-w-[600px] table-fixed border-separate border-spacing-1 text-xs">
                 <thead>
                   <tr>
-                    <th scope="col" className="w-14">
+                    <th scope="col" className="w-12">
                       <span className="sr-only">Giờ</span>
                     </th>
                     {days.map((d) => (
@@ -225,7 +225,7 @@ export function ScheduleView() {
           )}
         </Card>
 
-        <Card title="Thêm khung giờ làm việc" className="xl:col-span-4">
+        <Card title="Thêm khung giờ làm việc" className="2xl:col-span-3">
           <form
             ref={formRef}
             noValidate

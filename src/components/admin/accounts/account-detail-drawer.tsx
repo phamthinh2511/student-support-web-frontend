@@ -1,8 +1,9 @@
 "use client"
 
+import { useState } from "react"
+import { Drawer } from "@base-ui/react/drawer"
 import { useQuery } from "@tanstack/react-query"
 import { KeyRound, Loader2, ShieldCheck, Star, X } from "lucide-react"
-import { useEffect } from "react"
 import { UserAvatar } from "@/components/common/user-avatar"
 import { buttonClass, Notice } from "@/components/common/ui"
 import { Chip } from "@/components/workspace/panel"
@@ -53,69 +54,78 @@ export function AccountDetailDrawer({
   onAction: (kind: "activate" | "unlock" | "lock" | "reject", user: AdminUserListItem) => void
   onResetPassword: (user: AdminUserListItem) => void
 }) {
+  const [cached, setCached] = useState<{ user: AdminUserListItem; isSelf: boolean } | null>(() =>
+    user ? { user, isSelf } : null,
+  )
+  if (user !== null && (cached?.user !== user || cached?.isSelf !== isSelf)) {
+    setCached({ user, isSelf })
+  }
+
+  const displayUser = user ?? cached?.user ?? null
+  const displayIsSelf = user ? isSelf : (cached?.isSelf ?? false)
+
   const detailQuery = useQuery({
     enabled: user !== null,
-    queryKey: ["admin", "users", "detail", user?.userId],
+    queryKey: ["admin", "users", "detail", displayUser?.userId],
     queryFn: () => adminUsersApi.detail(user!.userId),
   })
 
   const ratingsQuery = useQuery({
     enabled: user !== null && user.role === "COUNSELOR",
-    queryKey: ADMIN_COUNSELOR_RATINGS_QUERY_KEY(user?.userId ?? 0),
+    queryKey: ADMIN_COUNSELOR_RATINGS_QUERY_KEY(displayUser?.userId ?? 0),
     queryFn: () => ratingsApi.adminCounselorRatings(user!.userId),
   })
 
-  useEffect(() => {
-    if (!user) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [user, onClose])
-
-  if (!user) return null
   const d = detailQuery.data
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-ink/40 backdrop-blur-[1px]"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Chi tiết tài khoản ${user.username}`}
+    <Drawer.Root
+      open={user !== null}
+      swipeDirection="right"
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      onOpenChangeComplete={(open) => {
+        if (!open) setCached(null)
+      }}
     >
-      <div className="flex h-full w-full max-w-xl flex-col bg-card shadow-float">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-line px-6 py-4">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <UserAvatar src={d?.avatarUrl ?? user.avatarUrl} name={d?.fullName ?? user.fullName} size="lg" />
-            <div className="min-w-0">
-              <h2 className="truncate text-lg font-semibold text-foreground">{d?.fullName ?? user.fullName}</h2>
-              <p className="text-xs text-muted-foreground tabular-nums" translate="no">
-                {user.username} · ID #{user.userId}
-              </p>
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                <Chip>{USER_ROLE_LABEL[user.role]}</Chip>
-                <Chip className={STATUS_TONE[user.status]}>{USER_STATUS_LABEL[user.status]}</Chip>
+      {displayUser && (
+        <Drawer.Portal>
+          <Drawer.Backdrop className="ui-drawer-backdrop fixed inset-0 z-50 bg-ink/40 backdrop-blur-[1px]" />
+          <Drawer.Viewport className="ui-drawer-viewport fixed inset-0 z-50 flex justify-end">
+            <Drawer.Popup
+              aria-label={`Chi tiết tài khoản ${displayUser.username}`}
+              className="ui-drawer-panel flex h-full w-full max-w-xl flex-col border-l border-line bg-card shadow-float focus:outline-none"
+            >
+              {/* Header */}
+              <div className="flex items-start justify-between gap-3 border-b border-line px-6 py-4">
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <UserAvatar src={d?.avatarUrl ?? displayUser.avatarUrl} name={d?.fullName ?? displayUser.fullName} size="lg" />
+                  <div className="min-w-0">
+                    <Drawer.Title className="truncate text-lg font-semibold text-foreground">{d?.fullName ?? displayUser.fullName}</Drawer.Title>
+                    <p className="text-xs text-muted-foreground tabular-nums" translate="no">
+                      {displayUser.username} · ID #{displayUser.userId}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <Chip>{USER_ROLE_LABEL[displayUser.role]}</Chip>
+                      <Chip className={STATUS_TONE[displayUser.status]}>{USER_STATUS_LABEL[displayUser.status]}</Chip>
+                    </div>
+                  </div>
+                </div>
+                <Drawer.Close
+                  aria-label="Đóng chi tiết tài khoản"
+                  data-base-ui-swipe-ignore
+                  className="relative rounded-lg p-1.5 text-muted-foreground transition-colors before:absolute before:-inset-1.5 hover:bg-surface-low hover:text-foreground"
+                >
+                  <X className="size-5" />
+                </Drawer.Close>
               </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng chi tiết tài khoản"
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-surface-low hover:text-foreground"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
 
-        {/* Body */}
-        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+              {/* Body */}
+              <Drawer.Content className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
           {detailQuery.isPending ? (
             <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
-              <Loader2 className="mr-2 size-4 animate-spin" />
+              <Loader2 aria-hidden className="mr-2 size-4 motion-safe:animate-spin" />
               Đang tải thông tin chi tiết…
             </div>
           ) : detailQuery.isError ? (
@@ -162,7 +172,7 @@ export function AccountDetailDrawer({
                     </h3>
                     {ratingsQuery.isPending ? (
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Loader2 className="size-3.5 animate-spin" /> Đang tải đánh giá…
+                        <Loader2 aria-hidden className="size-3.5 motion-safe:animate-spin" /> Đang tải đánh giá…
                       </div>
                     ) : ratingsQuery.isError ? (
                       <Notice tone="error">Không tải được danh sách đánh giá.</Notice>
@@ -258,40 +268,46 @@ export function AccountDetailDrawer({
               )}
             </>
           )}
-        </div>
+              </Drawer.Content>
 
-        {/* Footer actions */}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-low/50 px-6 py-4">
-          {isSelf ? (
-            <Chip>Tài khoản của bạn</Chip>
-          ) : (
-            <>
-              <button type="button" onClick={() => onResetPassword(user)} className={buttonClass.quiet}>
-                <KeyRound className="size-4" />
-                Đặt lại mật khẩu
-              </button>
-              {user.status === "PENDING" ? (
-                <>
-                  <button type="button" onClick={() => onAction("activate", user)} className={buttonClass.primary}>
-                    Kích hoạt
-                  </button>
-                  <button type="button" onClick={() => onAction("reject", user)} className={buttonClass.danger}>
-                    Từ chối
-                  </button>
-                </>
-              ) : user.status === "ACTIVE" ? (
-                <button type="button" onClick={() => onAction("lock", user)} className={buttonClass.danger}>
-                  Khóa tài khoản
-                </button>
-              ) : (
-                <button type="button" onClick={() => onAction("unlock", user)} className={buttonClass.primary}>
-                  Mở khóa tài khoản
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+              {/* Footer actions */}
+              <div
+                data-base-ui-swipe-ignore
+                className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-low/50 px-6 py-4"
+              >
+                {displayIsSelf ? (
+                  <Chip>Tài khoản của bạn</Chip>
+                ) : (
+                  <>
+                    <button type="button" disabled={user === null} onClick={() => user && onResetPassword(user)} className={buttonClass.quiet}>
+                      <KeyRound className="size-4" />
+                      Đặt lại mật khẩu
+                    </button>
+                    {displayUser.status === "PENDING" ? (
+                      <>
+                        <button type="button" disabled={user === null} onClick={() => user && onAction("activate", user)} className={buttonClass.primary}>
+                          Kích hoạt
+                        </button>
+                        <button type="button" disabled={user === null} onClick={() => user && onAction("reject", user)} className={buttonClass.danger}>
+                          Từ chối
+                        </button>
+                      </>
+                    ) : displayUser.status === "ACTIVE" ? (
+                      <button type="button" disabled={user === null} onClick={() => user && onAction("lock", user)} className={buttonClass.danger}>
+                        Khóa tài khoản
+                      </button>
+                    ) : (
+                      <button type="button" disabled={user === null} onClick={() => user && onAction("unlock", user)} className={buttonClass.primary}>
+                        Mở khóa tài khoản
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </Drawer.Popup>
+          </Drawer.Viewport>
+        </Drawer.Portal>
+      )}
+    </Drawer.Root>
   )
 }

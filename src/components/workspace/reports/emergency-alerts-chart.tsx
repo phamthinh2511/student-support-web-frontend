@@ -96,8 +96,8 @@ export function EmergencyAlertsChart({ data }: { data: EmergencyAlertsReport }) 
           <div className="h-[240px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={statusRows} layout="vertical" margin={{ top: 6, right: 20, left: 8, bottom: 6 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: "#3e4948" }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#d5e7e0" horizontal={false} />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: "#4a5568" }} />
                 <YAxis type="category" dataKey="label" width={132} tick={{ fontSize: 11, fill: "#121c2c" }} />
                 <Tooltip
                   content={<CountTooltip total={data.totalEvents} unitLabel="Số sự kiện" />}
@@ -122,8 +122,8 @@ export function EmergencyAlertsChart({ data }: { data: EmergencyAlertsReport }) 
             <div className="h-[240px] w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={deliveryRows} layout="vertical" margin={{ top: 6, right: 20, left: 8, bottom: 6 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: "#3e4948" }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#d5e7e0" horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: "#4a5568" }} />
                   <YAxis type="category" dataKey="label" width={168} tick={{ fontSize: 11, fill: "#121c2c" }} />
                   <Tooltip
                     content={<CountTooltip total={data.alerts.totalAlerts} unitLabel="Số cảnh báo" />}

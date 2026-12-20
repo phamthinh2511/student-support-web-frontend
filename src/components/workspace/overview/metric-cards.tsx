@@ -92,7 +92,7 @@ export function MetricCards() {
           key={m.key}
           href={m.href}
           className={cn(
-            "flex min-w-0 flex-col justify-between gap-3 rounded-xl border bg-card p-5 shadow-card transition-shadow duration-200 hover:shadow-raised",
+            "flex min-w-0 flex-col justify-between gap-3 rounded-xl border bg-card p-5 shadow-card transition-[transform,box-shadow] duration-150 ease-[var(--ease-out)] hover:shadow-raised active:scale-[0.99] motion-reduce:active:scale-100",
             m.alert ? "border-sos/40 shadow-sos hover:shadow-sos" : "border-line",
           )}
         >

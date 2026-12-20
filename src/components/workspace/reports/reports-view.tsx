@@ -495,7 +495,7 @@ export function ReportsView({
 
 function Metric({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
   return (
-    <div className="print-avoid-break flex min-h-[92px] flex-col justify-between rounded-xl border border-line bg-card p-4 shadow-card">
+    <div className="ui-surface-hover print-avoid-break flex min-h-[92px] flex-col justify-between rounded-xl border border-line bg-card p-4 shadow-card">
       <div>
         <p className="text-xs font-medium text-muted-foreground">{label}</p>
         <p className="mt-1 text-2xl leading-none font-semibold tabular-nums">{value}</p>

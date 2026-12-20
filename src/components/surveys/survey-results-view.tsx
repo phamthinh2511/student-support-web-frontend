@@ -93,7 +93,7 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
   return (
     <div className="space-y-4">
       <Card>
-        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,1fr)_240px_200px_auto]">
+        <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-[minmax(0,1fr)_240px_200px_auto]">
           <Field id="result-keyword" label="Tìm sinh viên hoặc khảo sát">
             <input
               id="result-keyword"

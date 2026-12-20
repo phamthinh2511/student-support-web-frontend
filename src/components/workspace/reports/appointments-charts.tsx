@@ -133,16 +133,16 @@ export function AppointmentsCharts({ data }: { data: AppointmentsReport }) {
         <div className="h-[310px] w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={statusData} margin={{ top: 10, right: 16, left: 0, bottom: 32 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#d5e7e0" vertical={false} />
               <XAxis
                 dataKey="label"
                 interval={0}
-                tick={{ fontSize: 11, fill: "#3e4948" }}
+                tick={{ fontSize: 11, fill: "#4a5568" }}
                 angle={-15}
                 textAnchor="end"
                 height={56}
               />
-              <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#3e4948" }} width={36} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#4a5568" }} width={36} />
               <Tooltip content={<StatusTooltip total={data.totalAppointments} />} cursor={{ fill: "rgb(0 103 102 / 0.06)" }} />
               <Bar dataKey="count" name="Số lịch hẹn" radius={[6, 6, 0, 0]} maxBarSize={44} isAnimationActive={false}>
                 {statusData.map((entry) => (
@@ -161,16 +161,16 @@ export function AppointmentsCharts({ data }: { data: AppointmentsReport }) {
           <div className="h-[310px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlyData} margin={{ top: 10, right: 16, left: 0, bottom: useCompactAxis ? 16 : 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#d5e7e0" vertical={false} />
                 <XAxis
                   dataKey={useCompactAxis ? "shortLabel" : "label"}
                   interval={monthlyData.length > 18 ? 1 : 0}
                   angle={useCompactAxis ? -30 : 0}
                   textAnchor={useCompactAxis ? "end" : "middle"}
                   height={useCompactAxis ? 46 : 30}
-                  tick={{ fontSize: 11, fill: "#3e4948" }}
+                  tick={{ fontSize: 11, fill: "#4a5568" }}
                 />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#3e4948" }} width={36} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#4a5568" }} width={36} />
                 <Tooltip content={<MonthlyTooltip />} cursor={{ fill: "rgb(0 103 102 / 0.06)" }} />
                 <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
                 {STATUS_ORDER.map((status) => (

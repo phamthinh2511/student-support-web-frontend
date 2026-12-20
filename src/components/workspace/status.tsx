@@ -65,6 +65,6 @@ export function SectionLabel({ children, className }: { children: React.ReactNod
 /** Ô chọn trong danh sách bên trái (master-detail). */
 export const listCardClass = (selected: boolean) =>
   cn(
-    "block w-full rounded-xl border bg-card p-4 text-left shadow-card transition-[border-color,box-shadow] hover:shadow-raised",
-    selected ? "border-2 border-primary p-[15px]" : "border-line hover:border-outline-variant",
+    "block w-full rounded-xl border bg-card p-4 text-left shadow-card transition-[transform,border-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:shadow-raised active:scale-[0.99] motion-reduce:active:scale-100",
+    selected ? "border-primary ring-1 ring-primary ring-inset" : "border-line hover:border-outline-variant",
   )

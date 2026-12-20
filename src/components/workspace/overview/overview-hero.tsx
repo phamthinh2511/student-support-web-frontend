@@ -60,7 +60,7 @@ export function OverviewHero() {
       </div>
       <Link
         href="/tickets"
-        className="relative inline-flex h-12 shrink-0 items-center gap-2 self-start rounded-md bg-primary px-5 text-[15px] font-semibold text-primary-foreground shadow-raised transition-[background-color,box-shadow] duration-200 hover:bg-primary-hover hover:shadow-float md:self-auto"
+        className="relative inline-flex h-12 shrink-0 items-center gap-2 self-start rounded-md bg-primary px-5 text-[15px] font-semibold text-primary-foreground shadow-raised transition-[transform,background-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:bg-primary-hover hover:shadow-float active:scale-[0.98] motion-reduce:active:scale-100 md:self-auto"
       >
         Mở hàng đợi
         <ArrowRight aria-hidden className="size-5" />

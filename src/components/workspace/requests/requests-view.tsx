@@ -20,6 +20,7 @@ import { COUNSELOR_PROFILES_QUERY_KEY, supportProfilesApi } from "@/lib/api/supp
 import { ISSUE_GROUP_LABEL } from "@/lib/domain/labels"
 import { dateFmt, fullDateTimeFmt, hhmm, parseApiDate, slotLabel } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { SlidingTableHover } from "@/components/common/sliding-hover"
 import { selectCounselorId, useAuthStore, useTicketQueueStore } from "@/stores"
 import type { ApiError, IssueGroup } from "@/types"
 import { buttonClass, Card, ConfirmDialog, controlClass, Field, Notice, PageHeader, ResultCount, selectClass, useSearchParamState } from "@/components/common/ui"
@@ -197,6 +198,7 @@ export function RequestsView() {
             <>
               <ResultCount count={rows.length} noun="yêu cầu" />
               <div className="overflow-x-auto overscroll-x-contain border-t border-line">
+                <SlidingTableHover>
                 <table className="w-full min-w-[620px] text-left text-[13px]">
                   <thead>
                     <tr className="border-b border-line text-xs text-muted-foreground">
@@ -215,7 +217,7 @@ export function RequestsView() {
                         <tr
                           key={r.requestId}
                           onClick={() => set({ id: String(r.requestId) })}
-                          className={cn("cursor-pointer transition-colors", selected ? "bg-primary-soft/60" : "hover:bg-surface-low")}
+                          className={cn("cursor-pointer transition-colors", selected && "bg-primary-soft/60")}
                         >
                           <td className="px-2 py-3">
                             <button
@@ -274,6 +276,7 @@ export function RequestsView() {
                     })}
                   </tbody>
                 </table>
+                </SlidingTableHover>
               </div>
             </>
           )}

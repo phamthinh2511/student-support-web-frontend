@@ -3,10 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Info, UserPlus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
 import { UserAvatar } from "@/components/common/user-avatar"
 import { USER_ROLE_LABEL, USER_STATUS_LABEL } from "@/lib/domain/labels"
 import { dateFmt, parseApiDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { SlidingTableHover } from "@/components/common/sliding-hover"
 import { adminUsersApi, type CreatedAccount } from "@/lib/api/admin-users"
 import { useAdminReady } from "../admin-providers"
 import { selectUser, useAuthStore } from "@/stores"
@@ -73,7 +75,9 @@ export function AccountsView() {
     mutationFn: ({ kind, user, reason }) =>
       kind === "reject" ? adminUsersApi.reject(user.userId, reason) : adminUsersApi.setStatus(user.userId, kind === "lock" ? "LOCKED" : "ACTIVE", reason),
     onSuccess: (_res, { kind, user }) => {
-      setMessage({ tone: "success", text: `${ACTION_COPY[kind].done} tài khoản ${user.username}.` })
+      const msg = `${ACTION_COPY[kind].done} tài khoản ${user.username}.`
+      setMessage({ tone: "success", text: msg })
+      toast.success(msg)
       closeConfirm()
       setSelectedUser((prev) =>
         prev && prev.userId === user.userId
@@ -94,7 +98,9 @@ export function AccountsView() {
       setResetReason("")
       setTempPwTitle(`Mật khẩu tạm mới cho ${res.account.username}`)
       setCreated({ user: res.account, temporaryPassword: res.temporaryPassword })
-      setMessage({ tone: "success", text: `Đã đặt lại mật khẩu cho tài khoản ${res.account.username}.` })
+      const msg = `Đã đặt lại mật khẩu cho tài khoản ${res.account.username}.`
+      setMessage({ tone: "success", text: msg })
+      toast.success(msg)
       refresh()
     },
     onError,
@@ -132,7 +138,7 @@ export function AccountsView() {
         <div aria-live="polite">{message && <Notice tone={message.tone}>{message.text}</Notice>}</div>
 
         <Card>
-          <form role="search" onSubmit={(e) => e.preventDefault()} className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_200px_200px]">
+          <form role="search" onSubmit={(e) => e.preventDefault()} className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_200px_200px]">
             <Field id="search-account" label="Tìm tài khoản">
               <input
                 id="search-account"
@@ -246,6 +252,7 @@ export function AccountsView() {
                     </ul>
 
                     <div className="hidden overflow-x-auto overscroll-x-contain rounded-lg border border-line lg:block">
+                      <SlidingTableHover>
                       <table className="w-full border-collapse text-left text-[13px] leading-[18px]">
                         <thead>
                           <tr className="border-b border-line bg-surface-low text-xs font-semibold whitespace-nowrap text-muted-foreground">
@@ -264,12 +271,12 @@ export function AccountsView() {
                             const self = u.userId === me?.userId
                             const busy = act.isPending && act.variables?.user.userId === u.userId
                             return (
-                              <tr key={u.userId} className="group transition-colors hover:bg-surface-low/60">
-                                <td className="px-3.5 py-3 font-medium tabular-nums" translate="no">
+                              <tr key={u.userId} className="group">
+                                <td className="max-w-[220px] px-3.5 py-3 font-medium [overflow-wrap:anywhere] tabular-nums" translate="no">
                                   {u.username}
                                 </td>
-                                <td title={u.fullName} className="px-3.5 py-3 break-words">
-                                  <div className="flex items-center gap-2.5">
+                                <td title={u.fullName} className="max-w-[240px] px-3.5 py-3">
+                                  <div className="flex min-w-0 items-center gap-2.5">
                                     <UserAvatar src={u.avatarUrl} name={u.fullName} size="sm" />
                                     <span className="truncate">{u.fullName}</span>
                                   </div>
@@ -287,6 +294,7 @@ export function AccountsView() {
                           })}
                         </tbody>
                       </table>
+                      </SlidingTableHover>
                     </div>
                   </>
                 )

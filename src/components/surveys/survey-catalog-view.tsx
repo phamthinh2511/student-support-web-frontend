@@ -176,19 +176,19 @@ export function SurveyCatalogView({
 
       {/* Thống kê tổng quan */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-line bg-card p-4 shadow-card">
+        <div className="ui-surface-hover rounded-xl border border-line bg-card p-4 shadow-card">
           <p className="text-xs font-medium text-muted-foreground">Tổng bộ đề</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums">{counts.total}</p>
         </div>
-        <div className="rounded-xl border border-line bg-card p-4 shadow-card">
+        <div className="ui-surface-hover rounded-xl border border-line bg-card p-4 shadow-card">
           <p className="text-xs font-medium text-muted-foreground">Đang phát hành</p>
           <p className="mt-1 text-2xl font-semibold text-primary tabular-nums">{counts.active}</p>
         </div>
-        <div className="rounded-xl border border-line bg-card p-4 shadow-card">
+        <div className="ui-surface-hover rounded-xl border border-line bg-card p-4 shadow-card">
           <p className="text-xs font-medium text-muted-foreground">Đã duyệt (chờ bật)</p>
           <p className="mt-1 text-2xl font-semibold text-secondary tabular-nums">{counts.approvedIdle}</p>
         </div>
-        <div className="rounded-xl border border-line bg-card p-4 shadow-card">
+        <div className="ui-surface-hover rounded-xl border border-line bg-card p-4 shadow-card">
           <p className="text-xs font-medium text-muted-foreground">Bản nháp chờ duyệt</p>
           <p className="mt-1 text-2xl font-semibold text-amber-700 tabular-nums">{counts.draft}</p>
         </div>
@@ -196,7 +196,7 @@ export function SurveyCatalogView({
 
       {/* Thanh tìm kiếm & nút Tạo mới */}
       <Card>
-        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,1fr)_220px_auto_auto]">
+        <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-[minmax(0,1fr)_220px_auto_auto]">
           <Field id="survey-search" label="Tìm bộ khảo sát">
             <input
               id="survey-search"
@@ -350,7 +350,7 @@ export function SurveyCatalogView({
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(selected)}
-                    className="inline-flex h-9 items-center rounded-md border border-sos/40 bg-card px-3 text-[13px] font-medium whitespace-nowrap text-sos-ink transition-colors hover:bg-sos-soft"
+                    className="inline-flex h-9 items-center rounded-md border border-sos/40 bg-card px-3 text-[13px] font-medium whitespace-nowrap text-sos-ink transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-sos-soft enabled:active:scale-[0.98] motion-reduce:active:scale-100"
                   >
                     <Trash2 aria-hidden className="mr-1.5 size-3.5" />
                     Xóa

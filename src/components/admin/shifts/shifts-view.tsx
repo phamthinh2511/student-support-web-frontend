@@ -3,8 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
+import { toast } from "sonner"
 import { addDays, dateFmt as rangeFmt, fromISODate, hhmm, mondayOf, parseApiDate, timeFmt, toISODate, VN_TIME_ZONE, vnParts } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { SlidingTableHover } from "@/components/common/sliding-hover"
 import {
   ADMIN_SHIFT_COUNSELORS_QUERY_KEY,
   ADMIN_SHIFTS_QUERY_KEY,
@@ -72,10 +74,9 @@ export function ShiftsView() {
   const save = useMutation({
     mutationFn: adminShiftsApi.upsertShift,
     onSuccess: (shift) => {
-      setMessage({
-        tone: "success",
-        text: `Đã lưu ca ${rangeFmt.format(fromISODate(shift.shiftDate))}: ${shift.primary.fullName} trực chính, ${shift.backup.fullName} dự phòng.`,
-      })
+      const msg = `Đã lưu ca ${rangeFmt.format(fromISODate(shift.shiftDate))}: ${shift.primary.fullName} trực chính, ${shift.backup.fullName} dự phòng.`
+      setMessage({ tone: "success", text: msg })
+      toast.success(msg)
       setEditing(null)
       setDraftDate(null)
       setErrors({})
@@ -213,6 +214,7 @@ export function ShiftsView() {
             <Notice tone="error">Không tải được lịch trực. Tải lại trang để thử lại.</Notice>
           ) : (
             <div className="relative overflow-x-auto overscroll-x-contain rounded-lg border border-line">
+              <SlidingTableHover>
               <table className="w-full border-collapse text-left text-[13px] leading-5">
                 <thead>
                   <tr className="border-b border-line bg-surface-low text-xs font-semibold text-muted-foreground">
@@ -307,6 +309,7 @@ export function ShiftsView() {
                   })}
                 </tbody>
               </table>
+              </SlidingTableHover>
             </div>
           )}
         </Card>

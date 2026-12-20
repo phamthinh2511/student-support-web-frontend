@@ -81,7 +81,7 @@ export function AvatarUploadCard({ name, avatarUrl }: { name: string; avatarUrl?
             onClick={() => fileInputRef.current?.click()}
             className={buttonClass.primary}
           >
-            {uploadMut.isPending ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />}
+            {uploadMut.isPending ? <Loader2 aria-hidden className="size-4 motion-safe:animate-spin" /> : <Camera aria-hidden className="size-4" />}
             Tải ảnh mới
           </button>
           {avatarUrl && (
@@ -91,7 +91,7 @@ export function AvatarUploadCard({ name, avatarUrl }: { name: string; avatarUrl?
               onClick={() => deleteMut.mutate()}
               className={buttonClass.quiet}
             >
-              {deleteMut.isPending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+              {deleteMut.isPending ? <Loader2 aria-hidden className="size-4 motion-safe:animate-spin" /> : <Trash2 aria-hidden className="size-4" />}
               Xóa ảnh
             </button>
           )}

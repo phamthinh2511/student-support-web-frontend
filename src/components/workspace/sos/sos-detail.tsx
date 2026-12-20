@@ -4,10 +4,12 @@ import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ExternalLink, MapPin, Phone } from "lucide-react"
 import { useRef, useState } from "react"
+import { toast } from "sonner"
 import { CALL_RESULT_LABEL, REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
 import { CLOSE_BLOCKER_LABEL, getAckSla, getCloseBlockers } from "@/lib/domain/sla"
 import { clock, dateTimeFmt, parseApiDate, timeFmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { SlidingTableHover } from "@/components/common/sliding-hover"
 import {
   COUNSELOR_SOS_HANDOVER_CANDIDATES_QUERY_KEY,
   COUNSELOR_SOS_QUEUE_QUERY_KEY,
@@ -98,7 +100,11 @@ export function SosDetail({ id }: { id: ID }) {
   const [dialog, setDialog] = useState<Dialog>(null)
   const [flash, setFlash] = useState<string | null>(null)
 
-  const mockAck = useRequestMutation(id, () => mockCounselorApi.acknowledge(id), () => setFlash("Đã tiếp nhận. Gọi sinh viên ngay và ghi lại kết quả."))
+  const mockAck = useRequestMutation(id, () => mockCounselorApi.acknowledge(id), () => {
+    const msg = "Đã tiếp nhận. Gọi sinh viên ngay và ghi lại kết quả."
+    setFlash(msg)
+    toast.success(msg)
+  })
   const liveAck = useMutation<{ listItem: RequestListItem; detail: RequestDetail }, ApiError, void, (() => void) | undefined>({
     mutationFn: () => counselorSosApi.acknowledge(id),
     onMutate: () => useTicketQueueStore.getState().beginAcknowledge(id, { counselorId: me ?? 0, fullName: user?.displayName ?? "" }),
@@ -107,7 +113,9 @@ export function SosDetail({ id }: { id: ID }) {
       useTicketQueueStore.getState().finishAcknowledge(id, listItem)
       void qc.invalidateQueries({ queryKey: counselorSosDetailQueryKey(id) })
       void qc.invalidateQueries({ queryKey: COUNSELOR_SOS_QUEUE_QUERY_KEY })
-      setFlash("Đã tiếp nhận. Gọi sinh viên ngay và ghi lại kết quả.")
+      const msg = "Đã tiếp nhận. Gọi sinh viên ngay và ghi lại kết quả."
+      setFlash(msg)
+      toast.success(msg)
     },
     onError: (err, _vars, rollback) => {
       rollback?.()
@@ -427,6 +435,7 @@ function AlertsTable({ request, canSend }: { request: RequestDetail; canSend: bo
         <p className="px-4 py-3 text-[13px] text-muted-foreground">Chưa gửi cảnh báo cho người liên hệ nào.</p>
       ) : (
         <div className="overflow-x-auto overscroll-x-contain">
+          <SlidingTableHover>
           <table className="w-full min-w-[520px] text-left text-[13px]">
             <thead>
               <tr className="border-b border-line text-xs text-muted-foreground">
@@ -454,6 +463,7 @@ function AlertsTable({ request, canSend }: { request: RequestDetail; canSend: bo
               })}
             </tbody>
           </table>
+          </SlidingTableHover>
         </div>
       )}
     </div>

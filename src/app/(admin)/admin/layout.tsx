@@ -16,7 +16,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         Bỏ qua tới nội dung chính
       </a>
       <AdminHeader />
-      <div className="flex min-h-[calc(100dvh-4rem)] flex-1 flex-col md:flex-row">
+      <div className="flex min-h-[calc(100svh-4rem)] flex-1 flex-col md:flex-row">
         <AdminSidebar />
         {/* Đích của skip link: chỉ nhận focus bằng script, không cần vòng focus. */}
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 focus:outline-none md:px-8 md:py-7">

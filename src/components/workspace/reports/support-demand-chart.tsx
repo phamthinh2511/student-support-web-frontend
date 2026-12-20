@@ -79,8 +79,8 @@ export function SupportDemandChart({
                 layout="vertical"
                 margin={{ top: 6, right: 20, left: 16, bottom: 6 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: "#3e4948" }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#d5e7e0" horizontal={false} />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: "#4a5568" }} />
                 <YAxis type="category" dataKey="label" width={150} tick={{ fontSize: 12, fill: "#121c2c" }} />
                 <Tooltip content={<DemandTooltip />} cursor={{ fill: "rgb(0 103 102 / 0.06)" }} />
                 <Bar

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { Suspense } from "react"
 import { CalendarClock, ChartColumn, ClipboardList, HeartHandshake, LogOut, ScrollText, SlidersHorizontal, UserCircle, UsersRound, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useSlidingHover } from "@/components/common/sliding-hover"
 import { UserAvatar } from "@/components/common/user-avatar"
 import { signOut } from "@/lib/api/auth"
 import { selectUser, useAuthStore } from "@/stores"
@@ -55,7 +56,7 @@ export function AdminHeader() {
 
 export function AdminSidebar() {
   return (
-    <aside className="flex border-b border-line bg-surface-low print:hidden md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:w-60 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-b-0">
+    <aside className="flex border-b border-line bg-surface-low print:hidden md:sticky md:top-16 md:h-[calc(100svh-4rem)] md:w-60 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-b-0">
       <nav aria-label="Điều hướng quản trị" className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain p-2 md:flex-none md:overflow-visible md:p-4">
         {/* usePathname chỉ có lúc chạy: prerender dùng danh sách chưa đánh dấu mục hiện tại. */}
         <Suspense fallback={<NavList pathname={null} />}>
@@ -73,11 +74,22 @@ function ActiveNavList() {
   return <NavList pathname={usePathname()} />
 }
 
-const itemClass = "relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors md:px-4"
+const itemClass = "relative z-10 flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150 ease-[var(--ease-out)] md:px-4"
 
 function NavList({ pathname }: { pathname: string | null }) {
+  const { containerRef, indicatorRef, onPointerOver, onPointerLeave } = useSlidingHover<HTMLUListElement>({
+    selector: "a",
+    mode: "pill",
+  })
+
   return (
-    <ul className="flex gap-1 md:flex-col">
+    <ul
+      ref={containerRef}
+      onPointerOver={onPointerOver}
+      onPointerLeave={onPointerLeave}
+      className="relative flex gap-1 md:flex-col"
+    >
+      <span ref={indicatorRef} aria-hidden className="ui-hover-pill" />
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = pathname?.startsWith(href) ?? false
         return (
@@ -87,7 +99,7 @@ function NavList({ pathname }: { pathname: string | null }) {
               aria-current={active ? "page" : undefined}
               className={cn(
                 itemClass,
-                active ? "bg-card font-semibold text-primary shadow-card" : "text-muted-foreground hover:bg-card/70 hover:text-foreground",
+                active ? "bg-card font-semibold text-primary shadow-card" : "text-muted-foreground hover:text-foreground",
               )}
             >
               <Icon aria-hidden className="size-5 shrink-0" />

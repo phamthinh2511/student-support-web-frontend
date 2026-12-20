@@ -100,7 +100,11 @@ export function AppHeader() {
           {shift?.shift && (
             <p className="hidden text-[13px] text-muted-foreground xl:block">
               {shift.myRole === "PRIMARY" ? "Dự phòng" : "Trực chính"}:{" "}
-              <span className="font-semibold text-foreground" translate="no">
+              <span
+                className="inline-block max-w-40 truncate align-bottom font-semibold text-foreground"
+                title={(shift.myRole === "PRIMARY" ? shift.backup : shift.primary)?.fullName ?? "Chưa phân công"}
+                translate="no"
+              >
                 {(shift.myRole === "PRIMARY" ? shift.backup : shift.primary)?.fullName ?? "Chưa phân công"}
               </span>
             </p>
@@ -146,7 +150,7 @@ export function AppHeader() {
                 aria-hidden
                 className="absolute top-1 right-1 grid h-5 min-w-5 place-items-center rounded-full bg-sos px-1 text-xs font-semibold text-white tabular-nums"
               >
-                {unread}
+                {unread > 99 ? "99+" : unread}
               </span>
             )}
           </Link>
@@ -177,9 +181,9 @@ export function ShiftHandoverBanner() {
   const handoverDue = useSlaClockStore((s) => isHandoverDue(shift, s.now))
 
   return (
-    <div aria-live="polite" className="print:hidden">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-4 z-20 print:hidden md:left-auto md:right-6 md:max-w-md">
       {handoverDue && (
-        <p role="status" className="border-b border-line bg-secondary-soft px-4 py-2 text-sm font-medium text-secondary-ink md:px-6">
+        <p role="status" className="ui-floating-banner pointer-events-auto rounded-xl border border-line bg-secondary-soft px-4 py-2.5 text-sm font-medium text-secondary-ink shadow-float">
           Ca trực sắp kết thúc. Bàn giao các sự kiện còn mở trước khi rời ca.
         </p>
       )}

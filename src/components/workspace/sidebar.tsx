@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useSlidingHover } from "@/components/common/sliding-hover"
 import { signOut } from "@/lib/api/auth"
 import { USE_BACKEND } from "@/lib/api/http"
 import { COUNSELOR_REQUESTS_QUERY_KEY, supportRequestsApi } from "@/lib/api/support-requests"
@@ -45,7 +46,7 @@ const MAIN_NAV: NavItem[] = [
 
 export function Sidebar() {
   return (
-    <aside className="flex border-b border-line bg-surface-low print:hidden md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:w-64 md:shrink-0 md:flex-col md:justify-between md:overflow-hidden md:border-r md:border-b-0">
+    <aside className="flex border-b border-line bg-surface-low print:hidden md:sticky md:top-16 md:h-[calc(100svh-4rem)] md:w-64 md:shrink-0 md:flex-col md:justify-between md:overflow-hidden md:border-r md:border-b-0">
       <nav aria-label="Điều hướng chính" className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain p-2 md:overflow-x-visible md:overflow-y-auto md:p-4">
         {/* usePathname chỉ có lúc chạy: prerender dùng danh sách chưa đánh dấu mục hiện tại. */}
         <Suspense fallback={<NavList items={MAIN_NAV} pathname={null} />}>
@@ -63,9 +64,13 @@ function ActiveNavList({ items }: { items: NavItem[] }) {
   return <NavList items={items} pathname={usePathname()} />
 }
 
-const itemClass = "relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors md:px-4"
+const itemClass = "relative z-10 flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150 ease-[var(--ease-out)] md:px-4"
 
 function NavList({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
+  const { containerRef, indicatorRef, onPointerOver, onPointerLeave } = useSlidingHover<HTMLUListElement>({
+    selector: "a",
+    mode: "pill",
+  })
   const counselorId = useAuthStore(selectCounselorId)
   const counters = useQueueCounters(counselorId)
   const ready = useCounselorReady()
@@ -81,7 +86,13 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string | nul
   const badgeCount = { urgent: counters.sosPending + counters.overdue, requests: requestsBadgeCount }
 
   return (
-    <ul className="flex gap-1 md:flex-col">
+    <ul
+      ref={containerRef}
+      onPointerOver={onPointerOver}
+      onPointerLeave={onPointerLeave}
+      className="relative flex gap-1 md:flex-col"
+    >
+      <span ref={indicatorRef} aria-hidden className="ui-hover-pill" />
       {items.map(({ href, label, icon: Icon, badge, also = [] }) => {
         const active =
           pathname !== null && (href === "/" ? pathname === "/" : [href, ...also].some((p) => pathname.startsWith(p)))
@@ -93,7 +104,7 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string | nul
               aria-current={active ? "page" : undefined}
               className={cn(
                 itemClass,
-                active ? "bg-card font-semibold text-primary shadow-card" : "text-muted-foreground hover:bg-card/70 hover:text-foreground",
+                active ? "bg-card font-semibold text-primary shadow-card" : "text-muted-foreground hover:text-foreground",
               )}
             >
               <Icon aria-hidden className="size-5 shrink-0" />

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { FCM_ERROR_LABEL, LOG_ACTION_LABEL, LOG_ENTITY_LABEL } from "@/lib/domain/labels"
 import { fullDateTimeFmt, parseApiDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { SlidingTableHover } from "@/components/common/sliding-hover"
 import { systemLogsApi } from "@/lib/api/system-logs"
 import { mockAdminApi } from "@/mocks"
 import { useAdminReady } from "../admin-providers"
@@ -123,6 +124,7 @@ function AuditLogCard() {
       ) : (
         <>
           <div className="relative overflow-x-auto overscroll-x-contain rounded-lg border border-line">
+            <SlidingTableHover>
             <table className="w-full min-w-[680px] border-collapse text-left text-[13px] leading-[18px]">
               <thead>
                 <tr className="border-b border-line bg-surface-low text-xs font-semibold whitespace-nowrap text-muted-foreground">
@@ -135,9 +137,9 @@ function AuditLogCard() {
               </thead>
               <tbody className={cn("divide-y divide-line", logs.isFetching && "opacity-70")}>
                 {rows.slice(0, LIMIT).map((l) => (
-                  <tr key={l.logId} className="transition-colors hover:bg-surface-low/60">
+                  <tr key={l.logId}>
                     <td className={cn(tdClass, "whitespace-nowrap tabular-nums")}>{fullDateTimeFmt.format(parseApiDate(l.createdAt))}</td>
-                    <td className={tdClass} translate={l.username ? "no" : undefined}>
+                    <td className={cn(tdClass, "max-w-48 [overflow-wrap:anywhere]")} translate={l.username ? "no" : undefined}>
                       {l.username ?? <span className="text-muted-foreground">Hệ thống</span>}
                     </td>
                     <td className={tdClass}>
@@ -146,13 +148,14 @@ function AuditLogCard() {
                       {l.result === "DENIED" && <Chip className="ml-2 bg-sos-soft text-sos-ink">Bị từ chối</Chip>}
                     </td>
                     <td className={tdClass}>{l.targetEntity ? (LOG_ENTITY_LABEL[l.targetEntity] ?? l.targetEntity) : "Phiên đăng nhập"}</td>
-                    <td className={cn(tdClass, "whitespace-nowrap tabular-nums")} translate="no">
+                    <td className={cn(tdClass, "max-w-56 [overflow-wrap:anywhere] tabular-nums")} translate="no">
                       {l.targetCode ?? <span className="text-muted-foreground">Không có</span>}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            </SlidingTableHover>
           </div>
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
             <ResultCount count={rows.length} noun={rows.length > LIMIT ? `dòng, hiển thị ${LIMIT} dòng mới nhất` : "dòng"} />
@@ -203,6 +206,7 @@ function FailedAlertsCard() {
             </p>
           )}
           <div className="relative overflow-x-auto overscroll-x-contain rounded-lg border border-line">
+            <SlidingTableHover>
             <table className="w-full min-w-[760px] border-collapse text-left text-[13px] leading-[18px]">
               <thead>
                 <tr className="border-b border-line bg-surface-low text-xs font-semibold whitespace-nowrap text-muted-foreground">
@@ -215,7 +219,7 @@ function FailedAlertsCard() {
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((a) => (
-                  <tr key={a.alertId} className="group transition-colors hover:bg-surface-low/60">
+                  <tr key={a.alertId} className="group">
                     <td className={cn(tdClass, "whitespace-nowrap tabular-nums")}>{fullDateTimeFmt.format(parseApiDate(a.createdAt))}</td>
                     <td className={cn(tdClass, "whitespace-nowrap tabular-nums")} translate="no">
                       {a.requestCode}
@@ -233,6 +237,7 @@ function FailedAlertsCard() {
                 ))}
               </tbody>
             </table>
+            </SlidingTableHover>
           </div>
         </>
       )}

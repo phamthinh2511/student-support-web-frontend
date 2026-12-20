@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { dateFmt, fromISODate, toISODate } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { SlidingTableHover } from "@/components/common/sliding-hover"
 import { COUNSELOR_PROFILES_QUERY_KEY, supportProfilesApi, type CounselorProfileListItemDto } from "@/lib/api/support-profiles"
 import type { ProfileStatus } from "@/types"
 import { Chip, EmptyState, Panel, SkeletonRows } from "../panel"
@@ -53,6 +54,7 @@ export function ProfileRoster() {
       ) : (
         <>
           <div className="relative overflow-x-auto overscroll-x-contain rounded-lg border border-line">
+            <SlidingTableHover>
             <table className="w-full min-w-[860px] border-collapse text-left text-[13px] leading-[18px]">
               <thead>
                 <tr className="border-b border-line bg-surface-low text-xs font-semibold text-muted-foreground">
@@ -74,6 +76,7 @@ export function ProfileRoster() {
                 ))}
               </tbody>
             </table>
+            </SlidingTableHover>
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
             Hiển thị {Math.min(LIMIT, rows.length)} trên {rows.length} hồ sơ

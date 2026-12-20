@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 const inter = Inter({
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f9f9ff",
+  themeColor: "#f0fcf8",
   colorScheme: "light",
 };
 
@@ -24,7 +25,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="vi"
       className={`${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <Toaster
+          position="bottom-right"
+          richColors
+          closeButton
+          toastOptions={{
+            style: {
+              borderRadius: "12px",
+              border: "1px solid var(--line)",
+              background: "var(--card)",
+              color: "var(--ink)",
+              boxShadow: "var(--shadow-float)",
+            },
+          }}
+        />
+      </body>
     </html>
   );
 }

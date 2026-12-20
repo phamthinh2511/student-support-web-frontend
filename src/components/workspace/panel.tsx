@@ -29,7 +29,7 @@ export function Panel({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={cn("flex min-w-0 scroll-mt-24 flex-col rounded-xl border border-line bg-card p-5 shadow-card", className)}
+      className={cn("ui-surface-hover flex min-w-0 scroll-mt-24 flex-col rounded-xl border border-line bg-card p-5 shadow-card", className)}
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-3">

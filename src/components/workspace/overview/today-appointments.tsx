@@ -55,7 +55,7 @@ function Slot({ appt }: { appt: AppointmentListItem }) {
   const inactive = appt.status === "CANCELLED" || appt.status === "NO_SHOW" || appt.status === "EXPIRED"
 
   return (
-    <article className="relative overflow-hidden rounded-xl border border-line bg-card py-3 pr-3 pl-5">
+    <article className="ui-surface-hover relative overflow-hidden rounded-xl border border-line bg-card py-3 pr-3 pl-5">
       <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1.5", tone.band)} />
       <div className="flex items-center justify-between gap-2 text-[13px]">
         <span className="font-semibold tabular-nums">

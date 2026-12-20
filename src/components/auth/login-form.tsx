@@ -1,5 +1,6 @@
 "use client"
 
+import { Popover } from "@base-ui/react/popover"
 import { useRouter } from "next/navigation"
 import { ArrowRight, Eye, EyeOff, IdCard, LoaderCircle, LockKeyhole } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
@@ -104,14 +105,18 @@ export function LoginForm() {
           <label htmlFor="password" className="text-[13px] leading-[18px] font-medium">
             Mật khẩu
           </label>
-          <details className="group relative">
-            <summary className="cursor-pointer list-none rounded-sm text-xs leading-4 font-medium tracking-[0.02em] text-primary hover:underline [&::-webkit-details-marker]:hidden">
+          <Popover.Root>
+            <Popover.Trigger className="cursor-pointer rounded-sm text-xs leading-4 font-medium tracking-[0.02em] text-primary hover:underline">
               Quên mật khẩu?
-            </summary>
-            <p className="absolute top-6 right-0 z-10 w-64 rounded-md border border-line bg-card p-3 text-xs text-muted-foreground shadow-float">
-              Mật khẩu nội bộ do quản trị viên cấp lại. Liên hệ trưởng bộ phận hoặc quản trị viên hệ thống.
-            </p>
-          </details>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
+                <Popover.Popup className="ui-popover-popup w-64 rounded-lg border border-line bg-card p-3 text-xs leading-5 text-muted-foreground shadow-float focus:outline-none">
+                  Mật khẩu nội bộ do quản trị viên cấp lại. Liên hệ trưởng bộ phận hoặc quản trị viên hệ thống.
+                </Popover.Popup>
+              </Popover.Positioner>
+            </Popover.Portal>
+          </Popover.Root>
         </div>
         <div className="relative flex items-center">
           <LockKeyhole aria-hidden className="pointer-events-none absolute left-3.5 size-5 text-outline" />
@@ -146,7 +151,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-primary text-[15px] leading-5 font-semibold text-primary-foreground shadow-raised transition-[background-color,box-shadow] duration-200 hover:bg-primary-hover hover:shadow-float disabled:cursor-progress disabled:opacity-80"
+        className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-primary text-[15px] leading-5 font-semibold text-primary-foreground shadow-raised transition-[transform,background-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:bg-primary-hover hover:shadow-float enabled:active:scale-[0.98] motion-reduce:active:scale-100 disabled:cursor-progress disabled:opacity-80"
       >
         {pending ? (
           <>

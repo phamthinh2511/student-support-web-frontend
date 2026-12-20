@@ -1,5 +1,6 @@
 "use client"
 
+import { Collapsible } from "@base-ui/react/collapsible"
 import { useMutation } from "@tanstack/react-query"
 import { ClipboardPaste, Plus, Sparkles, Trash2 } from "lucide-react"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
@@ -486,21 +487,20 @@ export function CreateSurveyDialog({
         </section>
 
         {/* Danh sách câu hỏi */}
-        <section className="space-y-3 border-t border-line pt-4">
+        <Collapsible.Root
+          open={bulkOpen}
+          onOpenChange={setBulkOpen}
+          render={<section className="space-y-3 border-t border-line pt-4" />}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-foreground">
               2. Danh sách câu hỏi ({questions.length} câu)
             </h3>
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setBulkOpen((v) => !v)}
-                aria-expanded={bulkOpen}
-                className={buttonClass.rowQuiet}
-              >
+              <Collapsible.Trigger className={buttonClass.rowQuiet}>
                 <ClipboardPaste aria-hidden className="mr-1 size-3.5" />
                 Dán nhanh câu hỏi
-              </button>
+              </Collapsible.Trigger>
               <button
                 type="button"
                 onClick={() => setQuestions((prev) => [...prev, blankQuestion()])}
@@ -512,7 +512,7 @@ export function CreateSurveyDialog({
             </div>
           </div>
 
-          {bulkOpen && (
+          <Collapsible.Panel className="ui-collapsible-panel">
             <div className="space-y-3 rounded-xl border border-primary/30 bg-surface-low/60 p-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                 <Field id="bulk-questions" label="Câu hỏi (mỗi dòng một câu)" className="sm:col-span-8">
@@ -544,7 +544,7 @@ export function CreateSurveyDialog({
                 </button>
               </div>
             </div>
-          )}
+          </Collapsible.Panel>
 
           <div className="space-y-3">
             {questions.map((q, qi) => (
@@ -633,7 +633,7 @@ export function CreateSurveyDialog({
               </div>
             ))}
           </div>
-        </section>
+        </Collapsible.Root>
 
         {/* Quy tắc tính điểm & Ngưỡng tham khảo */}
         <section className="space-y-3 border-t border-line pt-4">

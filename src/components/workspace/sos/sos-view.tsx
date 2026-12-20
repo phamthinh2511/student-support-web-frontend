@@ -1,5 +1,6 @@
 "use client"
 
+import { Tabs } from "@base-ui/react/tabs"
 import { useCallback, useEffect } from "react"
 import { cn } from "@/lib/utils"
 import { clock, parseApiDate, timeFmt } from "@/lib/format"
@@ -59,30 +60,33 @@ export function SosView() {
         actions={<p className="text-xs text-muted-foreground italic">Thông báo đã gửi thành công không đồng nghĩa đã có người tiếp nhận.</p>}
       />
 
-      {ready && myActiveItems.length >= 2 && (
-        <div className="mb-4">
-          <Notice tone="info">
-            Bạn đang phụ trách {myActiveItems.length} sự kiện SOS cùng lúc — cân nhắc bàn giao ca nếu vượt tải.
-          </Notice>
-        </div>
-      )}
-
-      <nav aria-label="Lọc sự kiện" className="mb-4 flex gap-1 overflow-x-auto overscroll-x-contain rounded-lg bg-surface-low p-1">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            aria-current={tab === t.key ? "page" : undefined}
-            onClick={() => set({ tab: t.key === "active" ? null : t.key, id: null })}
-            className={cn(
-              "min-h-9 shrink-0 rounded-md px-3 text-[13px] font-medium whitespace-nowrap transition-colors",
-              tab === t.key ? "bg-card text-primary shadow-card" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
+      <Tabs.Root
+        value={tab}
+        onValueChange={(next) => {
+          const key = String(next)
+          set({ tab: key === "active" ? null : key, id: null })
+        }}
+        className="mb-4"
+      >
+        <Tabs.List
+          aria-label="Lọc sự kiện"
+          className="relative isolate flex gap-1 overflow-x-auto overscroll-x-contain rounded-lg bg-surface-low p-1"
+        >
+          <Tabs.Indicator
+            renderBeforeHydration
+            className="ui-tabs-indicator pointer-events-none z-0 rounded-md bg-card shadow-card"
+          />
+          {TABS.map((t) => (
+            <Tabs.Tab
+              key={t.key}
+              value={t.key}
+              className="relative z-10 min-h-9 shrink-0 rounded-md px-3 text-[13px] font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 ease-[var(--ease-out)] hover:text-foreground data-[active]:text-primary"
+            >
+              {t.label}
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+      </Tabs.Root>
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <section aria-label="Danh sách sự kiện" className="flex flex-col gap-3 lg:col-span-4">
@@ -105,6 +109,14 @@ export function SosView() {
           )}
         </div>
       </div>
+
+      {ready && myActiveItems.length >= 2 && (
+        <div className="mt-5">
+          <Notice tone="info">
+            Bạn đang phụ trách {myActiveItems.length} sự kiện SOS cùng lúc — cân nhắc bàn giao ca nếu vượt tải.
+          </Notice>
+        </div>
+      )}
     </>
   )
 }
@@ -183,8 +195,8 @@ function SosCard({ item, selected, onSelect }: { item: RequestListItem; selected
           )}
         </span>
       )}
-      <span className="mt-1.5 flex items-center justify-between gap-2 text-xs font-medium">
-        {line}
+      <span className="mt-1.5 flex items-start justify-between gap-2 text-xs font-medium">
+        <span className="min-w-0">{line}</span>
         <span className="shrink-0 text-muted-foreground tabular-nums">{timeFmt.format(parseApiDate(item.createdAt))}</span>
       </span>
     </button>

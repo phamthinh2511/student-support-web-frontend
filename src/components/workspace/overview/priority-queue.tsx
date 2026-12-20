@@ -149,7 +149,7 @@ function QueueCard({ item }: { item: RequestListItem }) {
   return (
     <article
       aria-labelledby={`req-${item.requestId}`}
-      className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-xl border border-line bg-card py-4 pr-4 pl-6 transition-shadow duration-200 hover:shadow-raised @2xl:flex-row @2xl:items-center"
+      className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-xl border border-line bg-card py-4 pr-4 pl-6 transition-shadow duration-150 ease-[var(--ease-out)] hover:shadow-raised @2xl:flex-row @2xl:items-center"
     >
       <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1.5", tone.band)} />
       <div className="min-w-0 space-y-1.5">
@@ -235,7 +235,7 @@ function CardActions({ item }: { item: RequestListItem }) {
             type="button"
             onClick={() => ack.mutate(item.requestId)}
             disabled={inFlight}
-            className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-card transition-colors hover:bg-primary-hover disabled:cursor-progress disabled:opacity-70"
+            className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-card transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-primary-hover enabled:active:scale-[0.98] motion-reduce:active:scale-100 disabled:cursor-progress disabled:opacity-70"
           >
             <Hand aria-hidden className="size-4" />
             {inFlight ? "Đang tiếp nhận…" : "Tiếp nhận"}
@@ -244,7 +244,7 @@ function CardActions({ item }: { item: RequestListItem }) {
         {item.student.phoneNumber && (
           <a
             href={`tel:${item.student.phoneNumber}`}
-            className="inline-flex h-10 items-center gap-1.5 rounded-md border-[1.5px] border-secondary px-3 text-[13px] font-semibold text-secondary transition-colors hover:bg-secondary-soft"
+            className="inline-flex h-10 items-center gap-1.5 rounded-md border-[1.5px] border-secondary px-3 text-[13px] font-semibold text-secondary transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-secondary-soft active:scale-[0.98] motion-reduce:active:scale-100"
           >
             <Phone aria-hidden className="size-4" />
             Gọi SV
@@ -252,7 +252,7 @@ function CardActions({ item }: { item: RequestListItem }) {
         )}
         <Link
           href={`/tickets/${item.requestId}`}
-          className="inline-flex h-10 items-center rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-surface-low hover:text-foreground"
+          className="inline-flex h-10 items-center rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)] hover:bg-surface-low hover:text-foreground active:scale-[0.98] motion-reduce:active:scale-100"
         >
           Chi tiết
         </Link>

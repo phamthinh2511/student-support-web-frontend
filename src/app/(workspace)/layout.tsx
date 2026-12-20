@@ -14,7 +14,7 @@ export default function WorkspaceLayout({ children }: LayoutProps<"/">) {
         Bỏ qua tới nội dung chính
       </a>
       <AppHeader />
-      <div className="flex min-h-[calc(100dvh-4rem)] flex-1 flex-col md:flex-row">
+      <div className="flex min-h-[calc(100svh-4rem)] flex-1 flex-col md:flex-row">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <ShiftHandoverBanner />
