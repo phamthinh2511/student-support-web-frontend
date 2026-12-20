@@ -67,7 +67,7 @@ function ActiveNavList({ items }: { items: NavItem[] }) {
 const itemClass = "relative z-10 flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150 ease-[var(--ease-out)] md:px-4"
 
 function NavList({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
-  const { containerRef, indicatorRef, onPointerOver, onPointerLeave } = useSlidingHover<HTMLUListElement>({
+  const { containerRef, indicatorRef, onPointerOver, onPointerLeave, onPointerCancel } = useSlidingHover<HTMLUListElement>({
     selector: "a",
     mode: "pill",
   })
@@ -90,6 +90,7 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string | nul
       ref={containerRef}
       onPointerOver={onPointerOver}
       onPointerLeave={onPointerLeave}
+      onPointerCancel={onPointerCancel}
       className="relative flex gap-1 md:flex-col"
     >
       <span ref={indicatorRef} aria-hidden className="ui-hover-pill" />

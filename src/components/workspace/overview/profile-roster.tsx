@@ -94,7 +94,7 @@ function RosterRow({ profile: p }: { profile: CounselorProfileListItemDto }) {
   const followUpLate = p.status !== "CLOSED" && p.nextFollowUpDate !== null && p.nextFollowUpDate < today
 
   return (
-    <tr className="transition-colors hover:bg-surface-low/60">
+    <tr>
       <td className="px-3 py-3 font-medium text-muted-foreground tabular-nums" translate="no">
         {p.studentCode}
       </td>

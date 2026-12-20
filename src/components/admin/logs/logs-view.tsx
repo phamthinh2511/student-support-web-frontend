@@ -230,7 +230,7 @@ function FailedAlertsCard() {
                     </td>
                     <td className={cn(tdClass, "min-w-56 max-w-72")}>{reasonOf(a)}</td>
                     {/* Cột xử lý ghim bên phải để luôn thấy trạng thái trên màn hình hẹp. */}
-                    <td className={cn(tdClass, "sticky right-0 bg-card shadow-[-8px_0_8px_-8px_rgb(45_55_72/0.15)] group-hover:bg-surface-low [tr+tr>&]:border-t [tr+tr>&]:border-line")}>
+                    <td className={cn(tdClass, "sticky right-0 bg-card shadow-[-8px_0_8px_-8px_rgb(45_55_72/0.15)] group-hover:bg-[color-mix(in_srgb,var(--primary)_5.5%,var(--card))] [tr+tr>&]:border-t [tr+tr>&]:border-line")}>
                       <HandlingChip a={a} />
                     </td>
                   </tr>

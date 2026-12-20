@@ -34,9 +34,9 @@ export function UrgentSosBanner() {
     <div
       role="alert"
       aria-live="assertive"
-      className="pointer-events-none fixed inset-x-4 bottom-4 z-40 print:hidden md:left-auto md:right-6 md:max-w-xl"
+      className="sticky top-16 z-20 border-b border-sos/40 bg-sos px-4 py-2.5 text-white shadow-md print:hidden md:px-8"
     >
-      <div className="ui-floating-banner pointer-events-auto flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sos/40 bg-sos px-4 py-3 text-white shadow-float">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/20">
             <Siren aria-hidden className="size-4 animate-pulse" />

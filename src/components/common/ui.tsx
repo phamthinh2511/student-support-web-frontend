@@ -102,7 +102,7 @@ export const buttonClass = {
   primary:
     "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-card transition-[transform,background-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:bg-primary-hover hover:shadow-raised enabled:active:scale-[0.98] disabled:cursor-progress disabled:opacity-70",
   secondary:
-    "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-card px-4 text-sm font-semibold whitespace-nowrap text-foreground transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:border-outline-variant hover:bg-surface-low enabled:active:scale-[0.98] disabled:opacity-60",
+    "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-secondary/35 bg-card px-4 text-sm font-semibold whitespace-nowrap text-secondary-ink transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:border-secondary/60 hover:bg-secondary-soft/70 enabled:active:scale-[0.98] disabled:opacity-60",
   quiet:
     "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-card px-4 text-sm font-medium whitespace-nowrap text-foreground transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:border-outline-variant hover:bg-surface-low enabled:active:scale-[0.98] disabled:opacity-60",
   danger:

@@ -84,8 +84,8 @@
   --outline-variant: #c2dad1;
   --primary-hover: #004d4c;
   --primary-soft: #d9f0e8;
-  --secondary-soft: #d9f0e8;
-  --secondary-ink: #004d4c;
+  --secondary-soft: #e0f2fe;
+  --secondary-ink: #0c4a6e;
   --sos: #b51822;
   --sos-soft: #fee2e2;
   --sos-ink: #930013;
@@ -98,7 +98,7 @@
   --popover-foreground: var(--ink);
   --primary: #006766;
   --primary-foreground: #ffffff;
-  --secondary: #4e635d;
+  --secondary: #0e7490;
   --secondary-foreground: #ffffff;
   --muted: var(--surface-low);
   --muted-foreground: #4a5568;

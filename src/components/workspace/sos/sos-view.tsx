@@ -60,6 +60,14 @@ export function SosView() {
         actions={<p className="text-xs text-muted-foreground italic">Thông báo đã gửi thành công không đồng nghĩa đã có người tiếp nhận.</p>}
       />
 
+      {ready && myActiveItems.length >= 2 && (
+        <div className="mb-4">
+          <Notice tone="info">
+            Bạn đang phụ trách {myActiveItems.length} sự kiện SOS cùng lúc — cân nhắc bàn giao ca nếu vượt tải.
+          </Notice>
+        </div>
+      )}
+
       <Tabs.Root
         value={tab}
         onValueChange={(next) => {
@@ -109,14 +117,6 @@ export function SosView() {
           )}
         </div>
       </div>
-
-      {ready && myActiveItems.length >= 2 && (
-        <div className="mt-5">
-          <Notice tone="info">
-            Bạn đang phụ trách {myActiveItems.length} sự kiện SOS cùng lúc — cân nhắc bàn giao ca nếu vượt tải.
-          </Notice>
-        </div>
-      )}
     </>
   )
 }
