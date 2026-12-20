@@ -20,7 +20,7 @@ export function UrgentSosBanner() {
           item &&
           item.source === "STUDENT_SOS" &&
           item.assignedTo === null &&
-          (item.status === "PENDING" || item.status === "OVERDUE"),
+          (item.status === "PENDING" || item.status === "OVERDUE" || item.status === "NEED_RECONTACT"),
       )
       .sort((a, b) => parseApiTime(a.createdAt) - parseApiTime(b.createdAt))
   }, [byId, ids])

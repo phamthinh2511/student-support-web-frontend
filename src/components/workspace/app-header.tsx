@@ -51,7 +51,7 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-card/90 backdrop-blur-md print:hidden">
       <div className="flex h-16 items-center justify-between gap-4 px-4 md:px-6">
-        <div className="flex min-w-0 items-center gap-6">
+        <div className="flex min-w-0 items-center gap-4 xl:gap-5">
           <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-md">
             <span className="grid size-10 place-items-center rounded-full bg-primary-soft text-primary">
               <HeartHandshake aria-hidden className="size-5" />
@@ -75,20 +75,20 @@ export function AppHeader() {
               autoComplete="off"
               spellCheck={false}
               placeholder="Mã sự kiện, MSSV, họ tên…"
-              className="h-10 w-80 rounded-md border border-transparent bg-surface-low pr-3 pl-10 text-sm transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-outline focus:border-primary focus:bg-card focus:shadow-[0_0_0_3px_rgb(0_103_102/0.2)] focus:outline-none"
+              className="h-10 w-60 rounded-md border border-transparent bg-surface-low pr-3 pl-10 text-sm transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-outline focus:border-primary focus:bg-card focus:shadow-[0_0_0_3px_rgb(0_103_102/0.2)] focus:outline-none 2xl:w-80"
             />
           </form>
         </div>
 
-        <div className="flex items-center gap-2 md:gap-3">
+        <div className="flex shrink-0 items-center gap-2 md:gap-2.5">
           {shift && (
             <p
               className={cn(
-                "hidden items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-medium md:flex",
+                "hidden shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-medium whitespace-nowrap md:flex",
                 onDuty ? "bg-primary-soft text-accent-foreground" : "bg-surface-low text-muted-foreground",
               )}
             >
-              <CalendarClock aria-hidden className="size-4" />
+              <CalendarClock aria-hidden className="size-4 shrink-0" />
               {SHIFT_LABEL[shift.myRole]}
               {shift.shift && (
                 <span className="tabular-nums opacity-80">
@@ -98,7 +98,7 @@ export function AppHeader() {
             </p>
           )}
           {shift?.shift && (
-            <p className="hidden text-[13px] text-muted-foreground xl:block">
+            <p className="hidden shrink-0 text-[13px] whitespace-nowrap text-muted-foreground xl:block">
               {shift.myRole === "PRIMARY" ? "Dự phòng" : "Trực chính"}:{" "}
               <span
                 className="inline-block max-w-40 truncate align-bottom font-semibold text-foreground"
@@ -111,28 +111,28 @@ export function AppHeader() {
           )}
 
           {USE_BACKEND && (
-            <div className="hidden items-center gap-1.5 sm:flex">
+            <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
               <button
                 type="button"
                 onClick={() => (soundEnabled ? disableSound() : void enableSound())}
                 aria-pressed={soundEnabled}
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+                  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-colors",
                   soundEnabled
                     ? "border-primary/30 bg-primary-soft text-accent-foreground"
                     : "border-line bg-surface-low text-muted-foreground hover:text-foreground",
                 )}
               >
-                {soundEnabled ? <Volume2 aria-hidden className="size-3.5" /> : <VolumeX aria-hidden className="size-3.5" />}
+                {soundEnabled ? <Volume2 aria-hidden className="size-3.5 shrink-0" /> : <VolumeX aria-hidden className="size-3.5 shrink-0" />}
                 {soundEnabled ? "Đã bật âm thanh SOS" : "Bật âm thanh cảnh báo"}
               </button>
               {notifPerm === "default" && (
                 <button
                   type="button"
                   onClick={() => void requestNotif()}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface-low px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface-low px-3 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  <BellRing aria-hidden className="size-3.5" />
+                  <BellRing aria-hidden className="size-3.5 shrink-0" />
                   Bật thông báo trình duyệt
                 </button>
               )}
@@ -142,7 +142,7 @@ export function AppHeader() {
           <Link
             href={USE_BACKEND ? "/tickets" : "/#notifications"}
             aria-label={unread > 0 ? `Thông báo, ${unread} chưa đọc` : "Thông báo"}
-            className="relative grid size-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-surface-low hover:text-foreground"
+            className="relative grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-surface-low hover:text-foreground"
           >
             <Bell aria-hidden className="size-5" />
             {unread > 0 && (
@@ -159,7 +159,7 @@ export function AppHeader() {
             <Link
               href="/account"
               aria-label={`Tài khoản của tôi: ${user.displayName}`}
-              className="flex items-center gap-2.5 rounded-md border-l border-line pl-3 transition-colors hover:text-primary"
+              className="flex shrink-0 items-center gap-2.5 rounded-md border-l border-line pl-3 transition-colors hover:text-primary"
             >
               <UserAvatar src={user.avatarUrl} name={user.displayName} size="md" />
               <div className="hidden xl:block">
