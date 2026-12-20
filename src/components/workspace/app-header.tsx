@@ -50,7 +50,7 @@ export function AppHeader() {
   const requestNotif = useSosAlertPrefs((s) => s.requestNotificationPermission)
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-card/82 backdrop-blur-md print:hidden">
+    <header className="sticky top-0 z-30 border-b border-white/30 bg-card/90 shadow-sm backdrop-blur-xl print:hidden">
       <div className="flex h-16 items-center justify-between gap-4 px-4 md:px-6">
         <div className="flex min-w-0 items-center gap-4 xl:gap-5">
           <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-md">

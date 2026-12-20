@@ -57,7 +57,10 @@ export function SessionView() {
 
   return (
     <>
-      <Link href="/appointments" className="mb-2 inline-flex min-h-9 items-center gap-1 rounded-md text-[13px] font-medium text-primary hover:underline">
+      <Link
+        href="/appointments"
+        className="mb-2 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 bg-[#041d22]/55 px-3.5 text-[13px] font-medium text-teal-100 backdrop-blur-md transition-colors hover:bg-[#041d22]/75 hover:text-white"
+      >
         <ArrowLeft aria-hidden className="size-4" />
         Lịch hẹn
       </Link>

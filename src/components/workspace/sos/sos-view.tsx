@@ -57,7 +57,11 @@ export function SosView() {
     <>
       <PageHeader
         title="Tiếp nhận SOS"
-        actions={<p className="text-xs text-muted-foreground italic">Thông báo đã gửi thành công không đồng nghĩa đã có người tiếp nhận.</p>}
+        actions={
+          <p className="rounded-full border border-white/15 bg-[#041d22]/55 px-3 py-1 text-xs text-teal-100/90 italic backdrop-blur-md">
+            Thông báo đã gửi thành công không đồng nghĩa đã có người tiếp nhận.
+          </p>
+        }
       />
 
       {ready && myActiveItems.length >= 2 && (
@@ -78,7 +82,7 @@ export function SosView() {
       >
         <Tabs.List
           aria-label="Lọc sự kiện"
-          className="relative isolate flex gap-1 overflow-x-auto overscroll-x-contain rounded-lg bg-surface-low p-1"
+          className="relative isolate flex gap-1 overflow-x-auto overscroll-x-contain rounded-lg border border-white/35 bg-surface-low/92 p-1 shadow-card backdrop-blur-md"
         >
           <Tabs.Indicator
             renderBeforeHydration

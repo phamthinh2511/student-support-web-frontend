@@ -82,7 +82,7 @@ export function ProfilesView() {
                   "rounded-full px-4 py-1.5 text-xs font-medium transition-colors",
                   active
                     ? "bg-primary text-primary-foreground shadow-xs"
-                    : "bg-surface-low text-muted-foreground hover:bg-surface-high hover:text-foreground"
+                    : "border border-white/30 bg-surface-low/92 text-muted-foreground backdrop-blur-sm hover:bg-surface-high hover:text-foreground"
                 )}
               >
                 {t.label}

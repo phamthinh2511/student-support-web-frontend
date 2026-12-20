@@ -3,7 +3,6 @@
 import { Suspense } from "react"
 import { usePathname } from "next/navigation"
 import { useStarryBgEnabled } from "@/lib/starry-bg-prefs"
-import { cn } from "@/lib/utils"
 
 type TwinkleStar = {
   left: string
@@ -78,17 +77,8 @@ function StarryCanvas({ isAuth, motionEnabled }: { isAuth: boolean; motionEnable
         style={{ backgroundImage: 'url("/images/starry-mint-bg.webp")' }}
       />
 
-      {/* Lớp 2: Lớp phủ chuyển sắc (Style A2: Login đậm sắc nét, Workspace dịu sương Mint dễ đọc chữ) */}
-      <div
-        className={cn(
-          "absolute inset-0 transition-opacity duration-300",
-          isAuth
-            ? "bg-linear-to-b from-[#03161b]/28 via-[#042327]/12 to-[#031a1f]/45"
-            : motionEnabled
-              ? "bg-linear-to-br from-[#e7faf3]/74 via-[#f0fcf8]/78 to-[#d3f2e8]/72"
-              : "bg-linear-to-br from-[#eafaf4]/86 via-[#f0fcf8]/88 to-[#dcf4ec]/84",
-        )}
-      />
+      {/* Lớp 2: Vignette xanh đêm nhẹ để giữ nguyên bầu trời sao sắc nét như màn hình Login trên mọi trang */}
+      <div className="absolute inset-0 bg-linear-to-b from-[#03161b]/26 via-[#042327]/12 to-[#031a1f]/42" />
 
       {/* Lớp 3: Các ngôi sao nhấp nháy nhẹ */}
       {motionEnabled && (
@@ -96,12 +86,7 @@ function StarryCanvas({ isAuth, motionEnabled }: { isAuth: boolean; motionEnable
           {TWINKLE_STARS.map((star, idx) => (
             <span
               key={idx}
-              className={cn(
-                "starry-twinkle-dot absolute rounded-full",
-                isAuth
-                  ? "bg-white shadow-[0_0_8px_rgb(153_246_228/0.9)]"
-                  : "bg-primary/65 shadow-[0_0_7px_rgb(20_184_166/0.65)]",
-              )}
+              className="starry-twinkle-dot absolute rounded-full bg-white shadow-[0_0_8px_rgb(153_246_228/0.9)]"
               style={
                 {
                   left: star.left,
@@ -117,16 +102,13 @@ function StarryCanvas({ isAuth, motionEnabled }: { isAuth: boolean; motionEnable
         </div>
       )}
 
-      {/* Lớp 4: Sao băng rơi chéo (đặt trên lớp sương Mint nhưng vẫn ở z-0 nên không cản click) */}
+      {/* Lớp 4: Sao băng rơi chéo (đặt trên nền ảnh nhưng vẫn ở z-0 nên không cản click) */}
       {motionEnabled && (
         <div className="absolute inset-0">
           {SHOOTING_STARS.map((meteor, idx) => (
             <span
               key={idx}
-              className={cn(
-                "starry-shooting-star",
-                isAuth ? "starry-shooting-star-dark" : "starry-shooting-star-light",
-              )}
+              className="starry-shooting-star starry-shooting-star-dark"
               style={
                 {
                   left: meteor.left,

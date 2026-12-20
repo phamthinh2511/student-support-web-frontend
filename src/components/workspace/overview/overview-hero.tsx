@@ -27,7 +27,7 @@ export function OverviewHero() {
   return (
     <section
       aria-labelledby="overview-title"
-      className="ui-glass-surface relative flex flex-col justify-between gap-5 overflow-hidden rounded-2xl border border-line/80 bg-linear-to-br from-surface-low/82 via-surface-container/78 to-surface-high/78 p-6 backdrop-blur-md md:flex-row md:items-center md:p-8"
+      className="ui-glass-surface relative flex flex-col justify-between gap-5 overflow-hidden rounded-2xl border border-white/45 bg-linear-to-br from-surface-low/94 via-surface-container/92 to-surface-high/90 p-6 shadow-[0_16px_40px_rgb(2_20_24/0.3)] backdrop-blur-md md:flex-row md:items-center md:p-8"
     >
       <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 size-64 rounded-full bg-primary/5 blur-3xl" />
       <div className="relative min-w-0">

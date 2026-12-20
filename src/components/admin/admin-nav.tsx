@@ -24,7 +24,7 @@ const NAV: { href: string; label: string; icon: LucideIcon }[] = [
 export function AdminHeader() {
   const user = useAuthStore(selectUser)
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-card/82 backdrop-blur-md print:hidden">
+    <header className="sticky top-0 z-30 border-b border-white/30 bg-card/90 shadow-sm backdrop-blur-xl print:hidden">
       <div className="flex h-16 items-center justify-between gap-4 px-4 md:px-6">
         <Link href="/admin/accounts" className="flex min-w-0 items-center gap-2.5 rounded-md">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
@@ -60,7 +60,7 @@ export function AdminHeader() {
 
 export function AdminSidebar() {
   return (
-    <aside className="ui-glass-sidebar flex border-b border-line bg-surface-low/75 backdrop-blur-md print:hidden md:sticky md:top-16 md:h-[calc(100svh-4rem)] md:w-60 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-b-0">
+    <aside className="ui-glass-sidebar flex border-b border-white/25 bg-surface-low/88 backdrop-blur-xl print:hidden md:sticky md:top-16 md:h-[calc(100svh-4rem)] md:w-60 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-b-0">
       <nav aria-label="Điều hướng quản trị" className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain p-2 md:flex-none md:overflow-visible md:p-4">
         {/* usePathname chỉ có lúc chạy: prerender dùng danh sách chưa đánh dấu mục hiện tại. */}
         <Suspense fallback={<NavList pathname={null} />}>
