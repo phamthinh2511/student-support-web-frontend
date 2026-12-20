@@ -31,7 +31,7 @@ export function Card({
   return (
     <section
       aria-labelledby={title ? id : undefined}
-      className={cn("ui-surface-hover min-w-0 rounded-xl border border-line bg-card p-5 shadow-card", className)}
+      className={cn("ui-surface-hover ui-glass-surface min-w-0 rounded-xl border border-line bg-card/90 p-5 shadow-card backdrop-blur-sm", className)}
     >
       {title && (
         <h2 id={id} className="mb-4 text-base leading-6 font-semibold">

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { Bell, BellRing, CalendarClock, HeartHandshake, Search, Volume2, VolumeX } from "lucide-react"
 import { parseApiDate, VN_TIME_ZONE } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { StarryBgToggle } from "@/components/common/starry-bg-toggle"
 import { UserAvatar } from "@/components/common/user-avatar"
 import { USE_BACKEND } from "@/lib/api/http"
 import { useSosAlertPrefs } from "@/lib/sos-alert-effects"
@@ -49,7 +50,7 @@ export function AppHeader() {
   const requestNotif = useSosAlertPrefs((s) => s.requestNotificationPermission)
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-card/90 backdrop-blur-md print:hidden">
+    <header className="sticky top-0 z-30 border-b border-line bg-card/82 backdrop-blur-md print:hidden">
       <div className="flex h-16 items-center justify-between gap-4 px-4 md:px-6">
         <div className="flex min-w-0 items-center gap-4 xl:gap-5">
           <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-md">
@@ -138,6 +139,8 @@ export function AppHeader() {
               )}
             </div>
           )}
+
+          <StarryBgToggle />
 
           <Link
             href={USE_BACKEND ? "/tickets" : "/#notifications"}
