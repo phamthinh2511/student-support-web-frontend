@@ -5,8 +5,10 @@ import { LoginForm } from "@/components/auth/login-form"
 
 export const metadata: Metadata = { title: "Đăng nhập" }
 
-const ILLUSTRATION =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuC8cpLP0_-0yHmy8OwHDS0gmX13xz25kYC-J02sZQiIqjKypgRZ55wh5Q7snNqDQVjv9ZeK84RVtzaetdpB5JCa_amBCZfbbjapCRnOvFtZYQY9vFkR_o9zmytmFlQWczntorCv2J9KAHCF6JM9wg6j1fpmaizyxIo0vSuDJhLdGiCvj81h2ZI7VH5o58eqGH29gzwSCfmsVFZQJOZssHCO6BoaVvhxfcEIR_K1qQ6PbuFKlwQtYL1oxQ"
+// Ảnh động "Gỡ rối" (nguồn và cách dựng lại: login-animation/). Poster = khung đầu, nên lúc video bắt đầu không bị nhảy hình.
+const LOOP = "/login/login-loop.mp4"
+const POSTER = "/login/poster.jpg"
+const ILLUSTRATION_ALT = "Minh họa chuyên viên trò chuyện với sinh viên; nỗi rối của sinh viên được gỡ dần thành một bông hoa"
 
 const PROMISES = [
   { icon: Siren, label: "Tiếp nhận SOS trong 3 phút", tone: "text-sos" },
@@ -19,7 +21,7 @@ export default function LoginPage() {
     <main className="flex min-h-dvh w-full flex-col bg-background lg:flex-row">
       {/* Cột trái: thông điệp và minh họa, chỉ mang tính giới thiệu. */}
       <section
-        aria-labelledby="intro-title"
+        aria-label="Đồng hành cùng sức khỏe tinh thần sinh viên"
         className="relative flex w-full flex-col justify-between gap-8 overflow-hidden bg-linear-to-br from-surface-low via-surface-container to-surface-high p-8 lg:w-1/2 lg:p-14"
       >
         <div aria-hidden className="pointer-events-none absolute -top-24 -left-24 size-96 rounded-full bg-primary/5 blur-3xl" />
@@ -38,28 +40,30 @@ export default function LoginPage() {
         </div>
 
         <div className="relative my-auto hidden flex-col items-center gap-8 py-4 lg:flex">
-          <figure className="relative w-full max-w-lg overflow-hidden rounded-2xl bg-card p-2 shadow-float">
+          <figure className="relative w-full max-w-2xl overflow-hidden rounded-2xl bg-card p-2 shadow-float">
+            <video
+              src={LOOP}
+              poster={POSTER}
+              autoPlay
+              muted
+              loop
+              playsInline
+              aria-label={ILLUSTRATION_ALT}
+              className="aspect-4/3 w-full rounded-xl object-cover motion-reduce:hidden"
+            />
+            {/* Người dùng chọn giảm chuyển động: chỉ hiện ảnh tĩnh. */}
             <Image
-              src={ILLUSTRATION}
-              alt="Minh họa sinh viên đọc sách dưới bóng cây"
+              src={POSTER}
+              alt={ILLUSTRATION_ALT}
               width={1024}
               height={768}
-              priority
-              sizes="(min-width: 1024px) 32rem, 100vw"
-              className="aspect-4/3 w-full rounded-xl object-cover"
+              sizes="(min-width: 1024px) 42rem, 100vw"
+              className="hidden aspect-4/3 w-full rounded-xl object-cover motion-reduce:block"
             />
             <figcaption className="absolute bottom-5 left-5 rounded-full bg-card/90 px-3.5 py-1.5 text-xs leading-4 font-medium tracking-[0.02em] shadow-card backdrop-blur-md">
               Không gian an toàn, lắng nghe không phán xét
             </figcaption>
           </figure>
-          <div className="max-w-lg space-y-3">
-            <h2 id="intro-title" className="text-[32px] leading-10 font-semibold tracking-[-0.01em]">
-              Đồng hành cùng sức khỏe tinh thần sinh viên
-            </h2>
-            <p className="text-base leading-[26px] text-pretty text-muted-foreground">
-              Tiếp nhận yêu cầu hỗ trợ, điều phối SOS khẩn cấp và theo dõi lịch hẹn tham vấn trên cùng một nơi.
-            </p>
-          </div>
         </div>
 
         <ul className="relative hidden flex-wrap gap-3 lg:flex">
