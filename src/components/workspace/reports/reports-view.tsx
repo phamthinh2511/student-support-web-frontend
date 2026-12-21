@@ -423,7 +423,7 @@ export function ReportsView({
         {report.data && !report.isError && (
           <section
             aria-label="Thông tin báo cáo"
-            className="report-print-header rounded-xl border border-white/40 bg-surface-low/94 px-4 py-3 text-xs shadow-card backdrop-blur-md print:border-line print:bg-surface-low print:shadow-none"
+            className="report-print-header rounded-xl border border-line bg-surface-low px-4 py-3 text-xs shadow-card print:shadow-none"
           >
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
               <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -470,10 +470,10 @@ export function ReportsView({
           )}
         </div>
 
-        <footer className="flex flex-wrap gap-x-8 gap-y-2 rounded-xl border border-white/15 bg-[#041d22]/55 px-4 py-3 text-xs text-teal-100/85 backdrop-blur-md print:border-0 print:bg-transparent print:px-0 print:text-muted-foreground">
+        <footer className="flex flex-wrap gap-x-8 gap-y-2 border-t border-line pt-3 text-xs text-muted-foreground print:border-0 print:px-0">
           <span>
             {REPORT_TYPE_LABEL[query.reportType]} · Kỳ dữ liệu:{" "}
-            <span className="font-semibold text-white tabular-nums print:text-foreground">{periodLabel}</span>
+            <span className="font-semibold text-foreground tabular-nums">{periodLabel}</span>
           </span>
           {query.reportType === "SUPPORT_DEMAND" ? (
             <span>Nhóm dưới {threshold} sinh viên duy nhất được gộp lên mức tổng hợp rộng hơn (FR-52)</span>

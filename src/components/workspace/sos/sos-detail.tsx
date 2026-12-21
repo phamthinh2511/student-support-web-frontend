@@ -136,7 +136,7 @@ export function SosDetail({ id }: { id: ID }) {
   const error = ack.error
 
   return (
-    <section aria-labelledby="sos-detail-title" className="ui-glass-surface space-y-4 rounded-2xl border border-white/40 bg-card/94 p-5 shadow-[0_12px_32px_rgb(2_20_24/0.28)] backdrop-blur-md">
+    <section aria-labelledby="sos-detail-title" className="space-y-4 rounded-2xl border border-line bg-card p-5 shadow-card">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">

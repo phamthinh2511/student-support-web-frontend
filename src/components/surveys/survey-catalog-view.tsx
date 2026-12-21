@@ -279,7 +279,7 @@ export function SurveyCatalogView({
             <ResultCount
               count={filtered.length}
               noun="bộ khảo sát"
-              className="inline-block w-fit rounded-full border border-white/15 bg-[#041d22]/55 px-3 py-1 text-xs font-medium text-teal-100/90 backdrop-blur-md print:border-0 print:bg-transparent print:p-0 print:text-muted-foreground"
+              className="text-xs font-medium text-muted-foreground"
             />
           </section>
 

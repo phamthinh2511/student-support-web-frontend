@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 export function PageHeader({ title, actions }: { title: string; actions?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-white drop-shadow-[0_2px_10px_rgb(0_0_0/0.45)] print:text-ink print:drop-shadow-none">{title}</h1>
+      <h1 className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] text-ink">{title}</h1>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )
@@ -31,7 +31,7 @@ export function Card({
   return (
     <section
       aria-labelledby={title ? id : undefined}
-      className={cn("ui-surface-hover ui-glass-surface min-w-0 rounded-xl border border-white/40 bg-card/94 p-5 shadow-[0_12px_32px_rgb(2_20_24/0.28)] backdrop-blur-md print:border-line print:bg-card print:shadow-none", className)}
+      className={cn("ui-surface-hover min-w-0 rounded-xl border border-line bg-card p-5 shadow-card print:shadow-none", className)}
     >
       {title && (
         <h2 id={id} className="mb-4 text-base leading-6 font-semibold">

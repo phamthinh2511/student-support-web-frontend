@@ -10,7 +10,7 @@ const WAITING = "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
 const ACTIVE = "bg-primary-soft text-accent-foreground"
 const FOLLOW_UP = "bg-secondary-soft text-secondary-ink"
 const ALERT = "bg-sos-soft text-sos-ink"
-const DONE = "bg-surface-container text-muted-foreground"
+const DONE = "bg-slate-100 text-slate-600 ring-1 ring-slate-200/80"
 
 const REQUEST_TONE: Record<RequestStatus, string> = {
   PENDING: WAITING,
@@ -65,6 +65,6 @@ export function SectionLabel({ children, className }: { children: React.ReactNod
 /** Ô chọn trong danh sách bên trái (master-detail). */
 export const listCardClass = (selected: boolean) =>
   cn(
-    "ui-glass-surface block w-full rounded-xl border bg-card/94 p-4 text-left shadow-[0_8px_24px_rgb(2_20_24/0.22)] backdrop-blur-md transition-[transform,border-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:shadow-raised active:scale-[0.99] motion-reduce:active:scale-100",
-    selected ? "border-primary ring-1 ring-primary ring-inset" : "border-white/40 hover:border-teal-200",
+    "block w-full rounded-xl border bg-card p-4 text-left shadow-card transition-[transform,border-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:shadow-raised active:scale-[0.99] motion-reduce:active:scale-100",
+    selected ? "border-primary ring-1 ring-primary ring-inset" : "border-line hover:border-outline-variant",
   )

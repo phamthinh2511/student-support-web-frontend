@@ -29,7 +29,7 @@ export function Panel({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={cn("ui-surface-hover ui-glass-surface flex min-w-0 scroll-mt-24 flex-col rounded-xl border border-white/40 bg-card/94 p-5 shadow-[0_12px_32px_rgb(2_20_24/0.28)] backdrop-blur-md print:border-line print:bg-card print:shadow-none", className)}
+      className={cn("ui-surface-hover flex min-w-0 scroll-mt-24 flex-col rounded-xl border border-line bg-card p-5 shadow-card print:shadow-none", className)}
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-3">
@@ -80,7 +80,7 @@ export function SkeletonRows({ rows = 3, label = "Đang tải…", className }: 
   return (
     <div role="status" aria-label={label} className="flex flex-col gap-3">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className={cn("h-16 rounded-lg bg-surface-low/85 backdrop-blur-sm", className)} />
+        <div key={i} className={cn("h-16 rounded-lg bg-surface-low", className)} />
       ))}
     </div>
   )
@@ -88,7 +88,7 @@ export function SkeletonRows({ rows = 3, label = "Đang tải…", className }: 
 
 export function EmptyState({ title, href, linkLabel }: { title: string; href?: string; linkLabel?: string }) {
   return (
-    <div className="flex flex-1 flex-col items-start justify-center gap-2 rounded-lg border border-white/35 bg-surface-low/94 p-4 shadow-card backdrop-blur-sm">
+    <div className="flex flex-1 flex-col items-start justify-center gap-2 rounded-lg bg-surface-low p-4">
       <p className="text-sm font-medium">{title}</p>
       {href && linkLabel && (
         <Link href={href} className="rounded-sm text-[13px] font-medium text-primary hover:underline">

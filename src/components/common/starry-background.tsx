@@ -131,13 +131,14 @@ function StarryBackgroundInner() {
   const isAuth = pathname === "/login" || (pathname?.startsWith("/login/") ?? false)
   const motionEnabled = useStarryBgEnabled()
 
-  return <StarryCanvas isAuth={isAuth} motionEnabled={motionEnabled} />
+  if (!isAuth) return null
+  return <StarryCanvas isAuth motionEnabled={motionEnabled} />
 }
 
 export function StarryBackground() {
   // Next.js 16 cacheComponents: bọc usePathname() trong Suspense để prerender an toàn.
   return (
-    <Suspense fallback={<StarryCanvas isAuth={false} motionEnabled={true} />}>
+    <Suspense fallback={null}>
       <StarryBackgroundInner />
     </Suspense>
   )
