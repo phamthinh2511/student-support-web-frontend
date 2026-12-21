@@ -306,7 +306,7 @@ export function AccountsView() {
           )}
         </Card>
 
-        <aside aria-label="Lưu ý phân quyền" className="flex items-start gap-2.5 rounded-lg bg-secondary-soft/50 p-3.5 text-[13px] leading-5 text-secondary-ink">
+        <aside aria-label="Lưu ý phân quyền" className="flex items-start gap-2.5 rounded-lg border border-white/35 bg-secondary-soft/94 p-3.5 text-[13px] leading-5 text-secondary-ink shadow-card backdrop-blur-md">
           <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
           <p>
             Chỉ cấp vai trò Chuyên viên theo phân công đã được đơn vị phê duyệt. Quản trị viên không truy cập nội dung tham vấn, không sửa đánh giá và

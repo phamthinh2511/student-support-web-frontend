@@ -28,7 +28,7 @@ export function WorkspaceSurveysView() {
           >
             <Tabs.List
               aria-label="Chế độ xem khảo sát"
-              className="relative isolate inline-flex rounded-lg border border-line bg-surface-low p-1"
+              className="relative isolate inline-flex rounded-lg border border-white/35 bg-surface-low/92 p-1 shadow-card backdrop-blur-md"
             >
               <Tabs.Indicator
                 renderBeforeHydration

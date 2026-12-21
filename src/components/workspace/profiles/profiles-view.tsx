@@ -82,7 +82,7 @@ export function ProfilesView() {
                   "rounded-full px-4 py-1.5 text-xs font-medium transition-colors",
                   active
                     ? "bg-primary text-primary-foreground shadow-xs"
-                    : "bg-surface-low text-muted-foreground hover:bg-surface-high hover:text-foreground"
+                    : "border border-white/30 bg-surface-low/92 text-muted-foreground backdrop-blur-sm hover:bg-surface-high hover:text-foreground"
                 )}
               >
                 {t.label}
@@ -287,9 +287,9 @@ function ProfileDetailCard({ id }: { id: ID }) {
   }
 
   return (
-    <section aria-labelledby="profile-title" className="rounded-xl border border-line bg-card p-6 shadow-card">
-      <div className="mb-1.5 flex items-start justify-between gap-2">
-        <div>
+    <section aria-labelledby="profile-title" className="ui-glass-surface rounded-xl border border-white/40 bg-card/94 p-6 shadow-[0_12px_32px_rgb(2_20_24/0.28)] backdrop-blur-md">
+      <div className="mb-1.5 flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h2 id="profile-title" className="text-lg font-semibold" translate="no">
             {p.student.fullName}
           </h2>
@@ -297,7 +297,7 @@ function ProfileDetailCard({ id }: { id: ID }) {
             MSSV: <span className="font-semibold text-foreground" translate="no">{p.student.studentCode}</span> · Khoa: {p.student.faculty ?? "Chưa rõ"} · Tiếp nhận {fmtDate(p.receivedDate)}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <ProfileStatusChip status={p.status} />
           {p.status === "IN_PROGRESS" ? (
             <button
@@ -306,7 +306,7 @@ function ProfileDetailCard({ id }: { id: ID }) {
                 setStatusNote(p.summary ?? "")
                 setStatusModalOpen(true)
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-low px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-high"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-surface-low px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-high"
             >
               <UserCheck aria-hidden className="size-3.5 text-secondary" />
               Đóng hồ sơ
@@ -316,7 +316,7 @@ function ProfileDetailCard({ id }: { id: ID }) {
               type="button"
               onClick={() => updateStatusMutation.mutate({ nextStatus: "IN_PROGRESS" })}
               disabled={updateStatusMutation.isPending}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-low px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-high"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-surface-low px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-high"
             >
               <RotateCcw aria-hidden className="size-3.5 text-primary" />
               {updateStatusMutation.isPending ? "Đang mở lại..." : "Mở lại hồ sơ"}

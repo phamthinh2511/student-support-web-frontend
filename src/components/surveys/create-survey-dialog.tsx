@@ -513,7 +513,8 @@ export function CreateSurveyDialog({
           </div>
 
           <Collapsible.Panel className="ui-collapsible-panel">
-            <div className="space-y-3 rounded-xl border border-primary/30 bg-surface-low/60 p-4">
+            <div className="p-1">
+              <div className="space-y-3 rounded-xl border border-primary/30 bg-surface-low/60 p-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                 <Field id="bulk-questions" label="Câu hỏi (mỗi dòng một câu)" className="sm:col-span-8">
                   <textarea
@@ -542,6 +543,7 @@ export function CreateSurveyDialog({
                 <button type="button" onClick={applyBulk} className={buttonClass.primary}>
                   Thêm {parseBulkQuestions(bulkQuestions).length} câu hỏi
                 </button>
+              </div>
               </div>
             </div>
           </Collapsible.Panel>

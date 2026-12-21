@@ -153,7 +153,7 @@ export function SurveyCatalogView({
 
       {/* Banner bộ khảo sát đang phát hành duy nhất toàn hệ thống */}
       {currentActiveSurvey ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary-soft/60 px-4 py-3 text-sm text-accent-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary-soft/94 px-4 py-3 text-sm text-accent-foreground shadow-card backdrop-blur-md">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 aria-hidden className="size-4 shrink-0 text-primary" />
             <span>
@@ -276,7 +276,11 @@ export function SurveyCatalogView({
                 </p>
               </button>
             ))}
-            <ResultCount count={filtered.length} noun="bộ khảo sát" />
+            <ResultCount
+              count={filtered.length}
+              noun="bộ khảo sát"
+              className="inline-block w-fit rounded-full border border-white/15 bg-[#041d22]/55 px-3 py-1 text-xs font-medium text-teal-100/90 backdrop-blur-md print:border-0 print:bg-transparent print:p-0 print:text-muted-foreground"
+            />
           </section>
 
           {/* Chi tiết bên phải */}

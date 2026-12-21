@@ -46,7 +46,7 @@ const MAIN_NAV: NavItem[] = [
 
 export function Sidebar() {
   return (
-    <aside className="flex border-b border-line bg-surface-low print:hidden md:sticky md:top-16 md:h-[calc(100svh-4rem)] md:w-64 md:shrink-0 md:flex-col md:justify-between md:overflow-hidden md:border-r md:border-b-0">
+    <aside className="ui-glass-sidebar flex border-b border-white/25 bg-surface-low/88 backdrop-blur-xl print:hidden md:sticky md:top-16 md:h-[calc(100svh-4rem)] md:w-64 md:shrink-0 md:flex-col md:justify-between md:overflow-hidden md:border-r md:border-b-0">
       <nav aria-label="Điều hướng chính" className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain p-2 md:overflow-x-visible md:overflow-y-auto md:p-4">
         {/* usePathname chỉ có lúc chạy: prerender dùng danh sách chưa đánh dấu mục hiện tại. */}
         <Suspense fallback={<NavList items={MAIN_NAV} pathname={null} />}>
@@ -67,7 +67,7 @@ function ActiveNavList({ items }: { items: NavItem[] }) {
 const itemClass = "relative z-10 flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150 ease-[var(--ease-out)] md:px-4"
 
 function NavList({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
-  const { containerRef, indicatorRef, onPointerOver, onPointerLeave } = useSlidingHover<HTMLUListElement>({
+  const { containerRef, indicatorRef, onPointerOver, onPointerLeave, onPointerCancel } = useSlidingHover<HTMLUListElement>({
     selector: "a",
     mode: "pill",
   })
@@ -90,6 +90,7 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string | nul
       ref={containerRef}
       onPointerOver={onPointerOver}
       onPointerLeave={onPointerLeave}
+      onPointerCancel={onPointerCancel}
       className="relative flex gap-1 md:flex-col"
     >
       <span ref={indicatorRef} aria-hidden className="ui-hover-pill" />

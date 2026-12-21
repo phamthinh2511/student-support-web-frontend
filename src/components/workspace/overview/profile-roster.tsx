@@ -55,16 +55,16 @@ export function ProfileRoster() {
         <>
           <div className="relative overflow-x-auto overscroll-x-contain rounded-lg border border-line">
             <SlidingTableHover>
-            <table className="w-full min-w-[860px] border-collapse text-left text-[13px] leading-[18px]">
+            <table className="w-full min-w-[660px] border-collapse text-left text-[13px] leading-[18px]">
               <thead>
                 <tr className="border-b border-line bg-surface-low text-xs font-semibold text-muted-foreground">
-                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Mã SV</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Họ và tên</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Khoa</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Tóm tắt</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap text-center">Cần liên hệ lại</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Theo dõi tiếp</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold whitespace-nowrap">Trạng thái</th>
+                  <th scope="col" className="px-2.5 py-2.5 font-semibold whitespace-nowrap">Mã SV</th>
+                  <th scope="col" className="px-2.5 py-2.5 font-semibold whitespace-nowrap">Họ và tên</th>
+                  <th scope="col" className="hidden px-2.5 py-2.5 font-semibold whitespace-nowrap 2xl:table-cell">Khoa</th>
+                  <th scope="col" className="px-2.5 py-2.5 font-semibold whitespace-nowrap">Tóm tắt</th>
+                  <th scope="col" className="px-2.5 py-2.5 font-semibold whitespace-nowrap text-center">Cần liên hệ lại</th>
+                  <th scope="col" className="px-2.5 py-2.5 font-semibold whitespace-nowrap">Theo dõi tiếp</th>
+                  <th scope="col" className="px-2.5 py-2.5 font-semibold whitespace-nowrap">Trạng thái</th>
                   <th scope="col" className="px-2 py-2.5 text-center">
                     <span className="sr-only">Thao tác</span>
                   </th>
@@ -94,17 +94,17 @@ function RosterRow({ profile: p }: { profile: CounselorProfileListItemDto }) {
   const followUpLate = p.status !== "CLOSED" && p.nextFollowUpDate !== null && p.nextFollowUpDate < today
 
   return (
-    <tr className="transition-colors hover:bg-surface-low/60">
-      <td className="px-3 py-3 font-medium text-muted-foreground tabular-nums" translate="no">
+    <tr>
+      <td className="px-2.5 py-3 font-medium text-muted-foreground tabular-nums" translate="no">
         {p.studentCode}
       </td>
-      <td className="max-w-40 truncate px-3 py-3 font-semibold">{p.fullName}</td>
-      <td className="max-w-40 truncate px-3 py-3 text-muted-foreground">{p.faculty ?? "Chưa cập nhật"}</td>
-      <td className="min-w-56 max-w-72 px-3 py-3">
+      <td className="max-w-36 truncate px-2.5 py-3 font-semibold">{p.fullName}</td>
+      <td className="hidden max-w-40 truncate px-2.5 py-3 text-muted-foreground 2xl:table-cell">{p.faculty ?? "Chưa cập nhật"}</td>
+      <td className="min-w-36 max-w-56 px-2.5 py-3">
         <span className="line-clamp-2">{p.summary ?? "Chưa có tóm tắt"}</span>
       </td>
-      <td className="px-3 py-3 text-center">{p.needsRecontact ? <Chip className="bg-secondary-soft text-secondary-ink">Cần gọi lại</Chip> : "—"}</td>
-      <td className="px-3 py-3 whitespace-nowrap">
+      <td className="px-2.5 py-3 text-center whitespace-nowrap">{p.needsRecontact ? <Chip className="bg-secondary-soft text-secondary-ink">Cần gọi lại</Chip> : "—"}</td>
+      <td className="px-2.5 py-3 whitespace-nowrap">
         {followUp ? (
           <span className={cn("tabular-nums", followUpLate && "font-semibold text-sos-ink")}>
             {dateFmt.format(followUp)}
@@ -114,7 +114,7 @@ function RosterRow({ profile: p }: { profile: CounselorProfileListItemDto }) {
           <span className="text-muted-foreground">Chưa đặt</span>
         )}
       </td>
-      <td className="px-3 py-3">
+      <td className="px-2.5 py-3 whitespace-nowrap">
         <Chip className={status.tone}>{status.label}</Chip>
       </td>
       <td className="px-2 py-2 text-center">

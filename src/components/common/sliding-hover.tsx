@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useRef } from "react"
+import { useCallback, useEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
 
 /**
@@ -18,6 +18,38 @@ export function useSlidingHover<T extends HTMLElement>({
   const indicatorRef = useRef<HTMLSpanElement | null>(null)
   const activeElRef = useRef<HTMLElement | null>(null)
   const visibleRef = useRef(false)
+
+  const reset = useCallback(() => {
+    const indicator = indicatorRef.current
+    activeElRef.current = null
+    visibleRef.current = false
+    if (indicator) indicator.style.opacity = "0"
+  }, [])
+
+  useEffect(() => {
+    const onResize = () => {
+      const container = containerRef.current
+      const indicator = indicatorRef.current
+      const item = activeElRef.current
+      if (!visibleRef.current || !container || !indicator || !item || !container.contains(item)) {
+        reset()
+        return
+      }
+      const cRect = container.getBoundingClientRect()
+      const iRect = item.getBoundingClientRect()
+      if (mode === "row") {
+        indicator.style.width = `${container.offsetWidth}px`
+        indicator.style.height = `${iRect.height}px`
+        indicator.style.transform = `translate3d(0px, ${iRect.top - cRect.top}px, 0)`
+      } else {
+        indicator.style.width = `${iRect.width}px`
+        indicator.style.height = `${iRect.height}px`
+        indicator.style.transform = `translate3d(${iRect.left - cRect.left}px, ${iRect.top - cRect.top}px, 0)`
+      }
+    }
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+  }, [mode, reset])
 
   const onPointerOver = useCallback(
     (e: React.PointerEvent<T>) => {
@@ -65,15 +97,19 @@ export function useSlidingHover<T extends HTMLElement>({
     [mode, selector],
   )
 
-  const onPointerLeave = useCallback((e: React.PointerEvent<T>) => {
-    if (e.pointerType !== "mouse" && e.pointerType !== "pen") return
-    const indicator = indicatorRef.current
-    activeElRef.current = null
-    visibleRef.current = false
-    if (indicator) indicator.style.opacity = "0"
-  }, [])
+  const onPointerLeave = useCallback(
+    (e: React.PointerEvent<T>) => {
+      if (e.pointerType !== "mouse" && e.pointerType !== "pen") return
+      reset()
+    },
+    [reset],
+  )
 
-  return { containerRef, indicatorRef, onPointerOver, onPointerLeave }
+  const onPointerCancel = useCallback(() => {
+    reset()
+  }, [reset])
+
+  return { containerRef, indicatorRef, onPointerOver, onPointerLeave, onPointerCancel }
 }
 
 /**
@@ -86,7 +122,7 @@ export function SlidingTableHover({
   children: React.ReactNode
   className?: string
 }) {
-  const { containerRef, indicatorRef, onPointerOver, onPointerLeave } = useSlidingHover<HTMLDivElement>({
+  const { containerRef, indicatorRef, onPointerOver, onPointerLeave, onPointerCancel } = useSlidingHover<HTMLDivElement>({
     selector: "tbody > tr",
     mode: "row",
   })
@@ -96,6 +132,7 @@ export function SlidingTableHover({
       ref={containerRef}
       onPointerOver={onPointerOver}
       onPointerLeave={onPointerLeave}
+      onPointerCancel={onPointerCancel}
       className={cn("relative min-w-full w-fit", className)}
     >
       <span ref={indicatorRef} aria-hidden className="ui-table-hover-bar" />
