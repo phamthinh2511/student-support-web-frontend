@@ -138,6 +138,7 @@ function QueueCard({ item }: { item: RequestListItem }) {
   const meta = [
     item.issueGroup && ISSUE_GROUP_LABEL[item.issueGroup],
     item.assignedTo ? `Phụ trách: ${item.assignedTo.fullName}` : "Chưa có người nhận",
+    item.student.phoneNumber && `SĐT: ${item.student.phoneNumber}`,
     item.hasMisclickNote && !item.isFalseSOS && "SV báo bấm nhầm",
     (item.alertSummary.canHelp ?? 0) > 0
       ? "Có người thân hỗ trợ"
@@ -235,6 +236,7 @@ function CardActions({ item }: { item: RequestListItem }) {
             type="button"
             onClick={() => ack.mutate(item.requestId)}
             disabled={inFlight}
+            aria-label={`Tiếp nhận ${item.requestCode} của ${item.student.fullName}`}
             className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-card transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-primary-hover enabled:active:scale-[0.98] motion-reduce:active:scale-100 disabled:cursor-progress disabled:opacity-70"
           >
             <Hand aria-hidden className="size-4" />
@@ -244,6 +246,7 @@ function CardActions({ item }: { item: RequestListItem }) {
         {item.student.phoneNumber && (
           <a
             href={`tel:${item.student.phoneNumber}`}
+            aria-label={`Gọi sinh viên ${item.student.fullName} (${item.student.phoneNumber})`}
             className="inline-flex h-10 items-center gap-1.5 rounded-md border-[1.5px] border-secondary px-3 text-[13px] font-semibold text-secondary transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-secondary-soft active:scale-[0.98] motion-reduce:active:scale-100"
           >
             <Phone aria-hidden className="size-4" />
@@ -251,7 +254,8 @@ function CardActions({ item }: { item: RequestListItem }) {
           </a>
         )}
         <Link
-          href={`/tickets/${item.requestId}`}
+          href={item.source === "NORMAL" ? `/requests?id=${item.requestId}` : `/tickets?id=${item.requestId}`}
+          aria-label={`Xem chi tiết ${item.requestCode} của ${item.student.fullName}`}
           className="inline-flex h-10 items-center rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)] hover:bg-surface-low hover:text-foreground active:scale-[0.98] motion-reduce:active:scale-100"
         >
           Chi tiết

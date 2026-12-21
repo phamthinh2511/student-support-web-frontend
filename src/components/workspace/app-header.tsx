@@ -67,7 +67,7 @@ export function AppHeader() {
             <label htmlFor="quick-search" className="sr-only">
               Tra cứu nhanh
             </label>
-            <Search aria-hidden className="pointer-events-none absolute left-3.5 size-4 text-outline" />
+            <Search aria-hidden className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" />
             <input
               id="quick-search"
               name="q"
@@ -75,7 +75,7 @@ export function AppHeader() {
               autoComplete="off"
               spellCheck={false}
               placeholder="Mã sự kiện, MSSV, họ tên…"
-              className="h-10 w-60 rounded-md border border-transparent bg-surface-low pr-3 pl-10 text-sm transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-outline focus:border-primary focus:bg-card focus:shadow-[0_0_0_3px_rgb(0_103_102/0.2)] focus:outline-none 2xl:w-80"
+              className="h-10 w-52 rounded-md border border-transparent bg-surface-low pr-3 pl-10 text-sm transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-muted-foreground focus:border-primary focus:bg-card focus:shadow-[0_0_0_3px_rgb(0_103_102/0.2)] focus:outline-none 2xl:w-80"
             />
           </form>
         </div>
@@ -111,29 +111,33 @@ export function AppHeader() {
           )}
 
           {USE_BACKEND && (
-            <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+            <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => (soundEnabled ? disableSound() : void enableSound())}
                 aria-pressed={soundEnabled}
+                aria-label={soundEnabled ? "Đã bật âm thanh SOS" : "Bật âm thanh cảnh báo SOS"}
+                title={soundEnabled ? "Đã bật âm thanh SOS" : "Bật âm thanh cảnh báo SOS"}
                 className={cn(
-                  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-colors",
+                  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors xl:px-3",
                   soundEnabled
                     ? "border-primary/30 bg-primary-soft text-accent-foreground"
                     : "border-line bg-surface-low text-muted-foreground hover:text-foreground",
                 )}
               >
-                {soundEnabled ? <Volume2 aria-hidden className="size-3.5 shrink-0" /> : <VolumeX aria-hidden className="size-3.5 shrink-0" />}
-                {soundEnabled ? "Đã bật âm thanh SOS" : "Bật âm thanh cảnh báo"}
+                {soundEnabled ? <Volume2 aria-hidden className="size-4 shrink-0" /> : <VolumeX aria-hidden className="size-4 shrink-0" />}
+                <span className="hidden xl:inline">{soundEnabled ? "Đã bật âm thanh SOS" : "Bật âm thanh"}</span>
               </button>
               {notifPerm === "default" && (
                 <button
                   type="button"
                   onClick={() => void requestNotif()}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface-low px-3 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
+                  aria-label="Bật thông báo trình duyệt"
+                  title="Bật thông báo trình duyệt"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface-low px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground xl:px-3"
                 >
-                  <BellRing aria-hidden className="size-3.5 shrink-0" />
-                  Bật thông báo trình duyệt
+                  <BellRing aria-hidden className="size-4 shrink-0" />
+                  <span className="hidden xl:inline">Bật thông báo</span>
                 </button>
               )}
             </div>

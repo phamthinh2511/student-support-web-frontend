@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { SlidingTableHover } from "@/components/common/sliding-hover"
 import { COUNSELOR_PROFILES_QUERY_KEY, supportProfilesApi, type CounselorProfileListItemDto } from "@/lib/api/support-profiles"
 import type { ProfileStatus } from "@/types"
+import { buttonClass, Notice } from "@/components/common/ui"
 import { Chip, EmptyState, Panel, SkeletonRows } from "../panel"
 import { useCounselorReady } from "../workspace-providers"
 
@@ -48,7 +49,12 @@ export function ProfileRoster() {
       {list.isPending ? (
         <SkeletonRows rows={4} className="h-11" />
       ) : list.isError ? (
-        <EmptyState title="Không tải được danh sách hồ sơ." />
+        <div className="space-y-2.5">
+          <Notice tone="error">Không tải được danh sách hồ sơ.</Notice>
+          <button type="button" onClick={() => void list.refetch()} className={buttonClass.rowQuiet}>
+            Thử lại
+          </button>
+        </div>
       ) : rows.length === 0 ? (
         <EmptyState title="Bạn chưa phụ trách hồ sơ nào." />
       ) : (
@@ -98,7 +104,11 @@ function RosterRow({ profile: p }: { profile: CounselorProfileListItemDto }) {
       <td className="px-2.5 py-3 font-medium text-muted-foreground tabular-nums" translate="no">
         {p.studentCode}
       </td>
-      <td className="max-w-36 truncate px-2.5 py-3 font-semibold">{p.fullName}</td>
+      <td className="max-w-36 truncate px-2.5 py-3 font-semibold">
+        <Link href={`/profiles?id=${p.profileId}`} className="hover:text-primary hover:underline">
+          {p.fullName}
+        </Link>
+      </td>
       <td className="hidden max-w-40 truncate px-2.5 py-3 text-muted-foreground 2xl:table-cell">{p.faculty ?? "Chưa cập nhật"}</td>
       <td className="min-w-36 max-w-56 px-2.5 py-3">
         <span className="line-clamp-2">{p.summary ?? "Chưa có tóm tắt"}</span>

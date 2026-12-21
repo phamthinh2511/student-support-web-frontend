@@ -79,7 +79,7 @@ export function MetricCards() {
       value: c.needRecontact + noShow,
       caption: "Người nhận chưa phản hồi hoặc sinh viên vắng hẹn",
       footer: `${c.needRecontact} sự kiện, ${noShow} vắng hẹn`,
-      href: "/tickets?tab=recontact",
+      href: c.needRecontact === 0 && noShow > 0 ? "/appointments?tab=action" : "/tickets?tab=recontact",
       icon: PhoneCall,
       tone: "bg-surface-container text-secondary-ink",
     },

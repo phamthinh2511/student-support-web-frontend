@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { Bell } from "lucide-react"
+import { USE_BACKEND } from "@/lib/api/http"
 import { parseApiTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { selectUnreadCount, useNotificationStore } from "@/stores"
@@ -34,6 +35,8 @@ export function NotificationsFeed() {
   const unread = useNotificationStore(selectUnreadCount)
   const markAllRead = useNotificationStore((s) => s.markAllRead)
   const latest = items.slice(0, 5)
+  // Ở chế độ BE thật chưa có feed thông báo riêng -> ẩn panel rỗng khỏi cột phải.
+  if (USE_BACKEND && latest.length === 0) return null
 
   return (
     <Panel
@@ -67,7 +70,7 @@ export function NotificationsFeed() {
                   {n.title}
                 </span>
                 <span className="line-clamp-2 text-[13px] leading-[18px] text-muted-foreground">{n.body}</span>
-                <span className="mt-0.5 block text-xs leading-4 text-outline">{relative(n.createdAt)}</span>
+                <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">{relative(n.createdAt)}</span>
               </>
             )
             const box = cn("relative block min-w-0 rounded-lg py-2.5 pr-2.5 pl-4", n.readAt ? "" : "bg-surface-low")

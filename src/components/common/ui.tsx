@@ -182,6 +182,7 @@ export function ConfirmDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const descId = useId()
 
   useEffect(() => {
     const el = ref.current
@@ -194,15 +195,23 @@ export function ConfirmDialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      aria-describedby={descId}
+      onCancel={(e) => {
+        if (pending) e.preventDefault()
+      }}
+      onClose={() => {
+        if (!pending) onClose()
+      }}
+      onClick={(e) => {
+        if (!pending && e.target === e.currentTarget) onClose()
+      }}
       className="m-auto w-[min(28rem,calc(100vw-2rem))] overscroll-contain rounded-xl border border-line bg-card p-0 text-foreground shadow-float backdrop:bg-ink/40"
     >
       <div className="p-6">
         <h2 id={titleId} className="text-lg font-semibold">
           {title}
         </h2>
-        <div className="mt-2 text-sm text-muted-foreground">{description}</div>
+        <div id={descId} className="mt-2 text-sm text-muted-foreground">{description}</div>
         {children && <div className="mt-4 space-y-4">{children}</div>}
         <div className="mt-6 flex flex-wrap justify-end gap-2">
           <button type="button" onClick={onClose} className={buttonClass.quiet} autoFocus={!children}>

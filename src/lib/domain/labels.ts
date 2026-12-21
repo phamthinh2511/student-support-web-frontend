@@ -60,7 +60,7 @@ export const CALL_RESULT_LABEL: Record<CallResult, string> = {
 
 export const DELIVERY_STATUS_LABEL: Record<DeliveryStatus, string> = {
   PENDING: "Đang chờ gửi",
-  DELIVERED: "Đã giao FCM",
+  DELIVERED: "Đã gửi tới thiết bị",
   FAILED: "Gửi lỗi",
   CANCELLED: "Đã hủy (thu hồi quyền)",
   BLOCKED: "Bị chặn (không còn quyền)",

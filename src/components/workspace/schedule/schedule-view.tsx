@@ -3,7 +3,7 @@
 import { Drawer } from "@base-ui/react/drawer"
 import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react"
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, X } from "lucide-react"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import { addDays, dayLabel, fromISODate, hhmm, mondayOf, parseApiDate, parseApiTime, timeFmt, toISODate, vnCellStartMs, vnParts } from "@/lib/format"
@@ -72,7 +72,8 @@ export function ScheduleView() {
   const ready = useCounselorReady()
   const qc = useQueryClient()
   const { params, set } = useSearchParamState()
-  const now = useSlaClockStore((s) => s.now)
+  const nowMinute = useSlaClockStore((s) => Math.floor(s.now / 60_000))
+  const now = nowMinute * 60_000
 
   const weekParam = params.get("week")
   const monday = mondayOf(weekParam && /^\d{4}-\d{2}-\d{2}$/.test(weekParam) ? fromISODate(weekParam) : new Date())
@@ -120,6 +121,15 @@ export function ScheduleView() {
 
   const durationMinutes = scheduleConfig.data?.sessionDurationMinutes ?? 50
   const preview = useMemo(() => previewSlots(slotFrom, slotTo, durationMinutes), [slotFrom, slotTo, durationMinutes])
+  const overlapsShift = useMemo(() => {
+    const startMin = parseMinutes(slotFrom)
+    const endMin = parseMinutes(slotTo)
+    if (!slotDate || startMin === null || endMin === null || endMin <= startMin) return false
+    const dayObj = fromISODate(slotDate)
+    const startMs = vnCellStartMs(dayObj, 0) + startMin * 60_000
+    const endMs = vnCellStartMs(dayObj, 0) + endMin * 60_000
+    return (week.data?.shifts ?? []).some((sh) => parseApiTime(sh.startTime) < endMs && startMs < parseApiTime(sh.endTime))
+  }, [slotDate, slotFrom, slotTo, week.data?.shifts])
 
   const create = useMutation<{ created: number }, ApiError, CreateAvailabilityPayload>({
     mutationFn: (v) => counselorAppointmentsApi.createAvailability(v),
@@ -169,8 +179,9 @@ export function ScheduleView() {
     setFormError(null)
     setSlotDate(day ? toISODate(day) : todayISO)
     if (hour !== undefined) {
-      setSlotFrom(`${pad2(hour)}:00`)
-      setSlotTo(`${pad2(Math.min(23, hour + 1))}:00`)
+      const startH = Math.min(22, hour)
+      setSlotFrom(`${pad2(startH)}:00`)
+      setSlotTo(`${pad2(startH + 1)}:00`)
     } else {
       setSlotFrom("13:00")
       setSlotTo("16:00")
@@ -218,6 +229,10 @@ export function ScheduleView() {
               </button>
             </div>
 
+            <Link href="/appointments" className={buttonClass.quiet}>
+              <CalendarDays aria-hidden className="size-4" />
+              Lịch hẹn
+            </Link>
             <button type="button" onClick={() => openCreateDrawer()} className={buttonClass.primary}>
               <Plus aria-hidden className="size-4" />
               Thêm khung giờ
@@ -250,7 +265,7 @@ export function ScheduleView() {
             <table className="w-full min-w-[680px] table-fixed border-separate border-spacing-1 text-xs">
               <thead>
                 <tr>
-                  <th scope="col" className="w-12 pb-2">
+                  <th scope="col" className="sticky left-0 z-10 w-12 bg-card pb-2">
                     <span className="sr-only">Giờ</span>
                   </th>
                   {days.map((d) => {
@@ -295,7 +310,7 @@ export function ScheduleView() {
               <tbody>
                 {hours.map((h) => (
                   <tr key={h}>
-                    <th scope="row" className="pt-2 text-left align-top text-xs font-medium text-muted-foreground tabular-nums">
+                    <th scope="row" className="sticky left-0 z-10 bg-card pt-2 text-left align-top text-xs font-medium text-muted-foreground tabular-nums">
                       {pad2(h)}:00
                     </th>
                     {days.map((d) => (
@@ -431,6 +446,10 @@ export function ScheduleView() {
                     )}
                   </div>
 
+                  {overlapsShift && (
+                    <Notice tone="info">Khung giờ này trùng với ca trực SOS của bạn — cân nhắc tránh mở suất tư vấn trùng giờ trực.</Notice>
+                  )}
+
                   {formError && <Notice tone="error">{formError}</Notice>}
                 </form>
               </Drawer.Content>
@@ -442,7 +461,7 @@ export function ScheduleView() {
                 <button
                   type="submit"
                   form="create-availability-form"
-                  disabled={create.isPending}
+                  disabled={create.isPending || preview.count === 0}
                   className={buttonClass.primary}
                 >
                   {create.isPending ? "Đang thêm…" : "Thêm khung giờ"}
@@ -559,7 +578,7 @@ function Cell({
                 type="button"
                 onClick={() => onRemove(slot)}
                 aria-label={`Xóa suất trống ${dayLabel(day)} ${hhmm(slot.startTime)}${loc ? ` tại ${loc}` : ""}`}
-                className="absolute top-1/2 right-1 grid size-6 -translate-y-1/2 place-items-center rounded text-accent-foreground/70 transition-colors hover:bg-card/80 hover:text-sos-ink focus-visible:bg-card focus-visible:text-sos-ink"
+                className="absolute top-1/2 right-1 grid size-6 -translate-y-1/2 place-items-center rounded text-accent-foreground transition-colors before:absolute before:-inset-2 hover:bg-card/80 hover:text-sos-ink focus-visible:bg-card focus-visible:text-sos-ink"
               >
                 <X aria-hidden className="size-3.5" />
               </button>
@@ -578,7 +597,7 @@ function Cell({
       aria-label={`Mở khung giờ ${dayLabel(day)} ${pad2(hour)}:00`}
       className={cn(
         cellBase,
-        "border border-line/50 bg-transparent text-transparent transition-colors hover:border-primary/60 hover:bg-primary-soft/30 hover:text-primary focus-visible:border-primary focus-visible:text-primary",
+        "border border-line/50 bg-transparent text-transparent transition-colors hover:border-primary/60 hover:bg-primary-soft/30 hover:text-primary focus-visible:border-primary focus-visible:text-primary [@media(hover:none)]:text-muted-foreground/60",
         shiftRail,
       )}
     >

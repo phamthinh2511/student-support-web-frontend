@@ -27,15 +27,14 @@ export function OverviewHero() {
   return (
     <section
       aria-labelledby="overview-title"
-      className="relative flex flex-col justify-between gap-5 overflow-hidden rounded-2xl border border-line bg-linear-to-br from-surface-low via-surface-container to-surface-high p-6 shadow-card md:flex-row md:items-center md:p-8"
+      className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-line bg-linear-to-br from-surface-low via-surface-container to-surface-high px-5 py-4 shadow-card md:flex-row md:items-center md:px-6 md:py-5"
     >
-      <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 size-64 rounded-full bg-primary/5 blur-3xl" />
       <div className="relative min-w-0">
         {/* Thời gian tính ở client sau khi nạp dữ liệu để không lệch hydration. */}
-        <p className="min-h-[18px] text-[13px] leading-[18px] font-medium text-muted-foreground first-letter:uppercase">
+        <p className="min-h-[18px] text-xs leading-[18px] font-medium text-muted-foreground first-letter:uppercase">
           {ready && lastSyncedAt && `${dateFmt.format(lastSyncedAt)}, cập nhật lúc ${timeFmt.format(lastSyncedAt)}`}
         </p>
-        <h1 id="overview-title" className="mt-1 text-[26px] leading-[34px] font-semibold tracking-[-0.01em] md:text-[32px] md:leading-10">
+        <h1 id="overview-title" className="mt-0.5 text-xl leading-7 font-semibold tracking-[-0.01em] md:text-2xl md:leading-8">
           {ready && user ? (
             <>
               {greeting(vnParts(new Date()).hour)}, <span translate="no">{user.displayName}</span>

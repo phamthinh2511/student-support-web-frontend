@@ -3,7 +3,7 @@
 import { Tabs } from "@base-ui/react/tabs"
 import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CalendarDays, Search, X } from "lucide-react"
+import { CalendarDays, Copy, Phone, Search, X } from "lucide-react"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { dateTimeFmt, parseApiDate, parseApiTime, slotLabel, timeFmt, toISODate } from "@/lib/format"
@@ -27,6 +27,7 @@ import {
   Notice,
   PageHeader,
   PendingLabel,
+  ResultCount,
   useSearchParamState,
 } from "@/components/common/ui"
 import { Chip, SkeletonRows } from "../panel"
@@ -63,7 +64,7 @@ export function AppointmentsView() {
   const refNow = list.dataUpdatedAt || mountNow
   const highlightRef = useRef<HTMLTableRowElement | null>(null)
 
-  const highlightId = Number(params.get("highlight") ?? 0)
+  const highlightId = Number(params.get("highlight") ?? params.get("focus") ?? 0)
   const rawTab = params.get("tab")
   const explicitTab: ApptTab | null =
     rawTab === "action" || rawTab === "upcoming" || rawTab === "history" ? rawTab : null
@@ -251,7 +252,11 @@ export function AppointmentsView() {
   const renderTodayAction = (a: Row) =>
     a.status === "CONFIRMED" ? (
       <span className="inline-flex flex-wrap gap-2">
-        <Link href={`/appointments/${a.appointmentId}/session`} className={buttonClass.rowPrimary}>
+        <Link
+          href={`/appointments/${a.appointmentId}/session`}
+          aria-label={`Ghi kết quả buổi hẹn của ${a.student.fullName}`}
+          className={buttonClass.rowPrimary}
+        >
           Ghi kết quả
         </Link>
         <button
@@ -264,7 +269,11 @@ export function AppointmentsView() {
         </button>
       </span>
     ) : a.status === "COMPLETED" ? (
-      <Link href={`/appointments/${a.appointmentId}/session`} className={actionLinkClass}>
+      <Link
+        href={`/appointments/${a.appointmentId}/session`}
+        aria-label={`${a.sessionId ? "Xem phiên" : "Ghi phiên"} tham vấn của ${a.student.fullName}`}
+        className={actionLinkClass}
+      >
         {a.sessionId ? "Xem phiên" : "Ghi phiên"}
       </Link>
     ) : null
@@ -354,13 +363,42 @@ export function AppointmentsView() {
                   type="button"
                   aria-label="Xóa từ khóa tìm kiếm"
                   onClick={() => setSearch("")}
-                  className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:bg-surface-low hover:text-foreground"
+                  className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground before:absolute before:-inset-1.5 hover:bg-surface-low hover:text-foreground"
                 >
                   <X aria-hidden className="size-3.5" />
                 </button>
               )}
             </div>
           </div>
+
+          {search.trim() && (
+            <div className="flex flex-wrap items-center gap-3">
+              <ResultCount count={rows.length} noun="lịch hẹn khớp" />
+              {((activeTab === "action" && actionCount === 0) ||
+                (activeTab === "upcoming" && upcomingCount === 0) ||
+                (activeTab === "history" && historyCount === 0)) &&
+                rows.length > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Kết quả nằm ở tab khác:{" "}
+                    {actionCount > 0 && activeTab !== "action" && (
+                      <button type="button" onClick={() => set({ tab: "action" })} className="font-semibold text-primary hover:underline">
+                        Cần xử lý ({actionCount})
+                      </button>
+                    )}{" "}
+                    {upcomingCount > 0 && activeTab !== "upcoming" && (
+                      <button type="button" onClick={() => set({ tab: "upcoming" })} className="font-semibold text-primary hover:underline">
+                        Hôm nay &amp; Sắp tới ({upcomingCount})
+                      </button>
+                    )}{" "}
+                    {historyCount > 0 && activeTab !== "history" && (
+                      <button type="button" onClick={() => set({ tab: "history" })} className="font-semibold text-primary hover:underline">
+                        Lịch sử ({historyCount})
+                      </button>
+                    )}
+                  </p>
+                )}
+            </div>
+          )}
 
           {/* Tab 1: Cần xử lý */}
           {activeTab === "action" && (
@@ -487,8 +525,21 @@ export function AppointmentsView() {
                             <div className="text-sm font-medium">{renderName(a)}</div>
                             <span className="text-xs text-muted-foreground tabular-nums">{slotLabel(a.startTime)}</span>
                           </div>
-                          <p className="mt-1 text-xs text-muted-foreground tabular-nums">MSSV {a.student.studentCode}</p>
-                          <div className="mt-3 border-t border-line pt-2.5">
+                          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                            MSSV {a.student.studentCode}
+                            {a.student.phoneNumber ? ` · ${a.student.phoneNumber}` : ""}
+                          </p>
+                          <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-2.5">
+                            {a.student.phoneNumber && (
+                              <a
+                                href={`tel:${a.student.phoneNumber}`}
+                                aria-label={`Gọi sinh viên ${a.student.fullName} (${a.student.phoneNumber})`}
+                                className={buttonClass.rowQuiet}
+                              >
+                                <Phone aria-hidden className="mr-1.5 size-3.5" />
+                                Gọi SV
+                              </a>
+                            )}
                             <button
                               type="button"
                               className={buttonClass.rowQuiet}
@@ -519,7 +570,25 @@ export function AppointmentsView() {
                         >
                           <td className={td}>{renderName(a)}</td>
                           <td className={cn(td, "whitespace-nowrap text-muted-foreground tabular-nums")} translate="no">
-                            {a.student.studentCode}
+                            <div>{a.student.studentCode}</div>
+                            {a.student.phoneNumber && (
+                              <div className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-foreground">
+                                <a href={`tel:${a.student.phoneNumber}`} className="hover:text-primary hover:underline">
+                                  {a.student.phoneNumber}
+                                </a>
+                                <button
+                                  type="button"
+                                  aria-label={`Sao chép số điện thoại ${a.student.phoneNumber}`}
+                                  onClick={() => {
+                                    void navigator.clipboard.writeText(a.student.phoneNumber!)
+                                    toast.success("Đã sao chép số điện thoại.")
+                                  }}
+                                  className="rounded p-0.5 text-muted-foreground hover:bg-surface-low hover:text-foreground"
+                                >
+                                  <Copy aria-hidden className="size-3.5" />
+                                </button>
+                              </div>
+                            )}
                           </td>
                           <td className={cn(td, "whitespace-nowrap tabular-nums")}>{slotLabel(a.startTime)}</td>
                           <td className={cn(td, "text-right whitespace-nowrap")}>
@@ -790,7 +859,7 @@ function TabCount({ value, tone }: { value: number; tone: "amber" | "primary" | 
   return (
     <span
       className={cn(
-        "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums",
+        "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-semibold tabular-nums",
         tone === "amber" && value > 0
           ? "bg-amber-100 text-amber-800"
           : tone === "primary" && value > 0

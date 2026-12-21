@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ExternalLink, MapPin, Phone } from "lucide-react"
+import { Copy, ExternalLink, Hand, MapPin, Phone } from "lucide-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { CALL_RESULT_LABEL, REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
@@ -20,7 +20,7 @@ import {
 import { mockCounselorApi } from "@/mocks"
 import { selectCounselorId, selectUser, useAuthStore, useSlaClockStore, useTicketQueueStore } from "@/stores"
 import type { ApiError, CallResult, EmergencyAlertView, ID, RequestDetail, RequestListItem } from "@/types"
-import { buttonClass, ConfirmDialog, controlClass, describedBy, Field, Notice, selectClass } from "@/components/common/ui"
+import { buttonClass, ConfirmDialog, controlClass, describedBy, Field, Notice, PendingLabel, selectClass } from "@/components/common/ui"
 import { Chip, SkeletonRows } from "../panel"
 import { DeliveryStatusText, RequestStatusChip, SectionLabel } from "../status"
 import { useCounselorReady } from "../workspace-providers"
@@ -101,9 +101,7 @@ export function SosDetail({ id }: { id: ID }) {
   const [flash, setFlash] = useState<string | null>(null)
 
   const mockAck = useRequestMutation(id, () => mockCounselorApi.acknowledge(id), () => {
-    const msg = "Đã tiếp nhận. Gọi sinh viên ngay và ghi lại kết quả."
-    setFlash(msg)
-    toast.success(msg)
+    toast.success("Đã tiếp nhận. Gọi sinh viên ngay và ghi lại kết quả.")
   })
   const liveAck = useMutation<{ listItem: RequestListItem; detail: RequestDetail }, ApiError, void, (() => void) | undefined>({
     mutationFn: () => counselorSosApi.acknowledge(id),
@@ -113,9 +111,7 @@ export function SosDetail({ id }: { id: ID }) {
       useTicketQueueStore.getState().finishAcknowledge(id, listItem)
       void qc.invalidateQueries({ queryKey: counselorSosDetailQueryKey(id) })
       void qc.invalidateQueries({ queryKey: COUNSELOR_SOS_QUEUE_QUERY_KEY })
-      const msg = "Đã tiếp nhận. Gọi sinh viên ngay và ghi lại kết quả."
-      setFlash(msg)
-      toast.success(msg)
+      toast.success("Đã tiếp nhận. Gọi sinh viên ngay và ghi lại kết quả.")
     },
     onError: (err, _vars, rollback) => {
       rollback?.()
@@ -159,8 +155,9 @@ export function SosDetail({ id }: { id: ID }) {
           </p>
         </div>
         {!r.acknowledgedAt && !closed && (
-          <button type="button" className={buttonClass.danger} disabled={ack.isPending} onClick={() => ack.mutate(undefined)}>
-            {ack.isPending ? "Đang gửi…" : "Đã tiếp nhận"}
+          <button type="button" className={buttonClass.primary} disabled={ack.isPending} onClick={() => ack.mutate(undefined)}>
+            <Hand aria-hidden className="size-4" />
+            <PendingLabel pending={ack.isPending} idle="Tiếp nhận SOS" busy="Đang tiếp nhận…" />
           </button>
         )}
       </header>
@@ -170,6 +167,27 @@ export function SosDetail({ id }: { id: ID }) {
       </div>
 
       <SlaStrip request={r} />
+
+      {/* Thanh chỉ dẫn 3 bước xử lý khủng hoảng */}
+      {!closed && (
+        <ol aria-label="Quy trình xử lý SOS" className="grid grid-cols-3 gap-2 rounded-lg bg-surface-low p-2 text-xs">
+          {[
+            { label: "1. Tiếp nhận", done: Boolean(r.acknowledgedAt) },
+            { label: "2. Gọi SV & ghi nhận", done: r.callLogs.some((c) => c.targetType === "STUDENT") },
+            { label: "3. Xử lý & Kết thúc", done: false },
+          ].map((step) => (
+            <li
+              key={step.label}
+              className={cn(
+                "rounded-md px-2.5 py-1.5 text-center font-semibold",
+                step.done ? "bg-primary-soft text-accent-foreground" : "bg-card text-muted-foreground",
+              )}
+            >
+              {step.label}
+            </li>
+          ))}
+        </ol>
+      )}
 
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
         <StudentCard request={r} />
@@ -194,8 +212,20 @@ export function SosDetail({ id }: { id: ID }) {
         </div>
       </div>
 
-      <CallLogForm request={r} canLog={isMine && !closed} />
-      <AlertsTable request={r} canSend={isMine && !closed} />
+      {!closed && !r.acknowledgedAt ? (
+        <div className="rounded-xl border border-line bg-surface-low/60 p-4 text-[13px] text-muted-foreground">
+          Bấm <b className="text-foreground">Tiếp nhận SOS</b> ở trên để mở nhật ký cuộc gọi và các thao tác bàn giao / đánh dấu bấm nhầm / kết thúc.
+        </div>
+      ) : !closed && !isMine && r.assignee ? (
+        <Notice tone="info">
+          Sự kiện này đang do <b>{r.assignee.fullName}</b> phụ trách. Chỉ người phụ trách mới ghi cuộc gọi và kết thúc sự kiện.
+        </Notice>
+      ) : (
+        <>
+          <CallLogForm request={r} canLog={isMine && !closed} />
+          <AlertsTable request={r} canSend={isMine && !closed} />
+        </>
+      )}
       <ActionLog request={r} />
 
       {closed ? (
@@ -204,24 +234,24 @@ export function SosDetail({ id }: { id: ID }) {
           <p>{r.resolutionNote}</p>
           {r.closedAt && <p className="mt-1 text-xs text-muted-foreground">Kết thúc lúc {dateTimeFmt.format(parseApiDate(r.closedAt))}</p>}
         </div>
-      ) : (
+      ) : isMine ? (
         <footer className="flex flex-col gap-3 border-t border-line pt-4 md:flex-row md:items-center md:justify-between">
           <p className="text-xs text-muted-foreground italic">Chỉ kết thúc khi đã có kết quả xử lý và bản ghi gọi sinh viên.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={buttonClass.quiet} disabled={!isMine} onClick={() => setDialog("handover")}>
+            <button type="button" className={buttonClass.quiet} onClick={() => setDialog("handover")}>
               Bàn giao ca
             </button>
             {r.source === "STUDENT_SOS" && !r.isFalseSOS && (
-              <button type="button" className={buttonClass.quiet} disabled={!isMine} onClick={() => setDialog("false")}>
+              <button type="button" className={buttonClass.quiet} onClick={() => setDialog("false")}>
                 Đánh dấu bấm nhầm
               </button>
             )}
-            <button type="button" className={buttonClass.primary} disabled={!isMine} onClick={() => setDialog("close")}>
+            <button type="button" className={buttonClass.primary} onClick={() => setDialog("close")}>
               Kết thúc sự kiện
             </button>
           </div>
         </footer>
-      )}
+      ) : null}
 
       {dialog === "handover" && <HandoverDialog request={r} onClose={() => setDialog(null)} onDone={setFlash} />}
       {dialog === "false" && <FalseSosDialog request={r} onClose={() => setDialog(null)} onDone={setFlash} />}
@@ -265,9 +295,13 @@ function SlaStrip({ request }: { request: RequestDetail }) {
   }
   if (sla.phase === "OVERDUE") {
     return (
-      <p role="alert" className="rounded-md bg-sos px-3.5 py-2 text-xs font-semibold text-white">
-        Quá hạn tiếp nhận
-        {request.escalatedToSupervisorAt && ` · đã báo đầu mối trường lúc ${timeFmt.format(parseApiDate(request.escalatedToSupervisorAt))}`}
+      <p role="alert" className="flex flex-wrap justify-between gap-2 rounded-md bg-sos px-3.5 py-2 text-xs font-semibold text-white">
+        <span>
+          Quá hạn tiếp nhận · đã chờ <span className="tabular-nums">{clock(sla.elapsedMs)}</span>
+        </span>
+        {request.escalatedToSupervisorAt && (
+          <span className="tabular-nums">Đã báo đầu mối trường lúc {timeFmt.format(parseApiDate(request.escalatedToSupervisorAt))}</span>
+        )}
       </p>
     )
   }
@@ -312,7 +346,7 @@ function StudentCard({ request }: { request: RequestDetail }) {
               href={`https://www.google.com/maps/search/?api=1&query=${request.latitude},${request.longitude}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              className="inline-flex min-h-9 items-center gap-1 rounded px-2 font-medium text-primary hover:bg-primary-soft/50 hover:underline"
             >
               Xem trên bản đồ
               <ExternalLink aria-hidden className="size-3" />
@@ -321,10 +355,29 @@ function StudentCard({ request }: { request: RequestDetail }) {
         )}
       </div>
       {phone ? (
-        <a href={`tel:${phone}`} className={cn(buttonClass.primary, "w-full")}>
-          <Phone aria-hidden className="size-4" />
-          Gọi sinh viên
-        </a>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-low px-3 py-2">
+            <span className="text-sm font-semibold text-foreground tabular-nums" translate="no">
+              {phone}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(phone)
+                toast.success("Đã sao chép số điện thoại.")
+              }}
+              aria-label={`Sao chép số điện thoại ${phone}`}
+              className={buttonClass.rowQuiet}
+            >
+              <Copy aria-hidden className="mr-1.5 size-3.5" />
+              Sao chép
+            </button>
+          </div>
+          <a href={`tel:${phone}`} className={cn(buttonClass.primary, "w-full")}>
+            <Phone aria-hidden className="size-4" />
+            Gọi sinh viên
+          </a>
+        </div>
       ) : (
         <p className="text-xs text-muted-foreground">Chưa có số điện thoại.</p>
       )}
@@ -338,7 +391,10 @@ function CallLogForm({ request, canLog }: { request: RequestDetail; canLog: bool
   const save = useRequestMutation(
     request.requestId,
     () => (USE_BACKEND ? counselorSosApi.logStudentCall(request.requestId, { result, note }) : mockCounselorApi.logStudentCall(request.requestId, { result, note })),
-    () => setNote(""),
+    () => {
+      setNote("")
+      toast.success("Đã lưu nhật ký cuộc gọi.")
+    },
   )
   const calls = request.callLogs.filter((c) => c.targetType === "STUDENT")
 
@@ -441,7 +497,7 @@ function AlertsTable({ request, canSend }: { request: RequestDetail; canSend: bo
               <tr className="border-b border-line text-xs text-muted-foreground">
                 <th scope="col" className="px-4 py-2 font-semibold">Người nhận</th>
                 <th scope="col" className="px-4 py-2 font-semibold">Thứ tự</th>
-                <th scope="col" className="px-4 py-2 font-semibold">Giao FCM</th>
+                <th scope="col" className="px-4 py-2 font-semibold">Trạng thái gửi</th>
                 <th scope="col" className="px-4 py-2 font-semibold">Phản hồi</th>
               </tr>
             </thead>
@@ -471,6 +527,7 @@ function AlertsTable({ request, canSend }: { request: RequestDetail; canSend: bo
 }
 
 function ActionLog({ request }: { request: RequestDetail }) {
+  const [expanded, setExpanded] = useState(false)
   const entries = [
     { key: "created", at: request.createdAt, text: request.source === "STUDENT_SOS" ? "Sự kiện được tạo, gửi thông báo đẩy đến trực chính" : "Sự kiện được tạo" },
     ...request.actions.map((a) => ({
@@ -478,13 +535,21 @@ function ActionLog({ request }: { request: RequestDetail }) {
       at: a.performedAt,
       text: `${ACTION_LABEL[a.actionType] ?? a.actionType} · ${a.performer.fullName}${a.note ? ` — ${a.note}` : ""}`,
     })),
-  ].sort((a, b) => a.at.localeCompare(b.at))
+  ].sort((a, b) => b.at.localeCompare(a.at))
+  const visible = expanded ? entries : entries.slice(0, 4)
 
   return (
     <div className="rounded-xl border border-line bg-surface-low/50 p-4">
-      <SectionLabel>Nhật ký hành động</SectionLabel>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <SectionLabel className="mb-0">Nhật ký hành động ({entries.length})</SectionLabel>
+        {entries.length > 4 && (
+          <button type="button" onClick={() => setExpanded((v) => !v)} className="text-xs font-semibold text-primary hover:underline">
+            {expanded ? "Thu gọn" : `Xem toàn bộ (${entries.length})`}
+          </button>
+        )}
+      </div>
       <ol className="space-y-1.5 text-[13px]">
-        {entries.map((e) => (
+        {visible.map((e) => (
           <li key={e.key} className="flex gap-2">
             <span className="w-24 shrink-0 text-xs text-muted-foreground tabular-nums">{dateTimeFmt.format(parseApiDate(e.at))}</span>
             <span className="min-w-0">{e.text}</span>
@@ -537,7 +602,7 @@ function HandoverDialog({ request, onClose, onDone }: DialogProps) {
       onClose={onClose}
     >
       <Field id="handover-to" label="Người nhận ca">
-        <select id="handover-to" value={target ?? ""} onChange={(e) => setTo(Number(e.target.value))} className={selectClass}>
+        <select id="handover-to" value={target ?? ""} onChange={(e) => setTo(Number(e.target.value))} autoFocus className={selectClass}>
           {others.map((c) => (
             <option key={c.counselorId} value={c.counselorId}>
               {/* Kèm chuyên môn để phân biệt chuyên viên trùng tên */}
@@ -552,7 +617,6 @@ function HandoverDialog({ request, onClose, onDone }: DialogProps) {
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Đã làm gì, còn việc gì cần theo dõi…"
-          autoFocus
           className={textareaClass}
         />
       </Field>
@@ -597,12 +661,17 @@ function FalseSosDialog({ request, onClose, onDone }: DialogProps) {
           className={textareaClass}
         />
       </Field>
-      {request.alerts.length > 0 && (
-        <label className="flex items-start gap-2.5 text-[13px]">
-          <input type="checkbox" checked={sendCorrection} onChange={(e) => setSendCorrection(e.target.checked)} className="mt-0.5 size-4 accent-primary" />
-          Gửi đính chính tới {request.alerts.length} người đã nhận cảnh báo
-        </label>
-      )}
+      {request.alerts.length > 0 &&
+        (USE_BACKEND ? (
+          <Notice tone="info">
+            Hệ thống sẽ tự động gửi thông báo đính chính tới <b>{request.alerts.length}</b> người đã nhận cảnh báo.
+          </Notice>
+        ) : (
+          <label className="flex items-start gap-2.5 text-[13px]">
+            <input type="checkbox" checked={sendCorrection} onChange={(e) => setSendCorrection(e.target.checked)} className="mt-0.5 size-4 accent-primary" />
+            Gửi đính chính tới {request.alerts.length} người đã nhận cảnh báo
+          </label>
+        ))}
       {/* Lỗi nghiệp vụ từ backend (vd. chưa ghi cuộc gọi với sinh viên) phải hiện ngay trong hộp thoại */}
       {save.error && !err && <Notice tone="error">{save.error.message}</Notice>}
     </ConfirmDialog>

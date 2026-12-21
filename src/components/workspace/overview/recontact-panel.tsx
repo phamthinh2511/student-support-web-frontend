@@ -23,7 +23,7 @@ export function RecontactPanel() {
       .filter((r) => r.status === "NEED_RECONTACT")
       .map((r) => ({
         key: `r${r.requestId}`,
-        href: `/tickets/${r.requestId}`,
+        href: r.source === "NORMAL" ? `/requests?id=${r.requestId}` : `/tickets?id=${r.requestId}`,
         name: r.student.fullName,
         code: r.requestCode,
         reason: r.lastCallResult ? `Cuộc gọi gần nhất: ${CALL_RESULT_LABEL[r.lastCallResult]}` : "Người nhận chưa phản hồi cảnh báo",
@@ -31,7 +31,7 @@ export function RecontactPanel() {
     // Cùng điều kiện với mục "Cần liên hệ lại" ở trang Lịch hẹn
     const fromAppointments = (appointments ?? []).filter((a) => a.status === "NO_SHOW" && !a.recontacted).map((a) => ({
       key: `a${a.appointmentId}`,
-      href: `/appointments?focus=${a.appointmentId}`,
+      href: `/appointments?highlight=${a.appointmentId}`,
       name: a.student.fullName,
       code: a.student.studentCode,
       reason: `Vắng mặt buổi hẹn ngày ${dateFmt.format(parseApiDate(a.startTime))}`,
@@ -39,8 +39,12 @@ export function RecontactPanel() {
     return [...fromRequests, ...fromAppointments]
   }, [ready, byId, appointments])
 
+  const hasReqRecontact = Object.values(byId).some((r) => r.status === "NEED_RECONTACT")
+  const hasApptRecontact = (appointments ?? []).some((a) => a.status === "NO_SHOW" && !a.recontacted)
+  const panelHref = !hasReqRecontact && hasApptRecontact ? "/appointments?tab=action" : "/tickets?tab=recontact"
+
   return (
-    <Panel id="recontact" title="Cần liên hệ lại" icon={PhoneCall} iconClassName="bg-secondary-soft text-secondary-ink" action={{ href: "/tickets?tab=recontact", label: "Mở" }}>
+    <Panel id="recontact" title="Cần liên hệ lại" icon={PhoneCall} iconClassName="bg-secondary-soft text-secondary-ink" action={{ href: panelHref, label: "Mở" }}>
       {!ready ? (
         <SkeletonRows rows={2} className="h-14" />
       ) : entries.length === 0 ? (

@@ -36,7 +36,7 @@ export function SosSyncErrorBanner() {
     <div
       role="alert"
       aria-live="assertive"
-      className="border-b border-sos/30 bg-sos-soft px-4 py-2.5 text-sos-ink print:hidden md:px-6"
+      className="sticky top-16 z-20 border-b border-sos/30 bg-sos-soft px-4 py-2.5 text-sos-ink shadow-sm print:hidden md:px-6"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">

@@ -3,7 +3,8 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { Suspense } from "react"
+import { Suspense, useState } from "react"
+import { ConfirmDialog } from "@/components/common/ui"
 import {
   CalendarClock,
   CalendarDays,
@@ -130,17 +131,29 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string | nul
 }
 
 function LogoutButton() {
+  const [confirmOpen, setConfirmOpen] = useState(false)
   return (
-    <button
-      type="button"
-      onClick={() => {
-        void signOut()
-      }}
-      className={cn(itemClass, "w-full text-muted-foreground hover:bg-card/70 hover:text-foreground")}
-    >
-      <LogOut aria-hidden className="size-5 shrink-0" />
-      <span className="hidden md:inline">Đăng xuất</span>
-      <span className="sr-only md:hidden">Đăng xuất</span>
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setConfirmOpen(true)}
+        className={cn(itemClass, "w-full text-muted-foreground hover:bg-card/70 hover:text-foreground")}
+      >
+        <LogOut aria-hidden className="size-5 shrink-0" />
+        <span className="hidden md:inline">Đăng xuất</span>
+        <span className="sr-only md:hidden">Đăng xuất</span>
+      </button>
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Đăng xuất?"
+        description="Nếu bạn đang trực SOS, hãy chắc chắn đã bàn giao hoặc báo chuyên viên dự phòng trước khi rời ca."
+        confirmLabel="Đăng xuất"
+        onConfirm={() => {
+          setConfirmOpen(false)
+          void signOut()
+        }}
+        onClose={() => setConfirmOpen(false)}
+      />
+    </>
   )
 }
