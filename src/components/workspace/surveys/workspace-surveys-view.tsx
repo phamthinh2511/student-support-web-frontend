@@ -36,14 +36,14 @@ export function WorkspaceSurveysView() {
               />
               <Tabs.Tab
                 value="catalog"
-                className="relative z-10 inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-semibold text-muted-foreground transition-colors duration-150 ease-[var(--ease-out)] hover:text-foreground data-[active]:text-primary"
+                className="relative z-10 inline-flex min-h-10 items-center gap-2 rounded-md px-3.5 py-2 text-xs font-semibold text-muted-foreground transition-colors duration-150 ease-[var(--ease-out)] hover:text-foreground data-[active]:text-primary"
               >
                 <ClipboardCheck aria-hidden className="size-4" />
                 Bộ khảo sát & Phê duyệt
               </Tabs.Tab>
               <Tabs.Tab
                 value="results"
-                className="relative z-10 inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-semibold text-muted-foreground transition-colors duration-150 ease-[var(--ease-out)] hover:text-foreground data-[active]:text-primary"
+                className="relative z-10 inline-flex min-h-10 items-center gap-2 rounded-md px-3.5 py-2 text-xs font-semibold text-muted-foreground transition-colors duration-150 ease-[var(--ease-out)] hover:text-foreground data-[active]:text-primary"
               >
                 <ClipboardList aria-hidden className="size-4" />
                 Kết quả sinh viên

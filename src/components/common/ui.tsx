@@ -100,18 +100,22 @@ export function describedBy(id: string, error?: string, hint?: string) {
 
 export const buttonClass = {
   primary:
-    "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-card transition-[transform,background-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:bg-primary-hover hover:shadow-raised enabled:active:scale-[0.98] disabled:cursor-progress disabled:opacity-70",
+    "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-card transition-[transform,background-color,box-shadow] duration-150 ease-[var(--ease-out)] hover:bg-primary-hover hover:shadow-raised enabled:active:scale-[0.98] disabled:cursor-not-allowed aria-[busy=true]:cursor-progress disabled:opacity-70",
   secondary:
     "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-secondary/35 bg-card px-4 text-sm font-semibold whitespace-nowrap text-secondary-ink transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:border-secondary/60 hover:bg-secondary-soft/70 enabled:active:scale-[0.98] disabled:opacity-60",
   quiet:
-    "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-card px-4 text-sm font-medium whitespace-nowrap text-foreground transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:border-outline-variant hover:bg-surface-low enabled:active:scale-[0.98] disabled:opacity-60",
+    "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium whitespace-nowrap text-foreground transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:border-primary/60 hover:bg-surface-low enabled:active:scale-[0.98] disabled:opacity-60",
   danger:
-    "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-sos px-4 text-sm font-semibold whitespace-nowrap text-white transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-sos-ink enabled:active:scale-[0.98] disabled:cursor-progress disabled:opacity-70",
-  /** Nút nhỏ trong bảng, vẫn giữ vùng chạm tối thiểu 36px. */
+    "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-sos px-4 text-sm font-semibold whitespace-nowrap text-white transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-sos-ink enabled:active:scale-[0.98] disabled:cursor-not-allowed aria-[busy=true]:cursor-progress disabled:opacity-70",
+  softDanger:
+    "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-rose-300 bg-rose-600 px-4 text-sm font-semibold whitespace-nowrap text-white transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-rose-700 enabled:active:scale-[0.98] disabled:cursor-not-allowed aria-[busy=true]:cursor-progress disabled:opacity-70",
+  /** Nút nhỏ trong bảng, giữ vùng chạm 44px trên mobile và 36px trên desktop. */
   rowPrimary:
-    "inline-flex h-9 items-center rounded-lg bg-primary px-3 text-[13px] font-semibold whitespace-nowrap text-primary-foreground transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-primary-hover enabled:active:scale-[0.98] disabled:opacity-60",
+    "inline-flex min-h-11 items-center rounded-lg bg-primary px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-primary-foreground transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-primary-hover enabled:active:scale-[0.98] disabled:opacity-60 lg:min-h-9 lg:py-1",
   rowQuiet:
-    "inline-flex h-9 items-center rounded-lg border border-line bg-card px-3 text-[13px] font-medium whitespace-nowrap transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:border-outline-variant hover:bg-surface-low enabled:active:scale-[0.98] disabled:opacity-60",
+    "inline-flex min-h-11 items-center rounded-lg border border-input bg-card px-3 py-1.5 text-[13px] font-medium whitespace-nowrap transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:border-primary/60 hover:bg-surface-low enabled:active:scale-[0.98] disabled:opacity-60 lg:min-h-9 lg:py-1",
+  rowDestructive:
+    "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-card px-3 py-1.5 text-[13px] font-medium whitespace-nowrap text-rose-700 transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] hover:bg-rose-50 enabled:active:scale-[0.98] disabled:opacity-60 lg:min-h-9 lg:py-1",
 }
 
 /** Giữ nguyên bề rộng nút khi nhãn đổi giữa trạng thái thường và đang gửi. */
@@ -172,7 +176,7 @@ export function ConfirmDialog({
   title: string
   description: React.ReactNode
   confirmLabel: string
-  tone?: "primary" | "danger"
+  tone?: "primary" | "danger" | "softDanger"
   pending?: boolean
   confirmDisabled?: boolean
   onConfirm: () => void
@@ -214,14 +218,21 @@ export function ConfirmDialog({
         <div id={descId} className="mt-2 text-sm text-muted-foreground">{description}</div>
         {children && <div className="mt-4 space-y-4">{children}</div>}
         <div className="mt-6 flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={onClose} className={buttonClass.quiet} autoFocus={!children}>
+          <button type="button" onClick={onClose} disabled={pending} className={buttonClass.quiet} autoFocus={!children}>
             Hủy
           </button>
           <button
             type="button"
             onClick={onConfirm}
             disabled={pending || confirmDisabled}
-            className={tone === "danger" ? buttonClass.danger : buttonClass.primary}
+            aria-busy={pending || undefined}
+            className={
+              tone === "danger"
+                ? buttonClass.danger
+                : tone === "softDanger"
+                  ? buttonClass.softDanger
+                  : buttonClass.primary
+            }
           >
             <PendingLabel pending={pending} idle={confirmLabel} busy="Đang xử lý…" />
           </button>

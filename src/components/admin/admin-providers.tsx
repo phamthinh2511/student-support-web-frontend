@@ -10,10 +10,8 @@ import { enableWebPush } from "@/lib/push/web-push"
 const AdminReadyContext = createContext(false)
 
 /**
- * Đã xác nhận phiên là ADMIN chưa. Khung trang luôn render (để điều hướng
- * tức thì), nhưng mọi query dữ liệu quản trị phải đặt `enabled: ready` để vai
- * trò khác không tải được tài khoản, nhật ký… BE vẫn là lớp kiểm tra thật
- * (403 + ghi System_Logs DENIED).
+ * Đã xác nhận phiên là ADMIN chưa. Khi chưa xác nhận, AdminProviders hiển thị
+ * màn chờ trung tính để không nháy khung quản trị cho người chưa đăng nhập/sai vai trò.
  */
 export const useAdminReady = () => useContext(AdminReadyContext)
 
@@ -46,7 +44,14 @@ export function AdminProviders({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AdminReadyContext.Provider value={ready}>{children}</AdminReadyContext.Provider>
+      <AdminReadyContext.Provider value={ready}>
+        {!ready && (
+          <div className="grid min-h-[60svh] place-items-center text-sm text-muted-foreground">
+            <p role="status">Đang kiểm tra quyền truy cập…</p>
+          </div>
+        )}
+        <div hidden={!ready}>{children}</div>
+      </AdminReadyContext.Provider>
     </QueryClientProvider>
   )
 }

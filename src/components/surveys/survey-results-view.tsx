@@ -1,18 +1,20 @@
 "use client"
 
+import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
 import { AlertCircle, CheckCircle2, Info, RefreshCw } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
   SURVEY_DISCLAIMER,
   surveysApi,
+  type ScoreThresholdDto,
   type SurveyDto,
   type SurveyResultDto,
   type SurveyResultStatusType,
 } from "@/lib/api/surveys"
 import { fullDateTimeFmt, parseApiDate } from "@/lib/format"
 import type { ApiError } from "@/types"
-import { buttonClass, Card, controlClass, Field, Notice, ResultCount, selectClass } from "@/components/common/ui"
+import { buttonClass, Card, controlClass, Field, Notice, ResultCount, selectClass, useSearchParamState } from "@/components/common/ui"
 import { Chip, EmptyState, SkeletonRows } from "@/components/workspace/panel"
 import { listCardClass, SectionLabel } from "@/components/workspace/status"
 
@@ -24,25 +26,61 @@ function ResultStatusChip({ status }: { status: SurveyResultStatusType }) {
   )
 }
 
-function LevelBadge({ level, status }: { level: string | null; status: SurveyResultStatusType }) {
+function LevelBadge({
+  level,
+  status,
+  score,
+  maxScore,
+  thresholds,
+}: {
+  level: string | null
+  status: SurveyResultStatusType
+  score?: number | null
+  maxScore?: number | null
+  thresholds?: ScoreThresholdDto[]
+}) {
   if (status !== "COMPLETE" || !level) return null
-  const lower = level.toLowerCase()
-  const cls = lower.includes("cao") || lower.includes("chú ý") || lower.includes("cần")
-    ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
-    : lower.includes("nhẹ") || lower.includes("trung bình")
-      ? "bg-secondary-soft text-secondary-ink"
-      : "bg-primary-soft text-accent-foreground"
+
+  let cls = "bg-slate-100 text-slate-700 ring-1 ring-slate-200"
+
+  if (thresholds && thresholds.length >= 2) {
+    const sorted = [...thresholds].sort((a, b) => a.minScore - b.minScore)
+    const idx =
+      score != null
+        ? sorted.findIndex((t) => score >= t.minScore && score <= t.maxScore)
+        : sorted.findIndex((t) => t.level === level)
+    if (idx >= 0) {
+      if (idx === sorted.length - 1) cls = "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
+      else if (idx === 0) cls = "bg-primary-soft text-accent-foreground"
+      else cls = "bg-secondary-soft text-secondary-ink"
+    }
+  } else if (score != null && maxScore && maxScore > 0) {
+    const ratio = score / maxScore
+    if (ratio >= 0.67) cls = "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
+    else if (ratio >= 0.34) cls = "bg-secondary-soft text-secondary-ink"
+    else cls = "bg-primary-soft text-accent-foreground"
+  }
+
   return <Chip className={cls}>{level}</Chip>
 }
 
 export function SurveyResultsView({ ready }: { ready: boolean }) {
-  const [keywordInput, setKeywordInput] = useState("")
-  const [debouncedKeyword, setDebouncedKeyword] = useState("")
-  const [surveyFilter, setSurveyFilter] = useState<string>("")
-  const [statusFilter, setStatusFilter] = useState<"" | SurveyResultStatusType>("")
-  const [selectedResultId, setSelectedResultId] = useState<number | null>(null)
-
+  const { params, set } = useSearchParamState()
+  const detailRef = useRef<HTMLElement>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  const urlKeyword = params.get("q") ?? ""
+  const surveyFilter = params.get("rsurvey") ?? ""
+  const rawStatus = params.get("rstatus")
+  const statusFilter: "" | SurveyResultStatusType =
+    rawStatus === "COMPLETE" || rawStatus === "INCOMPLETE" ? rawStatus : ""
+  const rawResultId = Number(params.get("resultId"))
+  const selectedResultId = Number.isFinite(rawResultId) && rawResultId > 0 ? rawResultId : null
+
+  const [keywordInput, setKeywordInput] = useState(urlKeyword)
+  useEffect(() => {
+    setKeywordInput(urlKeyword)
+  }, [urlKeyword])
   useEffect(() => () => clearTimeout(debounceRef.current), [])
 
   const surveysQuery = useQuery({
@@ -55,21 +93,46 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
 
   const resultsQuery = useQuery({
     enabled: ready,
-    queryKey: ["surveys", "results", { surveyId: parsedSurveyId, status: statusFilter || undefined, keyword: debouncedKeyword || undefined }],
+    queryKey: ["surveys", "results", { surveyId: parsedSurveyId, status: statusFilter || undefined, keyword: urlKeyword.trim() || undefined }],
     queryFn: () =>
       surveysApi.listAllResults({
         surveyId: parsedSurveyId,
         status: statusFilter || undefined,
-        keyword: debouncedKeyword || undefined,
+        keyword: urlKeyword.trim() || undefined,
       }),
   })
 
   const results = useMemo(() => resultsQuery.data ?? [], [resultsQuery.data])
 
-  const selected = useMemo(() => {
-    if (results.length === 0) return null
-    return results.find((r) => r.resultId === selectedResultId) ?? results[0]
-  }, [results, selectedResultId])
+  const selectedFromList = useMemo(
+    () => (selectedResultId !== null ? results.find((r) => r.resultId === selectedResultId) ?? null : null),
+    [results, selectedResultId],
+  )
+
+  const studentIdForHistory = selectedFromList?.studentId ?? results[0]?.studentId ?? null
+  const studentHistoryQuery = useQuery({
+    enabled: ready && studentIdForHistory !== null,
+    queryKey: ["surveys", "student-results", studentIdForHistory],
+    queryFn: () => surveysApi.listStudentResults(studentIdForHistory!),
+  })
+
+  const selectedFromHistory = useMemo(
+    () =>
+      selectedResultId !== null
+        ? (studentHistoryQuery.data ?? []).find((r) => r.resultId === selectedResultId) ?? null
+        : null,
+    [studentHistoryQuery.data, selectedResultId],
+  )
+
+  const outOfFilterQuery = useQuery({
+    enabled: ready && selectedResultId !== null && !selectedFromList && !selectedFromHistory,
+    queryKey: ["surveys", "result-detail", selectedResultId],
+    queryFn: () => surveysApi.getResultDetail(selectedResultId!),
+    retry: false,
+  })
+
+  const selected = selectedFromList ?? selectedFromHistory ?? outOfFilterQuery.data ?? results[0] ?? null
+  const isOutsideFilter = Boolean(selected && !results.some((r) => r.resultId === selected.resultId))
 
   const matchedSurveyInList: SurveyDto | undefined = useMemo(() => {
     if (!selected) return undefined
@@ -83,12 +146,32 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
   })
 
   const surveyDef = matchedSurveyInList ?? fallbackSurveyDetailQuery.data
+  const surveyDefPending = Boolean(selected && !matchedSurveyInList && fallbackSurveyDetailQuery.isPending)
 
-  const studentHistoryQuery = useQuery({
-    enabled: ready && !!selected,
-    queryKey: ["surveys", "student-results", selected?.studentId],
-    queryFn: () => surveysApi.listStudentResults(selected!.studentId),
-  })
+  const thresholdsBySurveyId = useMemo(() => {
+    const map = new Map<number, ScoreThresholdDto[]>()
+    for (const s of surveysQuery.data ?? []) {
+      if (s.scoringRules?.thresholds?.length) {
+        map.set(s.surveyId, s.scoringRules.thresholds)
+      }
+    }
+    return map
+  }, [surveysQuery.data])
+
+  const hasFilters = Boolean(urlKeyword.trim() || surveyFilter || statusFilter)
+
+  const clearFilters = () => {
+    clearTimeout(debounceRef.current)
+    setKeywordInput("")
+    set({ q: null, rsurvey: null, rstatus: null, resultId: null })
+  }
+
+  const selectResult = (id: number, shouldScroll = false) => {
+    set({ resultId: String(id) })
+    if (shouldScroll && typeof window !== "undefined" && window.innerWidth < 1024) {
+      requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -103,7 +186,9 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
                 const next = e.target.value
                 setKeywordInput(next)
                 clearTimeout(debounceRef.current)
-                debounceRef.current = setTimeout(() => setDebouncedKeyword(next.trim()), 300)
+                debounceRef.current = setTimeout(() => {
+                  set({ q: next.trim() || null, resultId: null })
+                }, 300)
               }}
               placeholder="MSSV, họ tên sinh viên hoặc tên bộ khảo sát…"
               className={controlClass}
@@ -113,7 +198,7 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
             <select
               id="result-survey-filter"
               value={surveyFilter}
-              onChange={(e) => setSurveyFilter(e.target.value)}
+              onChange={(e) => set({ rsurvey: e.target.value || null, resultId: null })}
               className={selectClass}
             >
               <option value="">Tất cả bộ khảo sát</option>
@@ -128,11 +213,11 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
             <select
               id="result-status-filter"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as "" | SurveyResultStatusType)}
+              onChange={(e) => set({ rstatus: e.target.value || null, resultId: null })}
               className={selectClass}
             >
               <option value="">Tất cả</option>
-              <option value="COMPLETE">Hoàn tất (COMPLETE)</option>
+              <option value="COMPLETE">Hoàn tất</option>
               <option value="INCOMPLETE">Chưa đủ dữ liệu</option>
             </select>
           </Field>
@@ -151,22 +236,45 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
       {resultsQuery.isPending ? (
         <SkeletonRows rows={3} className="h-28 rounded-xl" />
       ) : resultsQuery.isError ? (
-        <Notice tone="error">
-          {(resultsQuery.error as unknown as ApiError)?.message || "Không tải được danh sách kết quả khảo sát."}
-        </Notice>
-      ) : results.length === 0 ? (
-        <EmptyState
-          title="Chưa có phiếu kết quả khảo sát nào khớp bộ lọc. Bạn chỉ xem được kết quả của sinh viên có hồ sơ hỗ trợ được phân công cho bạn."
-        />
+        <div className="space-y-3">
+          <Notice tone="error">
+            {(resultsQuery.error as unknown as ApiError)?.message || "Không tải được danh sách kết quả khảo sát."}
+          </Notice>
+          <button type="button" onClick={() => void resultsQuery.refetch()} className={buttonClass.quiet}>
+            Thử lại
+          </button>
+        </div>
+      ) : results.length === 0 && !selected ? (
+        <div className="space-y-3">
+          <EmptyState
+            title={
+              hasFilters
+                ? "Không tìm thấy phiếu khảo sát nào khớp bộ lọc hiện tại."
+                : "Chưa có phiếu kết quả khảo sát nào. Bạn chỉ xem được kết quả của sinh viên có hồ sơ hỗ trợ được phân công cho bạn."
+            }
+          />
+          {hasFilters && (
+            <div className="flex justify-center">
+              <button type="button" onClick={clearFilters} className={buttonClass.quiet}>
+                Xóa bộ lọc
+              </button>
+            </div>
+          )}
+        </div>
       ) : (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
           {/* Danh sách phiếu bên trái */}
           <section aria-label="Danh sách kết quả khảo sát sinh viên" className="flex flex-col gap-3 lg:col-span-5">
+            <ResultCount
+              count={results.length}
+              noun="kết quả khảo sát"
+              className="text-xs font-medium text-muted-foreground"
+            />
             {results.map((r) => (
               <button
                 key={r.resultId}
                 type="button"
-                onClick={() => setSelectedResultId(r.resultId)}
+                onClick={() => selectResult(r.resultId, true)}
                 aria-current={selected?.resultId === r.resultId ? "true" : undefined}
                 className={listCardClass(selected?.resultId === r.resultId)}
               >
@@ -192,7 +300,13 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
                     <span className="text-xs font-semibold text-primary tabular-nums">
                       {r.score != null ? `${r.score} / ${r.maxScore ?? "?"} đ` : "Chưa tính điểm"}
                     </span>
-                    <LevelBadge level={r.level} status={r.status} />
+                    <LevelBadge
+                      level={r.level}
+                      status={r.status}
+                      score={r.score}
+                      maxScore={r.maxScore}
+                      thresholds={thresholdsBySurveyId.get(r.surveyId)}
+                    />
                   </div>
                   <span className="text-xs text-muted-foreground tabular-nums">
                     {fullDateTimeFmt.format(parseApiDate(r.createdAt))}
@@ -200,20 +314,20 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
                 </div>
               </button>
             ))}
-            <ResultCount
-              count={results.length}
-              noun="kết quả khảo sát"
-              className="text-xs font-medium text-muted-foreground"
-            />
           </section>
 
           {/* Chi tiết kết quả bên phải */}
           {selected && (
             <ResultDetailPane
+              refObj={detailRef}
               result={selected}
               surveyDef={surveyDef}
+              surveyDefPending={surveyDefPending}
+              isOutsideFilter={isOutsideFilter}
+              onClearFilters={clearFilters}
               history={studentHistoryQuery.data ?? []}
-              onSelectHistory={(id) => setSelectedResultId(id)}
+              thresholds={surveyDef?.scoringRules?.thresholds ?? thresholdsBySurveyId.get(selected.surveyId)}
+              onSelectHistory={(id) => selectResult(id, false)}
             />
           )}
         </div>
@@ -223,14 +337,24 @@ export function SurveyResultsView({ ready }: { ready: boolean }) {
 }
 
 function ResultDetailPane({
+  refObj,
   result,
   surveyDef,
+  surveyDefPending,
+  isOutsideFilter,
+  onClearFilters,
   history,
+  thresholds,
   onSelectHistory,
 }: {
+  refObj: React.RefObject<HTMLElement | null>
   result: SurveyResultDto
   surveyDef: SurveyDto | undefined
+  surveyDefPending: boolean
+  isOutsideFilter: boolean
+  onClearFilters: () => void
   history: SurveyResultDto[]
+  thresholds?: ScoreThresholdDto[]
   onSelectHistory: (resultId: number) => void
 }) {
   const answerByQuestionId = useMemo(() => {
@@ -243,9 +367,19 @@ function ResultDetailPane({
 
   return (
     <section
+      ref={refObj}
       aria-label="Chi tiết kết quả khảo sát"
-      className="min-w-0 space-y-5 rounded-xl border border-line bg-card p-6 shadow-card lg:col-span-7"
+      className="min-w-0 scroll-mt-20 space-y-5 rounded-xl border border-line bg-card p-6 shadow-card lg:col-span-7"
     >
+      {isOutsideFilter && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-secondary/30 bg-secondary-soft/50 px-3.5 py-2.5 text-xs text-secondary-ink">
+          <span>Đang xem phiếu lịch sử ngoài bộ lọc hiện tại.</span>
+          <button type="button" onClick={onClearFilters} className={buttonClass.rowQuiet}>
+            Xóa bộ lọc
+          </button>
+        </div>
+      )}
+
       {/* Header sinh viên */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div>
@@ -260,11 +394,21 @@ function ResultDetailPane({
             Nộp lúc <span className="tabular-nums">{fullDateTimeFmt.format(parseApiDate(result.createdAt))}</span>
           </p>
         </div>
-        <ResultStatusChip status={result.status} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ResultStatusChip status={result.status} />
+          {result.studentCode && (
+            <Link
+              href={`/profiles?q=${encodeURIComponent(result.studentCode)}`}
+              className={buttonClass.rowQuiet}
+            >
+              Mở hồ sơ hỗ trợ
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Điểm số & phân loại */}
-      <div className="rounded-xl border border-line bg-surface-low/60 p-4 space-y-2.5">
+      <div className="space-y-2.5 rounded-xl border border-line bg-surface-low/60 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-muted-foreground">Tổng điểm ghi nhận</p>
@@ -278,7 +422,13 @@ function ResultDetailPane({
               )}
             </p>
           </div>
-          <LevelBadge level={result.level} status={result.status} />
+          <LevelBadge
+            level={result.level}
+            status={result.status}
+            score={result.score}
+            maxScore={result.maxScore}
+            thresholds={thresholds}
+          />
         </div>
         {result.levelDescription && <p className="text-xs font-medium text-foreground">{result.levelDescription}</p>}
         {result.recommendation && (
@@ -288,7 +438,7 @@ function ResultDetailPane({
         )}
       </div>
 
-      {/* Cảnh báo y khoa bắt buộc (US13) */}
+      {/* Khuyến cáo phi chẩn đoán */}
       <div className="flex items-start gap-2.5 rounded-lg border border-secondary/30 bg-secondary-soft/50 p-3.5 text-xs leading-5 text-secondary-ink">
         <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
         <p>{result.disclaimer ?? SURVEY_DISCLAIMER}</p>
@@ -297,7 +447,9 @@ function ResultDetailPane({
       {/* Chi tiết từng câu trả lời */}
       <div>
         <SectionLabel>Chi tiết câu trả lời ({result.responses.length} câu đã chọn)</SectionLabel>
-        {surveyDef && surveyDef.questions.length > 0 ? (
+        {surveyDefPending ? (
+          <SkeletonRows rows={3} className="h-14" />
+        ) : surveyDef && surveyDef.questions.length > 0 ? (
           <ol className="space-y-2.5">
             {surveyDef.questions.map((q, idx) => {
               const ans = answerByQuestionId.get(q.id)
@@ -327,7 +479,7 @@ function ResultDetailPane({
                       </>
                     ) : (
                       <span className="font-medium text-amber-800">
-                        Chưa trả lời {q.isRequired ? "(Câu bắt buộc — nguyên nhân INCOMPLETE)" : "(Tùy chọn)"}
+                        Chưa trả lời {q.isRequired ? "(Câu bắt buộc)" : "(Tùy chọn)"}
                       </span>
                     )}
                   </div>
@@ -361,7 +513,7 @@ function ResultDetailPane({
                   <button
                     type="button"
                     onClick={() => onSelectHistory(h.resultId)}
-                    className={`flex w-full flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-surface-low ${
+                    className={`flex min-h-9 w-full flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-surface-low ${
                       isCurrent ? "bg-primary-soft/40 font-semibold" : ""
                     }`}
                   >

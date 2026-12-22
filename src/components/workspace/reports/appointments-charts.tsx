@@ -27,13 +27,13 @@ const STATUS_ORDER: AppointmentStatus[] = [
 ]
 
 export const APPOINTMENT_STATUS_COLOR: Record<AppointmentStatus, string> = {
-  PENDING: "#d97706",
-  CONFIRMED: "#1960a3",
-  RESCHEDULE_REQUESTED: "#7c3aed",
-  COMPLETED: "#006766",
+  PENDING: "#b45309",
+  CONFIRMED: "#006766",
+  RESCHEDULE_REQUESTED: "#0e7490",
+  COMPLETED: "#475569",
   CANCELLED: "#64748b",
-  NO_SHOW: "#b51822",
-  EXPIRED: "#94a3b8",
+  NO_SHOW: "#0c4a6e",
+  EXPIRED: "#526071",
 }
 
 interface TooltipItem {
@@ -128,19 +128,23 @@ export function AppointmentsCharts({ data }: { data: AppointmentsReport }) {
   const useCompactAxis = monthlyData.length > 6
 
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 print:grid-cols-1">
       <Card title="Biểu đồ số lịch hẹn theo trạng thái" className="print-avoid-break">
-        <div className="h-[310px] w-full min-w-0">
+        <div
+          role="img"
+          aria-label={`Biểu đồ số lịch hẹn theo 7 trạng thái, tổng ${data.totalAppointments} lịch hẹn.`}
+          className="h-[310px] w-full min-w-0"
+        >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={statusData} margin={{ top: 10, right: 16, left: 0, bottom: 32 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#d5e7e0" vertical={false} />
               <XAxis
                 dataKey="label"
                 interval={0}
-                tick={{ fontSize: 11, fill: "#4a5568" }}
+                tick={{ fontSize: 12, fill: "#4a5568" }}
                 angle={-15}
                 textAnchor="end"
-                height={56}
+                height={58}
               />
               <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#4a5568" }} width={36} />
               <Tooltip content={<StatusTooltip total={data.totalAppointments} />} cursor={{ fill: "rgb(0 103 102 / 0.06)" }} />
@@ -152,41 +156,90 @@ export function AppointmentsCharts({ data }: { data: AppointmentsReport }) {
             </BarChart>
           </ResponsiveContainer>
         </div>
+        <table className="sr-only">
+          <caption>Bảng số liệu lịch hẹn theo trạng thái</caption>
+          <thead>
+            <tr>
+              <th scope="col">Trạng thái</th>
+              <th scope="col">Số lịch hẹn</th>
+            </tr>
+          </thead>
+          <tbody>
+            {statusData.map((row) => (
+              <tr key={row.status}>
+                <td>{row.label}</td>
+                <td>{row.count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </Card>
 
       <Card title="Biểu đồ phân bố lịch hẹn theo tháng và trạng thái" className="print-avoid-break">
         {monthlyData.length === 0 ? (
           <EmptyState title="Chưa có dữ liệu phân bố theo tháng." />
         ) : (
-          <div className="h-[310px] w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyData} margin={{ top: 10, right: 16, left: 0, bottom: useCompactAxis ? 16 : 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#d5e7e0" vertical={false} />
-                <XAxis
-                  dataKey={useCompactAxis ? "shortLabel" : "label"}
-                  interval={monthlyData.length > 18 ? 1 : 0}
-                  angle={useCompactAxis ? -30 : 0}
-                  textAnchor={useCompactAxis ? "end" : "middle"}
-                  height={useCompactAxis ? 46 : 30}
-                  tick={{ fontSize: 11, fill: "#4a5568" }}
-                />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#4a5568" }} width={36} />
-                <Tooltip content={<MonthlyTooltip />} cursor={{ fill: "rgb(0 103 102 / 0.06)" }} />
-                <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
-                {STATUS_ORDER.map((status) => (
-                  <Bar
-                    key={status}
-                    dataKey={status}
-                    name={APPOINTMENT_STATUS_LABEL[status]}
-                    stackId="status"
-                    fill={APPOINTMENT_STATUS_COLOR[status]}
-                    maxBarSize={48}
-                    isAnimationActive={false}
+          <>
+            <div
+              role="img"
+              aria-label={`Biểu đồ phân bố lịch hẹn theo ${monthlyData.length} tháng và 7 trạng thái.`}
+              className="h-[310px] w-full min-w-0"
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={monthlyData} margin={{ top: 10, right: 16, left: 0, bottom: useCompactAxis ? 16 : 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#d5e7e0" vertical={false} />
+                  <XAxis
+                    dataKey={useCompactAxis ? "shortLabel" : "label"}
+                    interval={monthlyData.length > 18 ? 1 : 0}
+                    angle={useCompactAxis ? -30 : 0}
+                    textAnchor={useCompactAxis ? "end" : "middle"}
+                    height={useCompactAxis ? 46 : 30}
+                    tick={{ fontSize: 12, fill: "#4a5568" }}
                   />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#4a5568" }} width={36} />
+                  <Tooltip content={<MonthlyTooltip />} cursor={{ fill: "rgb(0 103 102 / 0.06)" }} />
+                  <Legend
+                    wrapperStyle={{ fontSize: 12, paddingTop: 6 }}
+                    formatter={(value) => <span className="text-xs text-foreground">{value}</span>}
+                  />
+                  {STATUS_ORDER.map((status) => (
+                    <Bar
+                      key={status}
+                      dataKey={status}
+                      name={APPOINTMENT_STATUS_LABEL[status]}
+                      stackId="status"
+                      fill={APPOINTMENT_STATUS_COLOR[status]}
+                      maxBarSize={48}
+                      isAnimationActive={false}
+                    />
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <table className="sr-only">
+              <caption>Bảng số liệu lịch hẹn theo tháng và trạng thái</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Tháng</th>
+                  <th scope="col">Tổng</th>
+                  {STATUS_ORDER.map((s) => (
+                    <th key={s} scope="col">{APPOINTMENT_STATUS_LABEL[s]}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {monthlyData.map((row) => (
+                  <tr key={row.month}>
+                    <td>{row.label}</td>
+                    <td>{row.total}</td>
+                    {STATUS_ORDER.map((s) => (
+                      <td key={s}>{Number((row as Record<string, unknown>)[s] ?? 0)}</td>
+                    ))}
+                  </tr>
                 ))}
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+              </tbody>
+            </table>
+          </>
         )}
       </Card>
     </div>

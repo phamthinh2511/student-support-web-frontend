@@ -58,8 +58,16 @@ export async function signOut(): Promise<void> {
   }
   resetSessionStores()
   if (typeof window !== "undefined") {
-    sessionStorage.clear()
-    localStorage.clear()
+    for (const key of ["ss-auth", "ss-filters", "ss-notification-prefs"]) {
+      localStorage.removeItem(key)
+      sessionStorage.removeItem(key)
+    }
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i)
+      if (k && (k.startsWith("se100:") || k.startsWith("ss-"))) {
+        sessionStorage.removeItem(k)
+      }
+    }
     window.location.assign(new URL("/login", window.location.origin).toString())
   }
 }

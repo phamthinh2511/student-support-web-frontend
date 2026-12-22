@@ -106,7 +106,7 @@
   --accent-foreground: #004d4c;
   --destructive: var(--sos);
   --border: var(--line);
-  --input: #b8d3c9;
+  --input: #6c8c81;
   --ring: #006766;
   --radius: 0.75rem;
 
@@ -239,6 +239,10 @@
   .print-avoid-break {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  table {
+    border-collapse: collapse;
   }
 }
 
@@ -602,6 +606,9 @@ dialog[open]::backdrop {
   }
   .ui-glass-sidebar {
     background-color: var(--surface-low) !important;
+    backdrop-filter: none !important;
+  }
+  .ui-drawer-backdrop {
     backdrop-filter: none !important;
   }
 }

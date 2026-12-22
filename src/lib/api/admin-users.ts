@@ -16,8 +16,7 @@ interface BackendUser {
   createdAt: string
 }
 
-/** BE tối đa 100 dòng/trang; màn quản trị hiện lấy trang đầu. */
-const PAGE_SIZE = 100
+const DEFAULT_PAGE_SIZE = 20
 
 const toListItem = (u: BackendUser): AdminUserListItem => ({
   userId: u.userId,
@@ -35,14 +34,69 @@ export interface CreatedAccount {
   temporaryPassword: string | null
 }
 
+export interface AdminUserPage {
+  items: AdminUserListItem[]
+  totalElements: number
+  totalPages: number
+  page: number
+  size: number
+}
+
+export interface AdminUserStats {
+  total: number
+  totalByRole: Partial<Record<UserRole, number>>
+  totalByStatus: Partial<Record<UserStatus, number>>
+  byRoleAndStatus: Partial<Record<UserRole, Partial<Record<UserStatus, number>>>>
+}
+
 export const adminUsersApi = {
-  async list(q: AdminUserQuery): Promise<AdminUserListItem[]> {
-    if (!USE_BACKEND) return mockAdminApi.listUsers(q)
+  async listPage(q: AdminUserQuery): Promise<AdminUserPage> {
+    const pageIdx = Math.max(0, q.page ?? 0)
+    const size = q.size ?? DEFAULT_PAGE_SIZE
+    if (!USE_BACKEND) {
+      const all = await mockAdminApi.listUsers(q)
+      const start = pageIdx * size
+      return {
+        items: all.slice(start, start + size),
+        totalElements: all.length,
+        totalPages: Math.max(1, Math.ceil(all.length / size)),
+        page: pageIdx,
+        size,
+      }
+    }
     const page = await request<PageResponse<BackendUser>>("/admin/users", {
-      query: { keyword: q.q, role: q.role, status: q.status, size: PAGE_SIZE, sort: "createdAt,desc" },
+      query: { keyword: q.q, role: q.role, status: q.status, page: pageIdx, size, sort: "createdAt,desc" },
     })
-    // Việc cần xử lý (chờ kích hoạt) lên đầu như bản mock.
-    return page.content.map(toListItem).sort((a, b) => Number(b.status === "PENDING") - Number(a.status === "PENDING"))
+    return {
+      items: page.content.map(toListItem),
+      totalElements: page.totalElements,
+      totalPages: Math.max(1, page.totalPages),
+      page: page.page,
+      size: page.size,
+    }
+  },
+
+  async list(q: AdminUserQuery): Promise<AdminUserListItem[]> {
+    const res = await this.listPage({ ...q, page: 0, size: q.size ?? 100 })
+    return res.items.sort((a, b) => Number(b.status === "PENDING") - Number(a.status === "PENDING"))
+  },
+
+  async stats(): Promise<AdminUserStats> {
+    if (!USE_BACKEND) {
+      const all = await mockAdminApi.listUsers({})
+      const totalByRole: Partial<Record<UserRole, number>> = {}
+      const totalByStatus: Partial<Record<UserStatus, number>> = {}
+      const byRoleAndStatus: Partial<Record<UserRole, Partial<Record<UserStatus, number>>>> = {}
+      for (const u of all) {
+        totalByRole[u.role] = (totalByRole[u.role] ?? 0) + 1
+        totalByStatus[u.status] = (totalByStatus[u.status] ?? 0) + 1
+        const roleBucket = byRoleAndStatus[u.role] ?? {}
+        roleBucket[u.status] = (roleBucket[u.status] ?? 0) + 1
+        byRoleAndStatus[u.role] = roleBucket
+      }
+      return { total: all.length, totalByRole, totalByStatus, byRoleAndStatus }
+    }
+    return request<AdminUserStats>("/admin/users/stats")
   },
 
   /** BE bắt buộc lý do (ghi System_Logs) và chặn bước chuyển không hợp lệ. */

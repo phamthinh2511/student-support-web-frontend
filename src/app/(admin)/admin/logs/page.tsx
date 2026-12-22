@@ -1,13 +1,13 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { LogsView } from "@/components/admin/logs/logs-view"
+import { SkeletonRows } from "@/components/workspace/panel"
 
-export const metadata: Metadata = { title: "Nhật ký và lỗi gửi" }
+export const metadata: Metadata = { title: "Nhật ký hệ thống" }
 
 export default function LogsPage() {
-  // Bộ lọc đọc từ URL (useSearchParams) nên cần ranh giới Suspense.
   return (
-    <Suspense>
+    <Suspense fallback={<SkeletonRows rows={3} className="h-24 rounded-xl" />}>
       <LogsView />
     </Suspense>
   )

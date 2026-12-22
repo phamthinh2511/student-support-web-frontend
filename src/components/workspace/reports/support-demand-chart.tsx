@@ -68,20 +68,24 @@ export function SupportDemandChart({
         <EmptyState title="Chưa có yêu cầu hỗ trợ hoặc sự kiện nào trong khoảng thời gian đã chọn." />
       ) : visibleRows.length === 0 ? (
         <EmptyState
-          title={`Tất cả các nhóm có phát sinh đều dưới ngưỡng ẩn danh (< ${threshold} sinh viên duy nhất) nên được gộp để bảo vệ quyền riêng tư (FR-52).`}
+          title={`Tất cả các nhóm có phát sinh đều dưới ngưỡng ẩn danh (< ${threshold} sinh viên duy nhất) nên được gộp để bảo vệ quyền riêng tư.`}
         />
       ) : (
         <div className="space-y-3">
-          <div className="h-[240px] w-full min-w-0">
+          <div
+            role="img"
+            aria-label={`Biểu đồ phân bố nhu cầu hỗ trợ theo ${visibleRows.length} nhóm vấn đề đủ ngưỡng ẩn danh.`}
+            className="h-[240px] w-full min-w-0"
+          >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={visibleRows}
                 layout="vertical"
-                margin={{ top: 6, right: 20, left: 16, bottom: 6 }}
+                margin={{ top: 6, right: 20, left: 4, bottom: 6 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#d5e7e0" horizontal={false} />
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: "#4a5568" }} />
-                <YAxis type="category" dataKey="label" width={150} tick={{ fontSize: 12, fill: "#121c2c" }} />
+                <YAxis type="category" dataKey="label" width={124} tick={{ fontSize: 12, fill: "#121c2c" }} />
                 <Tooltip content={<DemandTooltip />} cursor={{ fill: "rgb(0 103 102 / 0.06)" }} />
                 <Bar
                   dataKey="value"
@@ -94,9 +98,28 @@ export function SupportDemandChart({
               </BarChart>
             </ResponsiveContainer>
           </div>
+          <table className="sr-only">
+            <caption>Bảng phân bố nhóm vấn đề đủ ngưỡng hiển thị</caption>
+            <thead>
+              <tr>
+                <th scope="col">Nhóm vấn đề</th>
+                <th scope="col">Số yêu cầu</th>
+                <th scope="col">Sinh viên duy nhất</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleRows.map((row) => (
+                <tr key={row.label}>
+                  <td>{row.label}</td>
+                  <td>{row.value}</td>
+                  <td>{row.uniqueStudents ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           {suppressedCount > 0 && (
             <p className="text-xs text-muted-foreground">
-              {suppressedCount} nhóm dưới ngưỡng ({`< ${threshold}`} sinh viên duy nhất) không hiển thị cột riêng trên biểu đồ để tránh suy luận danh tính (FR-52).
+              {suppressedCount} nhóm dưới ngưỡng ({`< ${threshold}`} sinh viên duy nhất) không hiển thị cột riêng trên biểu đồ để tránh suy luận danh tính.
             </p>
           )}
         </div>

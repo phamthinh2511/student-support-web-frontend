@@ -76,6 +76,8 @@ export interface AdminUserQuery {
   q?: string
   role?: UserRole
   status?: UserStatus
+  page?: number
+  size?: number
 }
 
 /** POST /admin/counselors - tạo tài khoản chuyên viên theo phân công đã duyệt. */
@@ -139,18 +141,25 @@ export interface SystemLogView {
   createdAt: ISODateTime
   /** null = hệ thống tự thực hiện (leo thang, nhắc việc…). */
   username: string | null
+  role?: UserRole | null
   action: string
   targetEntity: string | null
   /** Mã hiển thị của đối tượng (vd mã sự kiện), không chứa nội dung. */
   targetCode: string | null
   result: LogResult
+  ipAddress?: string | null
 }
 
 export interface SystemLogQuery {
   username?: string
   action?: string
+  result?: LogResult
   /** "YYYY-MM-DD", tính từ 00:00 giờ địa phương. */
   from?: ISODate
+  /** "YYYY-MM-DD", tính hết ngày địa phương. */
+  to?: ISODate
+  page?: number
+  size?: number
 }
 
 export interface FailedAlertView {

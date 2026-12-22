@@ -9,7 +9,7 @@ export function AdminSurveysView() {
 
   return (
     <>
-      <PageHeader title="Quản lý bộ khảo sát" />
+      <PageHeader title="Bộ khảo sát" />
       <SurveyCatalogView role="ADMIN" ready={ready} />
     </>
   )

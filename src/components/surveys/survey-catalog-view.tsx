@@ -2,16 +2,26 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CheckCircle2, ClipboardCheck, Copy, FilePlus2, Pencil, Power, RefreshCw, ShieldAlert, Trash2 } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { toast } from "sonner"
 import { surveysApi, type SurveyDto } from "@/lib/api/surveys"
 import { dateFmt, fullDateTimeFmt, parseApiDate } from "@/lib/format"
+import { foldVietnamese } from "@/lib/text"
+import { cn } from "@/lib/utils"
 import type { ApiError } from "@/types"
-import { buttonClass, Card, ConfirmDialog, controlClass, Field, Notice, ResultCount, selectClass } from "@/components/common/ui"
+import { buttonClass, Card, ConfirmDialog, controlClass, Field, Notice, ResultCount, useSearchParamState } from "@/components/common/ui"
 import { Chip, EmptyState, SkeletonRows } from "@/components/workspace/panel"
 import { listCardClass, SectionLabel } from "@/components/workspace/status"
 import { CreateSurveyDialog } from "./create-survey-dialog"
 
 type StatusFilter = "ALL" | "ACTIVE" | "APPROVED" | "DRAFT"
+
+const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
+  { value: "ALL", label: "Tất cả" },
+  { value: "ACTIVE", label: "Đang phát hành" },
+  { value: "APPROVED", label: "Đã duyệt · Chờ bật" },
+  { value: "DRAFT", label: "Bản nháp" },
+]
 
 function SurveyStatusChip({ s }: { s: SurveyDto }) {
   if (s.isActiveVersion) {
@@ -31,9 +41,23 @@ export function SurveyCatalogView({
   ready: boolean
 }) {
   const qc = useQueryClient()
-  const [search, setSearch] = useState("")
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL")
-  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const { params, set } = useSearchParamState()
+  const detailRef = useRef<HTMLElement>(null)
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  const urlSearch = params.get("cq") ?? ""
+  const rawStatus = params.get("cstatus")
+  const statusFilter: StatusFilter =
+    rawStatus === "ACTIVE" || rawStatus === "APPROVED" || rawStatus === "DRAFT" ? rawStatus : "ALL"
+  const rawSelectedId = Number(params.get("surveyId"))
+  const selectedId = Number.isFinite(rawSelectedId) && rawSelectedId > 0 ? rawSelectedId : null
+
+  const [searchInput, setSearchInput] = useState(urlSearch)
+  useEffect(() => {
+    setSearchInput(urlSearch)
+  }, [urlSearch])
+  useEffect(() => () => clearTimeout(debounceRef.current), [])
+
   const [dialogState, setDialogState] = useState<{ mode: "create" | "edit" | "clone"; survey: SurveyDto | null } | null>(null)
   const [confirmApprove, setConfirmApprove] = useState<SurveyDto | null>(null)
   const [confirmActivate, setConfirmActivate] = useState<SurveyDto | null>(null)
@@ -54,27 +78,40 @@ export function SurveyCatalogView({
     const active = allSurveys.filter((s) => s.isActiveVersion).length
     const approvedIdle = allSurveys.filter((s) => s.isApproved && !s.isActiveVersion).length
     const draft = allSurveys.filter((s) => !s.isApproved).length
-    return { total: allSurveys.length, active, approvedIdle, draft }
+    return { ALL: allSurveys.length, ACTIVE: active, APPROVED: approvedIdle, DRAFT: draft }
   }, [allSurveys])
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
+    const q = foldVietnamese(urlSearch.trim())
     return allSurveys.filter((s) => {
       if (statusFilter === "ACTIVE" && !s.isActiveVersion) return false
       if (statusFilter === "APPROVED" && (!s.isApproved || s.isActiveVersion)) return false
       if (statusFilter === "DRAFT" && s.isApproved) return false
       if (q) {
-        const hay = `${s.title} ${s.version} ${s.source ?? ""}`.toLowerCase()
+        const hay = foldVietnamese(`${s.title} ${s.version} ${s.source ?? ""}`)
         if (!hay.includes(q)) return false
       }
       return true
     })
-  }, [allSurveys, search, statusFilter])
+  }, [allSurveys, urlSearch, statusFilter])
 
   const selected = useMemo(() => {
     if (filtered.length === 0) return null
     return filtered.find((s) => s.surveyId === selectedId) ?? filtered[0]
   }, [filtered, selectedId])
+
+  const selectSurvey = (id: number, shouldScroll = false) => {
+    set({ surveyId: String(id) })
+    if (shouldScroll && typeof window !== "undefined" && window.innerWidth < 1024) {
+      requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
+    }
+  }
+
+  const clearFilters = () => {
+    clearTimeout(debounceRef.current)
+    setSearchInput("")
+    set({ cq: null, cstatus: null, surveyId: null })
+  }
 
   const invalidateAll = () => {
     void qc.invalidateQueries({ queryKey: ["surveys"] })
@@ -85,16 +122,17 @@ export function SurveyCatalogView({
     mutationFn: (surveyId: number) => surveysApi.approve(surveyId),
     onSuccess: (survey) => {
       setConfirmApprove(null)
-      setSelectedId(survey.surveyId)
+      set({ surveyId: String(survey.surveyId) })
       invalidateAll()
-      setNotice({
-        tone: "success",
-        text: `Đã phê duyệt "${survey.title}" (${survey.version}). Quản trị viên có thể kích hoạt phát hành cho sinh viên (Phương án A).`,
-      })
+      const msg = `Đã phê duyệt "${survey.title}" (${survey.version}). Quản trị viên có thể kích hoạt phát hành cho sinh viên.`
+      toast.success(msg)
+      setNotice({ tone: "success", text: msg })
     },
     onError: (err: ApiError) => {
       setConfirmApprove(null)
-      setNotice({ tone: "error", text: err?.message || "Không thể phê duyệt bộ khảo sát." })
+      const msg = err?.message || "Không thể phê duyệt bộ khảo sát."
+      toast.error(msg)
+      setNotice({ tone: "error", text: msg })
     },
   })
 
@@ -102,16 +140,17 @@ export function SurveyCatalogView({
     mutationFn: (surveyId: number) => surveysApi.activate(surveyId),
     onSuccess: (survey) => {
       setConfirmActivate(null)
-      setSelectedId(survey.surveyId)
+      set({ surveyId: String(survey.surveyId) })
       invalidateAll()
-      setNotice({
-        tone: "success",
-        text: `Đã kích hoạt "${survey.title}" (${survey.version}) làm bộ khảo sát hoạt động duy nhất toàn hệ thống.`,
-      })
+      const msg = `Đã kích hoạt "${survey.title}" (${survey.version}) làm bộ khảo sát hoạt động duy nhất toàn hệ thống.`
+      toast.success(msg)
+      setNotice({ tone: "success", text: msg })
     },
     onError: (err: ApiError) => {
       setConfirmActivate(null)
-      setNotice({ tone: "error", text: err?.message || "Không thể kích hoạt bộ khảo sát." })
+      const msg = err?.message || "Không thể kích hoạt bộ khảo sát."
+      toast.error(msg)
+      setNotice({ tone: "error", text: msg })
     },
   })
 
@@ -119,16 +158,17 @@ export function SurveyCatalogView({
     mutationFn: (surveyId: number) => surveysApi.deactivate(surveyId),
     onSuccess: (survey) => {
       setConfirmDeactivate(null)
-      setSelectedId(survey.surveyId)
+      set({ surveyId: String(survey.surveyId) })
       invalidateAll()
-      setNotice({
-        tone: "success",
-        text: `Đã tắt kích hoạt "${survey.title}" (${survey.version}). Hiện chưa có bộ khảo sát nào phát hành cho sinh viên.`,
-      })
+      const msg = `Đã tắt kích hoạt "${survey.title}" (${survey.version}). Hiện chưa có bộ khảo sát nào phát hành cho sinh viên.`
+      toast.success(msg)
+      setNotice({ tone: "success", text: msg })
     },
     onError: (err: ApiError) => {
       setConfirmDeactivate(null)
-      setNotice({ tone: "error", text: err?.message || "Không thể tắt kích hoạt bộ khảo sát." })
+      const msg = err?.message || "Không thể tắt kích hoạt bộ khảo sát."
+      toast.error(msg)
+      setNotice({ tone: "error", text: msg })
     },
   })
 
@@ -137,23 +177,31 @@ export function SurveyCatalogView({
     onSuccess: () => {
       const deletedTitle = confirmDelete ? `${confirmDelete.title} (${confirmDelete.version})` : ""
       setConfirmDelete(null)
-      setSelectedId(null)
+      set({ surveyId: null })
       invalidateAll()
-      setNotice({ tone: "success", text: `Đã xóa bộ khảo sát ${deletedTitle}.` })
+      const msg = `Đã xóa bộ khảo sát ${deletedTitle}.`
+      toast.success(msg)
+      setNotice({ tone: "success", text: msg })
     },
     onError: (err: ApiError) => {
       setConfirmDelete(null)
-      setNotice({ tone: "error", text: err?.message || "Không thể xóa bộ khảo sát." })
+      const msg = err?.message || "Không thể xóa bộ khảo sát."
+      toast.error(msg)
+      setNotice({ tone: "error", text: msg })
     },
   })
 
+  const hasFilters = Boolean(urlSearch.trim() || statusFilter !== "ALL")
+
   return (
     <div className="space-y-4">
-      <div aria-live="polite">{notice && <Notice tone={notice.tone}>{notice.text}</Notice>}</div>
+      <div aria-live="polite" className="empty:hidden">
+        {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
+      </div>
 
       {/* Banner bộ khảo sát đang phát hành duy nhất toàn hệ thống */}
       {currentActiveSurvey ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary-soft/94 px-4 py-3 text-sm text-accent-foreground shadow-card backdrop-blur-md">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary-soft/90 px-4 py-3 text-sm text-accent-foreground shadow-card">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 aria-hidden className="size-4 shrink-0 text-primary" />
             <span>
@@ -162,63 +210,69 @@ export function SurveyCatalogView({
           </div>
           <button
             type="button"
-            onClick={() => setSelectedId(currentActiveSurvey.surveyId)}
-            className="text-xs font-semibold text-primary hover:underline"
+            onClick={() => selectSurvey(currentActiveSurvey.surveyId, true)}
+            className="inline-flex min-h-9 items-center rounded-md px-2 text-xs font-semibold text-primary hover:bg-primary-soft hover:underline"
           >
             Xem chi tiết
           </button>
         </div>
-      ) : !surveysQuery.isPending && (
-        <Notice tone="info">
-          Hiện chưa có bộ khảo sát nào đang kích hoạt phát hành cho sinh viên. Quản trị viên có thể chọn một bộ đã phê duyệt để kích hoạt.
-        </Notice>
+      ) : (
+        !surveysQuery.isPending && (
+          <Notice tone="info">
+            Hiện chưa có bộ khảo sát nào đang kích hoạt phát hành cho sinh viên. Quản trị viên có thể chọn một bộ đã phê duyệt để kích hoạt.
+          </Notice>
+        )
       )}
 
-      {/* Thống kê tổng quan */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="ui-surface-hover rounded-xl border border-line bg-card p-4 shadow-card">
-          <p className="text-xs font-medium text-muted-foreground">Tổng bộ đề</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums">{counts.total}</p>
+      {/* Thanh lọc trạng thái dạng pill (thay thế KPI tĩnh & dropdown trùng) + tìm kiếm */}
+      <Card className="space-y-4">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo trạng thái bộ khảo sát">
+          {STATUS_FILTERS.map((f) => {
+            const active = statusFilter === f.value
+            return (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => set({ cstatus: f.value === "ALL" ? null : f.value, surveyId: null })}
+                className={cn(
+                  "inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
+                  active
+                    ? "border-primary bg-primary text-primary-foreground shadow-card"
+                    : "border-line bg-surface-low/60 text-foreground hover:bg-surface-low",
+                )}
+              >
+                <span>{f.label}</span>
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-xs leading-none tabular-nums",
+                    active ? "bg-primary-hover/80 text-primary-foreground" : "bg-card text-muted-foreground",
+                  )}
+                >
+                  {counts[f.value]}
+                </span>
+              </button>
+            )
+          })}
         </div>
-        <div className="ui-surface-hover rounded-xl border border-line bg-card p-4 shadow-card">
-          <p className="text-xs font-medium text-muted-foreground">Đang phát hành</p>
-          <p className="mt-1 text-2xl font-semibold text-primary tabular-nums">{counts.active}</p>
-        </div>
-        <div className="ui-surface-hover rounded-xl border border-line bg-card p-4 shadow-card">
-          <p className="text-xs font-medium text-muted-foreground">Đã duyệt (chờ bật)</p>
-          <p className="mt-1 text-2xl font-semibold text-secondary tabular-nums">{counts.approvedIdle}</p>
-        </div>
-        <div className="ui-surface-hover rounded-xl border border-line bg-card p-4 shadow-card">
-          <p className="text-xs font-medium text-muted-foreground">Bản nháp chờ duyệt</p>
-          <p className="mt-1 text-2xl font-semibold text-amber-700 tabular-nums">{counts.draft}</p>
-        </div>
-      </div>
 
-      {/* Thanh tìm kiếm & nút Tạo mới */}
-      <Card>
-        <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-[minmax(0,1fr)_220px_auto_auto]">
+        <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
           <Field id="survey-search" label="Tìm bộ khảo sát">
             <input
               id="survey-search"
               type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              value={searchInput}
+              onChange={(e) => {
+                const next = e.target.value
+                setSearchInput(next)
+                clearTimeout(debounceRef.current)
+                debounceRef.current = setTimeout(() => {
+                  set({ cq: next.trim() || null, surveyId: null })
+                }, 250)
+              }}
               placeholder="Tên khảo sát, phiên bản hoặc nguồn…"
               className={controlClass}
             />
-          </Field>
-          <Field id="survey-status-filter" label="Trạng thái">
-            <select
-              id="survey-status-filter"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-              className={selectClass}
-            >
-              <option value="ALL">Tất cả</option>
-              <option value="ACTIVE">Đang phát hành</option>
-              <option value="APPROVED">Đã duyệt · Chờ kích hoạt</option>
-              <option value="DRAFT">Bản nháp · Chờ duyệt</option>
-            </select>
           </Field>
           <button
             type="button"
@@ -229,7 +283,11 @@ export function SurveyCatalogView({
             <RefreshCw aria-hidden className="size-4" />
             Làm mới
           </button>
-          <button type="button" onClick={() => setDialogState({ mode: "create", survey: null })} className={buttonClass.primary}>
+          <button
+            type="button"
+            onClick={() => setDialogState({ mode: "create", survey: null })}
+            className={role === "ADMIN" ? buttonClass.secondary : buttonClass.primary}
+          >
             <FilePlus2 aria-hidden className="size-4" />
             Tạo bộ khảo sát
           </button>
@@ -240,26 +298,45 @@ export function SurveyCatalogView({
       {surveysQuery.isPending ? (
         <SkeletonRows rows={3} className="h-28 rounded-xl" />
       ) : surveysQuery.isError ? (
-        <Notice tone="error">
-          {(surveysQuery.error as unknown as ApiError)?.message || "Không tải được danh sách bộ khảo sát."}
-        </Notice>
+        <div className="space-y-3">
+          <Notice tone="error">
+            {(surveysQuery.error as unknown as ApiError)?.message || "Không tải được danh sách bộ khảo sát."}
+          </Notice>
+          <button type="button" onClick={() => void surveysQuery.refetch()} className={buttonClass.quiet}>
+            Thử lại
+          </button>
+        </div>
       ) : filtered.length === 0 ? (
-        <EmptyState
-          title={
-            allSurveys.length === 0
-              ? "Chưa có bộ khảo sát nào trong hệ thống. Bấm 'Tạo bộ khảo sát' để bắt đầu."
-              : "Không có bộ khảo sát nào khớp bộ lọc hiện tại."
-          }
-        />
+        <div className="space-y-3">
+          <EmptyState
+            title={
+              allSurveys.length === 0
+                ? "Chưa có bộ khảo sát nào trong hệ thống. Bấm 'Tạo bộ khảo sát' để bắt đầu."
+                : "Không có bộ khảo sát nào khớp bộ lọc hiện tại."
+            }
+          />
+          {hasFilters && allSurveys.length > 0 && (
+            <div className="flex justify-center">
+              <button type="button" onClick={clearFilters} className={buttonClass.quiet}>
+                Xóa bộ lọc
+              </button>
+            </div>
+          )}
+        </div>
       ) : (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
           {/* Danh sách bên trái */}
           <section aria-label="Danh sách bộ khảo sát" className="flex flex-col gap-3 lg:col-span-5">
+            <ResultCount
+              count={filtered.length}
+              noun="bộ khảo sát"
+              className="text-xs font-medium text-muted-foreground"
+            />
             {filtered.map((s) => (
               <button
                 key={s.surveyId}
                 type="button"
-                onClick={() => setSelectedId(s.surveyId)}
+                onClick={() => selectSurvey(s.surveyId, true)}
                 aria-current={selected?.surveyId === s.surveyId ? "true" : undefined}
                 className={listCardClass(selected?.surveyId === s.surveyId)}
               >
@@ -276,18 +353,14 @@ export function SurveyCatalogView({
                 </p>
               </button>
             ))}
-            <ResultCount
-              count={filtered.length}
-              noun="bộ khảo sát"
-              className="text-xs font-medium text-muted-foreground"
-            />
           </section>
 
           {/* Chi tiết bên phải */}
           {selected && (
             <section
+              ref={detailRef}
               aria-label="Chi tiết bộ khảo sát"
-              className="min-w-0 space-y-5 rounded-xl border border-line bg-card p-6 shadow-card lg:col-span-7"
+              className="min-w-0 scroll-mt-20 space-y-5 rounded-xl border border-line bg-card p-6 shadow-card lg:col-span-7"
             >
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
                 <div className="space-y-1.5">
@@ -306,7 +379,7 @@ export function SurveyCatalogView({
               <div className="grid grid-cols-1 gap-3 rounded-lg bg-surface-low p-3.5 text-xs sm:grid-cols-2">
                 <div>
                   <span className="text-muted-foreground">Người tạo bản nháp: </span>
-                  <span className="font-medium text-foreground">{selected.createdByName ?? "Quản trị viên"}</span>
+                  <span className="font-medium text-foreground">{selected.createdByName ?? "Chưa rõ"}</span>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Thời điểm tạo: </span>
@@ -354,17 +427,17 @@ export function SurveyCatalogView({
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(selected)}
-                    className="inline-flex h-9 items-center rounded-md border border-sos/40 bg-card px-3 text-[13px] font-medium whitespace-nowrap text-sos-ink transition-[transform,background-color] duration-150 ease-[var(--ease-out)] hover:bg-sos-soft enabled:active:scale-[0.98] motion-reduce:active:scale-100"
+                    className={buttonClass.rowDestructive}
                   >
-                    <Trash2 aria-hidden className="mr-1.5 size-3.5" />
+                    <Trash2 aria-hidden className="size-3.5" />
                     Xóa
                   </button>
                 )}
               </div>
 
-              {/* Khối hành động RBAC theo Phương án A (Counselor duyệt, Admin kích hoạt/tắt) */}
+              {/* Khối hành động RBAC (Counselor duyệt, Admin kích hoạt/tắt) */}
               <div>
-                <SectionLabel>Trạng thái phê duyệt & Phát hành (Phương án A)</SectionLabel>
+                <SectionLabel>Trạng thái phê duyệt & Phát hành</SectionLabel>
                 {!selected.isApproved ? (
                   role === "COUNSELOR" ? (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50/70 p-4">
@@ -408,14 +481,14 @@ export function SurveyCatalogView({
                     </div>
                   ) : (
                     <Notice tone="info">
-                      Bộ khảo sát đã được phê duyệt. Vui lòng chờ Quản trị viên kích hoạt phát hành cho sinh viên (Phương án A).
+                      Bộ khảo sát đã được phê duyệt. Vui lòng chờ Quản trị viên kích hoạt phát hành cho sinh viên.
                     </Notice>
                   )
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary-soft/60 p-4">
                     <span className="inline-flex items-center gap-2 text-sm font-medium text-accent-foreground">
                       <CheckCircle2 aria-hidden className="size-4 shrink-0 text-primary" />
-                      Bộ khảo sát này đang phát hành chính thức cho sinh viên trên ứng dụng Android.
+                      Bộ khảo sát này đang phát hành chính thức cho sinh viên trên ứng dụng di động.
                     </span>
                     {role === "ADMIN" && (
                       <button
@@ -485,7 +558,7 @@ export function SurveyCatalogView({
                     ))}
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Lưu ý (BR-03 / US13): Điểm khảo sát chỉ mang tính chất tham khảo cho buổi tham vấn, không tự động kích hoạt cảnh báo SOS.
+                    Lưu ý: Điểm khảo sát chỉ mang tính chất tham khảo cho buổi tham vấn, không tự động kích hoạt cảnh báo SOS.
                   </p>
                 </div>
               )}
@@ -504,23 +577,22 @@ export function SurveyCatalogView({
         onCreated={(saved) => {
           const prevMode = dialogState?.mode ?? "create"
           setDialogState(null)
-          setSelectedId(saved.surveyId)
+          set({ surveyId: String(saved.surveyId) })
           invalidateAll()
-          setNotice({
-            tone: "success",
-            text:
-              prevMode === "edit"
-                ? `Đã cập nhật bản nháp "${saved.title}" (${saved.version}).`
-                : `Đã tạo bản nháp "${saved.title}" (${saved.version}). ${
-                    role === "COUNSELOR"
-                      ? "Bấm 'Phê duyệt bộ khảo sát' để trình Quản trị viên kích hoạt."
-                      : "Đang chờ Chuyên viên tâm lý phê duyệt."
-                  }`,
-          })
+          const msg =
+            prevMode === "edit"
+              ? `Đã cập nhật bản nháp "${saved.title}" (${saved.version}).`
+              : `Đã tạo bản nháp "${saved.title}" (${saved.version}). ${
+                  role === "COUNSELOR"
+                    ? "Bấm 'Phê duyệt bộ khảo sát' để trình Quản trị viên kích hoạt."
+                    : "Đang chờ Chuyên viên tâm lý phê duyệt."
+                }`
+          toast.success(msg)
+          setNotice({ tone: "success", text: msg })
         }}
       />
 
-      {/* Dialog xác nhận phê duyệt (CHỈ Counselor, KHÔNG kích hoạt) */}
+      {/* Dialog xác nhận phê duyệt */}
       <ConfirmDialog
         open={confirmApprove !== null}
         title="Phê duyệt bộ khảo sát này?"
@@ -539,7 +611,7 @@ export function SurveyCatalogView({
         onClose={() => setConfirmApprove(null)}
       />
 
-      {/* Dialog xác nhận kích hoạt (CHỈ Admin, duy nhất 1 bộ toàn hệ thống) */}
+      {/* Dialog xác nhận kích hoạt */}
       <ConfirmDialog
         open={confirmActivate !== null}
         title="Kích hoạt bộ khảo sát phát hành duy nhất?"
@@ -563,7 +635,7 @@ export function SurveyCatalogView({
         onClose={() => setConfirmActivate(null)}
       />
 
-      {/* Dialog xác nhận tắt kích hoạt (CHỈ Admin) */}
+      {/* Dialog xác nhận tắt kích hoạt */}
       <ConfirmDialog
         open={confirmDeactivate !== null}
         title="Tắt kích hoạt bộ khảo sát này?"
@@ -585,7 +657,7 @@ export function SurveyCatalogView({
       {/* Dialog xác nhận xóa mềm bộ khảo sát */}
       <ConfirmDialog
         open={confirmDelete !== null}
-        tone="danger"
+        tone="softDanger"
         title="Xóa bộ khảo sát này?"
         description={
           confirmDelete && (

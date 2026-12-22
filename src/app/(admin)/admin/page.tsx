@@ -1,5 +1,8 @@
-import { redirect } from "next/navigation"
+import type { Metadata } from "next"
+import { AdminOverviewView } from "@/components/admin/overview/admin-overview-view"
 
-export default function AdminIndex() {
-  redirect("/admin/accounts")
+export const metadata: Metadata = { title: "Tổng quan quản trị" }
+
+export default function AdminHomePage() {
+  return <AdminOverviewView />
 }
