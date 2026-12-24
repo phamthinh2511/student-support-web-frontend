@@ -15,6 +15,7 @@ import {
   counselorShiftsApi,
 } from "@/lib/api/admin-shifts"
 import { COUNSELOR_SOS_QUEUE_QUERY_KEY, counselorSosApi, USE_BACKEND } from "@/lib/api/counselor-sos"
+import { isUnclaimedSos } from "@/lib/domain/sla"
 import { processIncomingSosAlerts, useSosAlertPrefs } from "@/lib/sos-alert-effects"
 import { enableWebPush } from "@/lib/push/web-push"
 import { mockCurrentShift, mockNotifications, mockRequestList, mockRuntimeConfig } from "@/mocks"
@@ -133,9 +134,7 @@ function SosPollingBridge() {
     useTicketQueueStore.getState().hydrate(query.data.items)
     processIncomingSosAlerts(query.data.items, soundEnabled)
 
-    const pendingCount = query.data.items.filter(
-      (i) => i.assignedTo === null && (i.status === "PENDING" || i.status === "OVERDUE"),
-    ).length
+    const pendingCount = query.data.items.filter(isUnclaimedSos).length
     if (typeof document !== "undefined") {
       if (baseTitleRef.current === null) {
         baseTitleRef.current = document.title.replace(/^\(\d+\)\s+Cần tiếp nhận SOS\s+\|\s+/, "")

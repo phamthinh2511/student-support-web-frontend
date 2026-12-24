@@ -1,6 +1,7 @@
 "use client"
 
 import { create } from "zustand"
+import { isUnclaimedSos } from "@/lib/domain/sla"
 
 const KNOWN_SOS_KEY = "ss-sos-known-ids"
 const KNOWN_ESCALATED_KEY = "ss-sos-known-escalated"
@@ -116,15 +117,16 @@ export function showGenericSosBrowserNotification(pendingCount: number) {
 }
 
 export function processIncomingSosAlerts(
-  items: { requestId: number; status: string; assignedTo: unknown; backupNotifiedAt: string | null; escalatedToSupervisorAt: string | null }[],
+  items: { requestId: number; source: string; status: string; assignedTo: unknown; backupNotifiedAt: string | null; escalatedToSupervisorAt: string | null }[],
   soundEnabled: boolean,
 ) {
   const knownIds = readIdSet(KNOWN_SOS_KEY)
   const knownEscalated = readIdSet(KNOWN_ESCALATED_KEY)
 
-  const pending = items.filter(
-    (i) => i.assignedTo === null && (i.status === "PENDING" || i.status === "OVERDUE"),
-  )
+  const pending = items.filter(isUnclaimedSos)
+
+  // Ca đã có người nhận rồi bị trả lại phải kêu lần nữa, nên chỉ nhớ các ca còn đang chờ.
+  for (const id of knownIds) if (!pending.some((i) => i.requestId === id)) knownIds.delete(id)
 
   let hasNewSos = false
   let hasNewEscalation = false

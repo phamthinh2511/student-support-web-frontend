@@ -9,7 +9,7 @@ import { REQUEST_SOURCE_LABEL } from "@/lib/domain/labels"
 import { cn } from "@/lib/utils"
 import { COUNSELOR_SOS_QUEUE_QUERY_KEY, counselorSosApi, counselorSosDetailQueryKey, USE_BACKEND } from "@/lib/api/counselor-sos"
 import { mockCounselorApi, type AlertContext, type SendAlertRequest } from "@/mocks"
-import { useTicketQueueStore } from "@/stores"
+import { useAuthStore, useTicketQueueStore } from "@/stores"
 import type { ApiError, ContactView, ID, RequestListItem } from "@/types"
 import { buttonClass, Card, ConfirmDialog, controlClass, describedBy, Field, Notice, PageHeader } from "@/components/common/ui"
 import { SkeletonRows } from "../panel"
@@ -209,6 +209,7 @@ function AlertForm({
         Object.keys(send.error.fieldErrors).some((k) => !(ALERT_FIELDS as readonly string[]).includes(k))),
   )
   const reasonPreview = reason.trim().slice(0, 140)
+  const senderName = useAuthStore((s) => s.user?.displayName ?? "")
   const onlySchoolSelected = contactIds.length === 0 && includeSchool
 
   return (
@@ -426,7 +427,7 @@ function AlertForm({
           <p className="text-muted-foreground">
             Mã sự kiện <span translate="no">{request?.requestCode ?? "[cấp khi gửi]"}</span>.{" "}
             {onlySchoolSelected
-              ? "Đầu mối trường kiểm tra và phối hợp xử lý theo quy trình."
+              ? `Đầu mối trường liên hệ chuyên viên ${senderName} để phối hợp xử lý theo quy trình.`
               : "Mở ứng dụng để xem và phản hồi."}
           </p>
         </div>

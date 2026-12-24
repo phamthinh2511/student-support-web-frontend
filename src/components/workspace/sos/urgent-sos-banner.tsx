@@ -4,7 +4,7 @@ import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Suspense, useMemo } from "react"
 import { Siren } from "lucide-react"
-import { getAckSla } from "@/lib/domain/sla"
+import { getAckSla, isUnclaimedSos } from "@/lib/domain/sla"
 import { clock, parseApiTime } from "@/lib/format"
 import { useSlaClockStore, useTicketQueueStore } from "@/stores"
 import { buttonClass } from "@/components/common/ui"
@@ -20,13 +20,7 @@ function UrgentSosBannerInner() {
   const pendingSos = useMemo(() => {
     return ids
       .map((id) => byId[id])
-      .filter(
-        (item) =>
-          item &&
-          item.source === "STUDENT_SOS" &&
-          item.assignedTo === null &&
-          (item.status === "PENDING" || item.status === "OVERDUE"),
-      )
+      .filter((item) => item && isUnclaimedSos(item))
       .sort((a, b) => parseApiTime(a.createdAt) - parseApiTime(b.createdAt))
   }, [byId, ids])
 

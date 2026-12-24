@@ -55,7 +55,6 @@ export function getAckSla(req: AckSlaInput, now: number, cfg: SlaConfig): AckSla
 
   if (req.source !== "STUDENT_SOS" || req.status === "CLOSED") return { ...base, phase: "NOT_APPLICABLE" }
   if (req.acknowledgedAt) return { ...base, phase: "ACKNOWLEDGED" }
-  if (req.isOutOfHours) return { ...base, phase: "OUT_OF_HOURS" }
 
   const msToBackup = Math.max(0, cfg.backupEscalationMinutes * MINUTE - elapsedMs)
   const msToOverdue = Math.max(0, cfg.overdueMinutes * MINUTE - elapsedMs)
@@ -63,7 +62,18 @@ export function getAckSla(req: AckSlaInput, now: number, cfg: SlaConfig): AckSla
   if (req.status === "OVERDUE" || req.escalatedToSupervisorAt) return { ...base, phase: "OVERDUE" }
   // Qua mốc mà BE chưa ghi nhận (job quét mỗi ~20 giây) thì đếm ngược dừng ở 00:00, chưa đổi pha.
   if (req.backupNotifiedAt) return { ...base, phase: "BACKUP_ESCALATED", msToOverdue }
+  // Xét sau hai mốc trên: SOS đêm được BE báo chuyên viên khi vào giờ làm thì hiện như SOS đã leo thang.
+  if (req.isOutOfHours) return { ...base, phase: "OUT_OF_HOURS" }
   return { ...base, phase: "ON_TIME", msToBackup, msToOverdue }
+}
+
+/** SOS chưa ai nhận, kể cả ca bị trả về "Cần liên hệ lại": còn phải báo động cho mọi chuyên viên. */
+export function isUnclaimedSos(item: { source: string; status: string; assignedTo: unknown }): boolean {
+  return (
+    item.source === "STUDENT_SOS" &&
+    item.assignedTo === null &&
+    (item.status === "PENDING" || item.status === "OVERDUE" || item.status === "NEED_RECONTACT")
+  )
 }
 
 /** FR-38: FCM lỗi hoặc quá hạn phản hồi mà người nhận chưa xác nhận. */
