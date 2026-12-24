@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { Bell, BellOff, Check, Eye, EyeOff } from "lucide-react"
 import { ACCOUNT_QUERY_KEY, accountApi, passwordPolicyError } from "@/lib/api/account"
 import { signIn } from "@/lib/api/auth"
+import { renewSession } from "@/lib/api/http"
 import { enableWebPush } from "@/lib/push/web-push"
 import { cn } from "@/lib/utils"
 import { AvatarUploadCard } from "@/components/common/avatar-upload-card"
@@ -178,7 +179,7 @@ function AdminChangePasswordCard({ username }: { username: string | null }) {
       await accountApi.changePassword(v)
       if (!username) return { reauthFailed: true }
       try {
-        await signIn({ username, password: v.newPassword })
+        await renewSession(() => signIn({ username, password: v.newPassword }))
         return { reauthFailed: false }
       } catch {
         return { reauthFailed: true }

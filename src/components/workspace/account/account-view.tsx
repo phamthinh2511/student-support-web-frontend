@@ -6,6 +6,7 @@ import { Check, Eye, EyeOff, Star } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 import { ACCOUNT_QUERY_KEY, accountApi, passwordPolicyError } from "@/lib/api/account"
 import { signIn } from "@/lib/api/auth"
+import { renewSession } from "@/lib/api/http"
 import { MY_RATINGS_QUERY_KEY, ratingsApi } from "@/lib/api/ratings"
 import { fullDateTimeFmt, parseApiDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -274,7 +275,7 @@ function ChangePasswordCard({ username }: { username: string | null }) {
       // BE thu hồi mọi refresh token (kể cả phiên này): đăng nhập lại ngay bằng mật khẩu mới.
       if (!username) return { reauthFailed: true }
       try {
-        await signIn({ username, password: v.newPassword })
+        await renewSession(() => signIn({ username, password: v.newPassword }))
         return { reauthFailed: false }
       } catch {
         return { reauthFailed: true }

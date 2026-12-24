@@ -183,6 +183,24 @@ function refreshAccessToken(): Promise<string | null> {
   return refreshing
 }
 
+/**
+ * Chạy bước đăng nhập lại sau khi đổi mật khẩu. BE từ chối token cũ ngay, nên request nền gặp 401 trong lúc này
+ * phải chờ token mới thay vì coi là mất phiên.
+ */
+export async function renewSession(signInAgain: () => Promise<unknown>): Promise<void> {
+  const renewal = signInAgain()
+  const current = renewal
+    .then(
+      () => useAuthStore.getState().tokens?.accessToken ?? null,
+      () => null,
+    )
+    .finally(() => {
+      if (refreshing === current) refreshing = null
+    })
+  refreshing = current
+  await renewal
+}
+
 /** Phiên hết hạn hẳn: xóa dữ liệu phiên. Provider của từng khu thấy trạng thái "unauthenticated" và đưa về /login. */
 function expireSession() {
   resetSessionStores()
